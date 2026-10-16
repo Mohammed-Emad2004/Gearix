@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/gearix_account_ui.dart';
+import '../orders/orders_screen.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key, required this.store});
@@ -97,7 +98,7 @@ class AccountScreen extends StatelessWidget {
                                     Expanded(
                                       child: _StatCard(
                                         label: 'Orders',
-                                        value: '3',
+                                        value: '${mockOrders.length}',
                                         icon: Icons.local_shipping_outlined,
                                         onTap: () => Navigator.pushNamed(
                                           context,
@@ -109,7 +110,7 @@ class AccountScreen extends StatelessWidget {
                                     Expanded(
                                       child: _StatCard(
                                         label: 'Addresses',
-                                        value: '2',
+                                        value: '${store.addresses.length}',
                                         icon: Icons.location_on_outlined,
                                         onTap: () => Navigator.pushNamed(
                                           context,
@@ -251,11 +252,14 @@ class AccountScreen extends StatelessWidget {
             ),
           ],
         ),
-        bottomNavigationBar: GearixBottomBar(
-          current: MainDestination.account,
-          cartCount: store.cartItemCount,
-          onSelected: (destination) =>
-              openMainDestination(context, destination),
+        bottomNavigationBar: AnimatedBuilder(
+          animation: store,
+          builder: (context, _) => GearixBottomBar(
+            current: MainDestination.account,
+            cartCount: store.cartItemCount,
+            onSelected: (destination) =>
+                openMainDestination(context, destination),
+          ),
         ),
       ),
     );

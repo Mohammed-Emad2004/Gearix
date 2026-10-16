@@ -7,8 +7,11 @@ import 'package:hardware_app/navigation/app_routes.dart';
 import 'package:hardware_app/screens/catalog/product_details_screen.dart';
 import 'package:hardware_app/state/app_store.dart';
 import 'package:hardware_app/theme/app_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   setUpAll(() async {
     final loader = FontLoader('GearixSans')
       ..addFont(rootBundle.load('assets/fonts/Roboto-Regular.ttf'));

@@ -11,7 +11,9 @@ import '../widgets/hardware_illustrations.dart';
 import '../widgets/welcome_components.dart';
 
 class WelcomeScreen extends StatefulWidget {
-  const WelcomeScreen({super.key});
+  const WelcomeScreen({super.key, this.onCompleted});
+
+  final Future<void> Function()? onCompleted;
 
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
@@ -31,6 +33,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   final _pageController = PageController();
   late final AnimationController _introController;
   int _currentPage = 0;
+  bool _completing = false;
 
   @override
   void initState() {
@@ -67,18 +70,19 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   }
 
   void _next() {
+    if (_completing) return;
     if (_currentPage < _messages.length - 1) {
       _selectPage(_currentPage + 1);
     } else {
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        AppRoutes.signIn,
-        (_) => false,
-      );
+      _finish();
     }
   }
 
-  void _skip() {
+  Future<void> _finish() async {
+    if (_completing) return;
+    setState(() => _completing = true);
+    await widget.onCompleted?.call();
+    if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.signIn, (_) => false);
   }
 
@@ -162,7 +166,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                       child: Padding(
                         padding: const EdgeInsets.only(right: 18, top: 8),
                         child: TextButton(
-                          onPressed: _skip,
+                          onPressed: _completing ? null : _finish,
                           child: Text(
                             'Skip',
                             style: TextStyle(

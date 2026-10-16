@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../models/address.dart';
 import '../../navigation/app_routes.dart';
 import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
@@ -43,6 +44,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String _selectedCity = 'New Cairo';
   bool _saveAddress = true;
   CheckoutDeliverySpeed _deliverySpeed = CheckoutDeliverySpeed.standard;
+  String? _savedAddressId;
+  String _savedAddressLabel = 'Home';
 
   // Step 2 Form Controllers & State
   final _paymentFormKey = GlobalKey<FormState>();
@@ -74,6 +77,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   int _dividePlan = 3; // 3 installments
 
   @override
+  void initState() {
+    super.initState();
+    final address = widget.store.defaultAddress;
+    if (address == null) return;
+    _savedAddressId = address.id;
+    _savedAddressLabel = address.label;
+    final names = address.recipientName.trim().split(RegExp(r'\s+'));
+    _firstNameController.text = names.first;
+    _lastNameController.text = names.skip(1).join(' ');
+    _phoneController.text = address.phone;
+    _streetController.text = address.street;
+    _buildingController.text = address.building;
+    final cities = egyptianGovernoratesAndCities[address.governorate];
+    if (cities != null && cities.contains(address.city)) {
+      _selectedGovernorate = address.governorate;
+      _selectedCity = address.city;
+    }
+  }
+
+  @override
   void dispose() {
     _firstNameController.dispose();
     _lastNameController.dispose();
@@ -95,6 +118,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   double get _discount => widget.store.promoDiscountAmount;
   double get _grandTotal =>
       (_subtotal + _shippingFee - _discount).clamp(0.0, double.infinity);
+  String get _streetAndBuilding => [
+    _streetController.text.trim(),
+    _buildingController.text.trim(),
+  ].where((part) => part.isNotEmpty).join(', ');
 
   void _onGovernorateChanged(String? newGov) {
     if (newGov == null || newGov == _selectedGovernorate) return;
@@ -109,6 +136,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void _nextStep() {
     if (_currentStep == 0) {
       if (!(_shippingFormKey.currentState?.validate() ?? false)) return;
+      if (_saveAddress) {
+        final id =
+            _savedAddressId ?? 'addr-${DateTime.now().microsecondsSinceEpoch}';
+        widget.store.saveAddress(
+          AddressItem(
+            id: id,
+            label: _savedAddressLabel,
+            recipientName:
+                '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
+            phone: _phoneController.text.trim(),
+            street: _streetController.text.trim(),
+            building: _buildingController.text.trim(),
+            city: _selectedCity,
+            governorate: _selectedGovernorate,
+            isDefault: widget.store.defaultAddress?.id == id,
+          ),
+        );
+        _savedAddressId = id;
+      }
+      FocusManager.instance.primaryFocus?.unfocus();
       setState(() {
         _stepDirection = 1;
         _currentStep = 1;
@@ -152,7 +199,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final orderNum =
         '#GRX-2026-${(1000 + (DateTime.now().millisecondsSinceEpoch % 8999))}';
     final fullAddress =
-        '${_streetController.text.trim()}, ${_buildingController.text.trim()}, $_selectedCity, $_selectedGovernorate, Egypt';
+        '$_streetAndBuilding, $_selectedCity, $_selectedGovernorate, Egypt';
 
     // Build items copy
     final purchasedItems = widget.store.cartItems
@@ -425,11 +472,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     TextFormField(
                       controller: _buildingController,
                       decoration: const InputDecoration(
-                        labelText: 'Building, Floor & Apartment',
+                        labelText: 'Building, Floor & Apartment (optional)',
                         prefixIcon: Icon(Icons.apartment_outlined),
                         hintText: 'e.g. Building 12, Floor 3, Apt 302',
                       ),
-                      validator: _validateNotEmpty,
                     ),
                     const SizedBox(height: 10),
                     SwitchListTile.adaptive(
@@ -1084,7 +1130,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${_streetController.text.trim()}, ${_buildingController.text.trim()}',
+                    _streetAndBuilding,
                     style: TextStyle(color: gearix.textSecondary, fontSize: 13),
                   ),
                   Text(

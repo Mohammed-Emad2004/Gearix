@@ -46,12 +46,19 @@ class GearixApp extends StatefulWidget {
 
 class _GearixAppState extends State<GearixApp> {
   late final AppStore _store;
+  bool _hydrated = false;
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
     _store = widget.store ?? AppStore();
+    _hydrated = _store.isHydrated;
+    if (!_hydrated) {
+      _store.hydrated.then((_) {
+        if (mounted) setState(() => _hydrated = true);
+      });
+    }
   }
 
   Route<dynamic> _generateRoute(RouteSettings settings) {
@@ -69,11 +76,15 @@ class _GearixAppState extends State<GearixApp> {
       switch (settings.name) {
         case AppRoutes.splash:
           return SplashScreen(
-            nextRoute: AppRoutes.onboarding,
+            nextRoute: _store.onboardingCompleted
+                ? AppRoutes.signIn
+                : AppRoutes.onboarding,
             themeMode: _store.themeMode,
           );
         case AppRoutes.onboarding:
-          return const WelcomeScreen();
+          return _store.onboardingCompleted
+              ? const SignInScreen()
+              : WelcomeScreen(onCompleted: _store.completeOnboarding);
         case AppRoutes.signIn:
           return const SignInScreen();
         case AppRoutes.signUp:
@@ -123,7 +134,7 @@ class _GearixAppState extends State<GearixApp> {
         case AppRoutes.orderDetails:
           return OrderDetailsScreen(order: settings.arguments as OrderModel?);
         case AppRoutes.addresses:
-          return const AddressesScreen();
+          return AddressesScreen(store: _store);
         case AppRoutes.settings:
           return SettingsScreen(store: _store);
         case AppRoutes.about:
@@ -166,12 +177,29 @@ class _GearixAppState extends State<GearixApp> {
 
   @override
   Widget build(BuildContext context) {
-    final initial =
-        widget.initialRoute ??
-        (widget.showSplash ? AppRoutes.splash : AppRoutes.onboarding);
     return AnimatedBuilder(
       animation: _store,
       builder: (context, _) {
+        if (!_hydrated) {
+          final dark =
+              _store.themeMode == ThemeMode.dark ||
+              (_store.themeMode == ThemeMode.system &&
+                  WidgetsBinding
+                          .instance
+                          .platformDispatcher
+                          .platformBrightness ==
+                      Brightness.dark);
+          return ColoredBox(
+            color: dark ? const Color(0xFF070B14) : const Color(0xFFF8FAFD),
+          );
+        }
+        final initial =
+            widget.initialRoute ??
+            (widget.showSplash
+                ? AppRoutes.splash
+                : _store.onboardingCompleted
+                ? AppRoutes.signIn
+                : AppRoutes.onboarding);
         return MaterialApp(
           title: 'Gearix',
           debugShowCheckedModeBanner: false,
@@ -183,6 +211,11 @@ class _GearixAppState extends State<GearixApp> {
           themeAnimationCurve: GearixMotion.emphasized,
           scrollBehavior: const _GearixScrollBehavior(),
           initialRoute: initial,
+          // Keep direct web routes, without an unseen onboarding route below
+          // every initial screen (Navigator's default initial-route behavior).
+          onGenerateInitialRoutes: (name) => [
+            _generateRoute(RouteSettings(name: name)),
+          ],
           onGenerateRoute: _generateRoute,
         );
       },

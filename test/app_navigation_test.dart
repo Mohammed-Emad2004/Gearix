@@ -4,8 +4,11 @@ import 'package:hardware_app/app.dart';
 import 'package:hardware_app/data/mock_products.dart';
 import 'package:hardware_app/navigation/app_routes.dart';
 import 'package:hardware_app/state/app_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   test('AppStore manages cart and favorites properly', () {
     final store = AppStore(products: mockProducts);
     final product = mockProducts.first;

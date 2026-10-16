@@ -41,6 +41,7 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _exitFade;
 
   bool _started = false;
+  bool _navigated = false;
 
   bool _resolveIsDark(BuildContext context) {
     if (widget.themeMode == ThemeMode.dark) return true;
@@ -51,22 +52,6 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    final initialDark = widget.themeMode != ThemeMode.light;
-    SystemChrome.setSystemUIOverlayStyle(
-      SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: initialDark
-            ? Brightness.light
-            : Brightness.dark,
-        systemNavigationBarColor: initialDark
-            ? const Color(0xFF070B14)
-            : const Color(0xFFF8FAFD),
-        systemNavigationBarIconBrightness: initialDark
-            ? Brightness.light
-            : Brightness.dark,
-      ),
-    );
-
     _master = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1800),
@@ -156,10 +141,10 @@ class _SplashScreenState extends State<SplashScreen>
       await _safeDelay(const Duration(milliseconds: 380));
     } else {
       await _master.forward();
-      if (!mounted) return;
+      if (!mounted || _navigated) return;
       _pulseCtrl.repeat(reverse: true);
       await _safeDelay(const Duration(milliseconds: 280));
-      if (!mounted) return;
+      if (!mounted || _navigated) return;
       _pulseCtrl.stop();
       await _exitCtrl.forward();
     }
@@ -169,10 +154,10 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _navigate() {
+    if (!mounted || _navigated) return;
+    _navigated = true;
     _timer?.cancel();
-    if (mounted) {
-      Navigator.of(context).pushReplacementNamed(widget.nextRoute);
-    }
+    Navigator.of(context).pushReplacementNamed(widget.nextRoute);
   }
 
   @override

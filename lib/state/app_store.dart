@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/mock_products.dart';
 import '../data/mock_reviews.dart';
+import '../models/address.dart';
 import '../models/cart_line.dart';
 import '../models/product.dart';
 import '../models/review.dart';
@@ -18,21 +19,47 @@ class AppStore extends ChangeNotifier {
   }) : _products = List.unmodifiable(products),
        _selectedCategory = initialCategory {
     _reviews.addAll(getInitialMockReviews());
+    _isHydrated = !_enablePersistence;
     _hydration = _enablePersistence ? _loadPersistedData() : Future.value();
   }
 
   static const String _prefCartKey = 'gearix_cart_v1';
   static const String _prefFavoritesKey = 'gearix_favorites_v1';
   static const String _prefThemeKey = 'gearix_theme_mode_v1';
+  static const String _prefOnboardingKey = 'gearix_onboarding_completed_v1';
+  static const String _prefAddressesKey = 'gearix_addresses_v1';
 
   final List<Product> _products;
   final bool _enablePersistence;
   final Set<String> _favoriteIds = <String>{};
   final Map<String, int> _cartQuantities = <String, int>{};
   final List<Review> _reviews = <Review>[];
+  final List<AddressItem> _addresses = [
+    AddressItem(
+      id: 'addr-1',
+      label: 'Home',
+      recipientName: 'Gearix Customer',
+      phone: '+20 100 000 0000',
+      street: '12 Technology Street, Apt 4B',
+      city: 'New Cairo',
+      governorate: 'Cairo',
+      isDefault: true,
+    ),
+    AddressItem(
+      id: 'addr-2',
+      label: 'Office',
+      recipientName: 'Gearix Customer (Work)',
+      phone: '+20 102 333 4444',
+      street: 'Building 4, Smart Village',
+      city: '6th of October',
+      governorate: 'Giza',
+    ),
+  ];
   late final Future<void> _hydration;
 
   ThemeMode _themeMode = ThemeMode.system;
+  bool _onboardingCompleted = false;
+  bool _isHydrated = false;
   String _searchQuery = '';
   ProductCategory? _selectedCategory;
   ProductSort _selectedSort = ProductSort.featured;
@@ -43,6 +70,12 @@ class AppStore extends ChangeNotifier {
   double _promoDiscountAmount = 0.0;
 
   ThemeMode get themeMode => _themeMode;
+  bool get onboardingCompleted => _onboardingCompleted;
+  bool get isHydrated => _isHydrated;
+  UnmodifiableListView<AddressItem> get addresses =>
+      UnmodifiableListView(_addresses);
+  AddressItem? get defaultAddress =>
+      _addresses.where((address) => address.isDefault).firstOrNull;
   Future<void> get hydrated => _hydration;
   UnmodifiableListView<Product> get products => UnmodifiableListView(_products);
   String get searchQuery => _searchQuery;
@@ -345,7 +378,93 @@ class AppStore extends ChangeNotifier {
     }
   }
 
+  Future<void> completeOnboarding() async {
+    await hydrated;
+    if (_onboardingCompleted) return;
+    _onboardingCompleted = true;
+    if (_enablePersistence) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(_prefOnboardingKey, true);
+      } catch (_) {
+        // Keep the completed state for this session if local storage is unavailable.
+      }
+    }
+    notifyListeners();
+  }
+
+  void saveAddress(AddressItem address) {
+    final index = _addresses.indexWhere((item) => item.id == address.id);
+    final makeDefault =
+        address.isDefault ||
+        _addresses.isEmpty ||
+        (index >= 0 && _addresses[index].isDefault);
+    if (makeDefault) {
+      for (var i = 0; i < _addresses.length; i++) {
+        _addresses[i] = _addresses[i].copyWith(isDefault: false);
+      }
+    }
+    final saved = address.copyWith(isDefault: makeDefault);
+    if (index < 0) {
+      _addresses.add(saved);
+    } else {
+      _addresses[index] = saved;
+    }
+    _persistAddresses();
+    notifyListeners();
+  }
+
+  void setDefaultAddress(String id) {
+    if (!_addresses.any((address) => address.id == id)) return;
+    for (var i = 0; i < _addresses.length; i++) {
+      _addresses[i] = _addresses[i].copyWith(isDefault: _addresses[i].id == id);
+    }
+    _persistAddresses();
+    notifyListeners();
+  }
+
+  void removeAddress(String id) {
+    final index = _addresses.indexWhere((address) => address.id == id);
+    if (index < 0) return;
+    final deleted = _addresses.removeAt(index);
+    if (deleted.isDefault && _addresses.isNotEmpty) {
+      _addresses[0] = _addresses.first.copyWith(isDefault: true);
+    }
+    _persistAddresses();
+    notifyListeners();
+  }
+
+  void restoreAddress(
+    AddressItem address,
+    int index, {
+    String? defaultAddressId,
+  }) {
+    if (_addresses.any((item) => item.id == address.id)) return;
+    _addresses.insert(index.clamp(0, _addresses.length), address);
+    final selectedId = defaultAddressId ?? defaultAddress?.id ?? address.id;
+    for (var i = 0; i < _addresses.length; i++) {
+      _addresses[i] = _addresses[i].copyWith(
+        isDefault: _addresses[i].id == selectedId,
+      );
+    }
+    _persistAddresses();
+    notifyListeners();
+  }
+
   // --- PERSISTENCE ---
+  Future<void> _persistAddresses() async {
+    if (!_enablePersistence) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _prefAddressesKey,
+        jsonEncode(_addresses.map((address) => address.toJson()).toList()),
+      );
+    } catch (_) {
+      // Keep addresses available in memory if local storage is unavailable.
+    }
+  }
+
   Future<void> _persistTheme() async {
     if (!_enablePersistence) return;
     try {
@@ -386,6 +505,28 @@ class AppStore extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
 
+      _onboardingCompleted = prefs.getBool(_prefOnboardingKey) ?? false;
+      final addressesRaw = prefs.getString(_prefAddressesKey);
+      if (addressesRaw != null) {
+        try {
+          final decoded = jsonDecode(addressesRaw) as List<dynamic>;
+          final saved = decoded
+              .map((item) => AddressItem.fromJson(item as Map<String, dynamic>))
+              .toList();
+          _addresses
+            ..clear()
+            ..addAll(saved);
+          final selectedId = defaultAddress?.id ?? _addresses.firstOrNull?.id;
+          for (var i = 0; i < _addresses.length; i++) {
+            _addresses[i] = _addresses[i].copyWith(
+              isDefault: _addresses[i].id == selectedId,
+            );
+          }
+        } catch (_) {
+          // An invalid address entry must not prevent cart/theme hydration.
+        }
+      }
+
       final themeRaw = prefs.getString(_prefThemeKey);
       if (themeRaw == 'dark') {
         _themeMode = ThemeMode.dark;
@@ -413,10 +554,11 @@ class AppStore extends ChangeNotifier {
         _favoriteIds.clear();
         _favoriteIds.addAll(favs);
       }
-
-      notifyListeners();
     } catch (_) {
       // Fallback
+    } finally {
+      _isHydrated = true;
+      notifyListeners();
     }
   }
 

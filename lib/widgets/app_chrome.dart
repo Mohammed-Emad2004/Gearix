@@ -39,6 +39,7 @@ class GradientHeader extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(gradient: gearix.brandGradient),
           child: SizedBox(
+            width: double.infinity,
             height: height + top,
             child: Padding(
               padding: EdgeInsets.only(top: top),
@@ -581,6 +582,7 @@ class AdaptiveContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
+      heightFactor: 1,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: Padding(
