@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../models/product.dart';
 import '../../models/review.dart';
 import '../../state/app_store.dart';
@@ -7,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/gearix_shapes.dart';
 import 'rating_stars.dart';
+import 'catalog_formatters.dart';
 
 class ProductReviewsSection extends StatefulWidget {
   const ProductReviewsSection({
@@ -22,9 +25,11 @@ class ProductReviewsSection extends StatefulWidget {
   State<ProductReviewsSection> createState() => _ProductReviewsSectionState();
 }
 
+enum _ReviewSort { highest, newest, lowest }
+
 class _ProductReviewsSectionState extends State<ProductReviewsSection> {
   int _selectedFilterStar = 0; // 0: All, 1..5 for specific stars
-  String _sortOption = 'Highest'; // Highest, Newest, Lowest
+  _ReviewSort _sortOption = _ReviewSort.highest;
 
   @override
   Widget build(BuildContext context) {
@@ -46,9 +51,9 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
         }).toList();
 
         // Sort
-        if (_sortOption == 'Highest') {
+        if (_sortOption == _ReviewSort.highest) {
           filtered.sort((a, b) => b.rating.compareTo(a.rating));
-        } else if (_sortOption == 'Lowest') {
+        } else if (_sortOption == _ReviewSort.lowest) {
           filtered.sort((a, b) => a.rating.compareTo(b.rating));
         } else {
           // Newest
@@ -72,7 +77,9 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                   ),
                 ),
                 child: Text(
-                  'No $_selectedFilterStar-star reviews yet for this product.',
+                  (_selectedFilterStar == 0
+                      ? context.l10n.catNoReviews
+                      : context.l10n.catNoStarReviews(_selectedFilterStar)),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: gearix.textSecondary, fontSize: 13),
                 ),
@@ -94,11 +101,13 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
               children: [
                 Text(
-                  'Customer Reviews',
+                  context.l10n.catCustomerReviews,
                   style: TextStyle(
                     color: context.gearix.textPrimary,
                     fontSize: 18,
@@ -108,9 +117,9 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                 TextButton.icon(
                   onPressed: () => _openWriteReviewSheet(context),
                   icon: const Icon(Icons.rate_review_outlined, size: 18),
-                  label: const Text(
-                    'Write Review',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                  label: Text(
+                    context.l10n.catWriteReview,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -136,7 +145,7 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(
-                        avgRating.toStringAsFixed(1),
+                        formatRating(context, avgRating),
                         style: TextStyle(
                           fontSize: 38,
                           fontWeight: FontWeight.w900,
@@ -148,7 +157,7 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                       RatingStars(rating: avgRating, size: 14),
                       const SizedBox(height: 6),
                       Text(
-                        '$reviewCount verified reviews',
+                        context.l10n.catVerifiedReviews(reviewCount),
                         style: TextStyle(
                           fontSize: 11,
                           color: gearix.textSecondary,
@@ -159,51 +168,51 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                   );
                   final bars = Column(
                     children: [5, 4, 3, 2, 1].map((star) {
-                        final count = distribution[star] ?? 0;
-                        final total = reviewCount > 0 ? reviewCount : 1;
-                        final ratio = (count / total).clamp(0.0, 1.0);
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Row(
-                            children: [
-                              Text(
-                                '$star★',
+                      final count = distribution[star] ?? 0;
+                      final total = reviewCount > 0 ? reviewCount : 1;
+                      final ratio = (count / total).clamp(0.0, 1.0);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            Text(
+                              '${localizedNumber(context, star)}★',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: gearix.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: ratio,
+                                  backgroundColor: gearix.border,
+                                  valueColor: AlwaysStoppedAnimation(
+                                    gearix.accent,
+                                  ),
+                                  minHeight: 6,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: 22,
+                              child: Text(
+                                localizedNumber(context, count),
+                                textAlign: TextAlign.end,
                                 style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: gearix.textPrimary,
+                                  fontSize: 10,
+                                  color: gearix.textSecondary,
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: LinearProgressIndicator(
-                                    value: ratio,
-                                    backgroundColor: gearix.border,
-                                    valueColor: AlwaysStoppedAnimation(
-                                      gearix.accent,
-                                    ),
-                                    minHeight: 6,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              SizedBox(
-                                width: 22,
-                                child: Text(
-                                  '$count',
-                                  textAlign: TextAlign.end,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: gearix.textSecondary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
                   );
                   if (compact) {
                     return Column(
@@ -239,7 +248,7 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                     child: Row(
                       children: [
                         _FilterChip(
-                          label: 'All ($reviewCount)',
+                          label: context.l10n.catAllReviews(reviewCount),
                           isSelected: _selectedFilterStar == 0,
                           onSelected: () =>
                               setState(() => _selectedFilterStar = 0),
@@ -247,7 +256,8 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                         for (int star = 5; star >= 1; star--) ...[
                           const SizedBox(width: 6),
                           _FilterChip(
-                            label: '$star ★ (${distribution[star] ?? 0})',
+                            label:
+                                '${localizedNumber(context, star)} ★ (${localizedNumber(context, distribution[star] ?? 0)})',
                             isSelected: _selectedFilterStar == star,
                             onSelected: () =>
                                 setState(() => _selectedFilterStar = star),
@@ -258,7 +268,7 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                DropdownButton<String>(
+                DropdownButton<_ReviewSort>(
                   value: _sortOption,
                   underline: const SizedBox.shrink(),
                   icon: Icon(
@@ -271,13 +281,19 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                     fontWeight: FontWeight.w600,
                     color: gearix.textPrimary,
                   ),
-                  items: const [
+                  items: [
                     DropdownMenuItem(
-                      value: 'Highest',
-                      child: Text('Top Rated'),
+                      value: _ReviewSort.highest,
+                      child: Text(context.l10n.catTopRated),
                     ),
-                    DropdownMenuItem(value: 'Newest', child: Text('Newest')),
-                    DropdownMenuItem(value: 'Lowest', child: Text('Lowest')),
+                    DropdownMenuItem(
+                      value: _ReviewSort.newest,
+                      child: Text(context.l10n.catNewest),
+                    ),
+                    DropdownMenuItem(
+                      value: _ReviewSort.lowest,
+                      child: Text(context.l10n.catLowest),
+                    ),
                   ],
                   onChanged: (val) {
                     if (val != null) setState(() => _sortOption = val);
@@ -333,9 +349,7 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                   ..hideCurrentSnackBar()
                   ..showSnackBar(
                     SnackBar(
-                      content: const Text(
-                        'Thank you! Your review has been published.',
-                      ),
+                      content: Text(context.l10n.catReviewPublished),
                       backgroundColor: context.gearix.success,
                       behavior: SnackBarBehavior.floating,
                     ),
@@ -409,38 +423,37 @@ class _ReviewCard extends StatelessWidget {
               CircleAvatar(
                 radius: 16,
                 backgroundColor: gearix.accent.withValues(alpha: 0.12),
-                child: Text(
-                  review.authorName.isNotEmpty
-                      ? review.authorName[0].toUpperCase()
-                      : 'U',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: gearix.accent,
-                    fontSize: 13,
-                  ),
-                ),
+                child: review.authorName.isEmpty
+                    ? Icon(Icons.person_outline, size: 18, color: gearix.accent)
+                    : Text(
+                        review.authorName[0].toUpperCase(),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: gearix.accent,
+                          fontSize: 13,
+                        ),
+                      ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Flexible(
-                          child: Text(
-                            review.authorName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                              color: gearix.textPrimary,
-                            ),
+                        Text(
+                          review.authorName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                            color: gearix.textPrimary,
                           ),
                         ),
                         if (review.isVerifiedPurchase) ...[
-                          const SizedBox(width: 6),
+                          const SizedBox(height: 4),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
@@ -450,7 +463,8 @@ class _ReviewCard extends StatelessWidget {
                               color: gearix.success.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Row(
+                            child: Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Icon(
                                   Icons.verified_rounded,
@@ -459,7 +473,7 @@ class _ReviewCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 3),
                                 Text(
-                                  'Verified Buyer',
+                                  context.l10n.catVerifiedBuyer,
                                   style: TextStyle(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w700,
@@ -473,7 +487,7 @@ class _ReviewCard extends StatelessWidget {
                       ],
                     ),
                     Text(
-                      review.date,
+                      formatReviewDate(context, review.date),
                       style: TextStyle(
                         fontSize: 11,
                         color: gearix.textSecondary,
@@ -494,7 +508,7 @@ class _ReviewCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                'Purchased Spec: ${review.hardwareSpec}',
+                context.l10n.catPurchasedSpec(review.hardwareSpec!),
                 style: TextStyle(
                   fontSize: 10,
                   color: gearix.textSecondary,
@@ -557,7 +571,7 @@ class _ReviewCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Helpful (${review.helpfulCount})',
+                        context.l10n.catHelpful(review.helpfulCount),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: review.userVotedHelpful
@@ -593,9 +607,19 @@ class _WriteReviewSheet extends StatefulWidget {
 class _WriteReviewSheetState extends State<_WriteReviewSheet> {
   final _formKey = GlobalKey<FormState>();
   double _rating = 5.0;
-  final _nameController = TextEditingController(text: 'Gearix Customer');
+  final _nameController = TextEditingController();
   final _titleController = TextEditingController();
   final _commentController = TextEditingController();
+  bool _initializedName = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initializedName) {
+      _nameController.text = context.l10n.catDefaultCustomer;
+      _initializedName = true;
+    }
+  }
 
   @override
   void dispose() {
@@ -613,7 +637,7 @@ class _WriteReviewSheetState extends State<_WriteReviewSheet> {
       productId: widget.product.id,
       authorName: _nameController.text.trim(),
       rating: _rating,
-      date: 'Today, Oct 16, 2026',
+      date: DateTime.now().toIso8601String(),
       title: _titleController.text.trim(),
       comment: _commentController.text.trim(),
       isVerifiedPurchase: true,
@@ -650,7 +674,7 @@ class _WriteReviewSheetState extends State<_WriteReviewSheet> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Write a Review',
+                context.l10n.catWriteAReview,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -659,6 +683,7 @@ class _WriteReviewSheetState extends State<_WriteReviewSheet> {
               ),
               Text(
                 widget.product.name,
+                textDirection: TextDirection.ltr,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: gearix.textSecondary),
@@ -666,18 +691,20 @@ class _WriteReviewSheetState extends State<_WriteReviewSheet> {
               const SizedBox(height: 16),
 
               // Interactive Star Rating Selector
-              const Text(
-                'Overall Rating',
+              Text(
+                context.l10n.catOverallRating,
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
-              Row(
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 8,
                 children: [
                   for (int star = 1; star <= 5; star++)
                     GestureDetector(
                       onTap: () => setState(() => _rating = star.toDouble()),
                       child: Padding(
-                        padding: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsetsDirectional.only(end: 8),
                         child: Icon(
                           star <= _rating
                               ? Icons.star_rounded
@@ -689,7 +716,7 @@ class _WriteReviewSheetState extends State<_WriteReviewSheet> {
                     ),
                   const SizedBox(width: 8),
                   Text(
-                    '${_rating.toInt()} / 5 Stars',
+                    context.l10n.catStarsOfFive(_rating.toInt()),
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: gearix.textPrimary,
@@ -701,25 +728,25 @@ class _WriteReviewSheetState extends State<_WriteReviewSheet> {
 
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Your Name',
+                decoration: InputDecoration(
+                  labelText: context.l10n.catYourName,
                   prefixIcon: Icon(Icons.person_outline),
                 ),
                 validator: (val) => (val == null || val.trim().isEmpty)
-                    ? 'Name is required'
+                    ? context.l10n.catNameRequired
                     : null,
               ),
               const SizedBox(height: 12),
 
               TextFormField(
                 controller: _titleController,
-                decoration: const InputDecoration(
-                  labelText: 'Review Headline',
-                  hintText: 'e.g. Blazing fast performance & cool thermals',
+                decoration: InputDecoration(
+                  labelText: context.l10n.catReviewHeadline,
+                  hintText: context.l10n.catHeadlineHint,
                   prefixIcon: Icon(Icons.title_rounded),
                 ),
                 validator: (val) => (val == null || val.trim().isEmpty)
-                    ? 'Headline is required'
+                    ? context.l10n.catHeadlineRequired
                     : null,
               ),
               const SizedBox(height: 12),
@@ -727,13 +754,13 @@ class _WriteReviewSheetState extends State<_WriteReviewSheet> {
               TextFormField(
                 controller: _commentController,
                 maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Detailed Experience',
-                  hintText: 'Share your experience with build quality, gaming FPS, thermals, or accessories...',
+                decoration: InputDecoration(
+                  labelText: context.l10n.catDetailedExperience,
+                  hintText: context.l10n.catExperienceHint,
                   alignLabelWithHint: true,
                 ),
                 validator: (val) => (val == null || val.trim().isEmpty)
-                    ? 'Review comment is required'
+                    ? context.l10n.catCommentRequired
                     : null,
               ),
               const SizedBox(height: 20),
@@ -749,9 +776,9 @@ class _WriteReviewSheetState extends State<_WriteReviewSheet> {
                     ),
                   ),
                   onPressed: _submit,
-                  child: const Text(
-                    'Publish Review',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                  child: Text(
+                    context.l10n.catPublishReview,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
               ),

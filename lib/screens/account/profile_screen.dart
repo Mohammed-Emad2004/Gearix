@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../theme/app_theme.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/gearix_account_ui.dart';
@@ -40,8 +42,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     FocusManager.instance.primaryFocus?.unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Profile information updated successfully'),
+      SnackBar(
+        content: Text(context.l10n.acctProfileSaved),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -55,7 +57,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: colors.background,
       body: Column(
         children: [
-          const GradientHeader(title: 'Edit Profile', height: 74),
+          GradientHeader(title: context.l10n.acctEditProfileTitle, height: 74),
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
@@ -86,35 +88,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  const GearixSectionLabel(
-                                    title: 'Personal details',
-                                    subtitle: 'Keep your contact and delivery information current.',
+                                  GearixSectionLabel(
+                                    title: context.l10n.acctPersonalDetails,
+                                    subtitle:
+                                        context.l10n.acctPersonalDetailsHint,
                                     icon: Icons.badge_outlined,
                                   ),
-                                  TextFormField(
+                                  DirectionalInput(
                                     controller: _name,
-                                    textInputAction: TextInputAction.next,
-                                    autofillHints: const [AutofillHints.name],
-                                    decoration: InputDecoration(
-                                      labelText: 'Full name',
-                                      prefixIcon: Icon(
-                                        Icons.person_outline_rounded,
-                                        color: colors.accent,
+                                    builder: (direction) => TextFormField(
+                                      controller: _name,
+                                      textDirection: direction,
+                                      textInputAction: TextInputAction.next,
+                                      autofillHints: const [AutofillHints.name],
+                                      decoration: InputDecoration(
+                                        labelText: context.l10n.acctFullName,
+                                        prefixIcon: Icon(
+                                          Icons.person_outline_rounded,
+                                          color: colors.accent,
+                                        ),
                                       ),
+                                      validator: (value) =>
+                                          (value?.trim().length ?? 0) < 2
+                                          ? context.l10n.acctFullNameError
+                                          : null,
                                     ),
-                                    validator: (value) =>
-                                        (value?.trim().length ?? 0) < 2
-                                        ? 'Enter your full name'
-                                        : null,
                                   ),
                                   const SizedBox(height: 15),
                                   TextFormField(
                                     controller: _email,
+                                    textDirection: TextDirection.ltr,
                                     keyboardType: TextInputType.emailAddress,
                                     textInputAction: TextInputAction.next,
                                     autofillHints: const [AutofillHints.email],
                                     decoration: InputDecoration(
-                                      labelText: 'Email address',
+                                      labelText: context.l10n.acctEmailAddress,
                                       prefixIcon: Icon(
                                         Icons.email_outlined,
                                         color: colors.accent,
@@ -124,18 +132,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
                                             .hasMatch(value?.trim() ?? '')
                                         ? null
-                                        : 'Enter a valid email address',
+                                        : context.l10n.acctEmailError,
                                   ),
                                   const SizedBox(height: 15),
                                   TextFormField(
                                     controller: _phone,
+                                    textDirection: TextDirection.ltr,
                                     keyboardType: TextInputType.phone,
                                     textInputAction: TextInputAction.next,
                                     autofillHints: const [
                                       AutofillHints.telephoneNumber,
                                     ],
                                     decoration: InputDecoration(
-                                      labelText: 'Phone number',
+                                      labelText: context.l10n.acctPhoneNumber,
                                       prefixIcon: Icon(
                                         Icons.phone_outlined,
                                         color: colors.accent,
@@ -143,32 +152,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                     validator: (value) =>
                                         (value?.trim().length ?? 0) < 8
-                                        ? 'Enter a valid phone number'
+                                        ? context.l10n.acctPhoneError
                                         : null,
                                   ),
                                   const SizedBox(height: 15),
-                                  TextFormField(
+                                  DirectionalInput(
                                     controller: _city,
-                                    textInputAction: TextInputAction.done,
-                                    autofillHints: const [
-                                      AutofillHints.addressCity,
-                                    ],
-                                    onFieldSubmitted: (_) => _save(),
-                                    decoration: InputDecoration(
-                                      labelText: 'City / Region',
-                                      prefixIcon: Icon(
-                                        Icons.location_city_rounded,
-                                        color: colors.accent,
+                                    builder: (direction) => TextFormField(
+                                      controller: _city,
+                                      textDirection: direction,
+                                      textInputAction: TextInputAction.done,
+                                      autofillHints: const [
+                                        AutofillHints.addressCity,
+                                      ],
+                                      onFieldSubmitted: (_) => _save(),
+                                      decoration: InputDecoration(
+                                        labelText: context.l10n.acctCityRegion,
+                                        prefixIcon: Icon(
+                                          Icons.location_city_rounded,
+                                          color: colors.accent,
+                                        ),
                                       ),
+                                      validator: (value) =>
+                                          (value?.trim().isEmpty ?? true)
+                                          ? context.l10n.acctCityRegionError
+                                          : null,
                                     ),
-                                    validator: (value) =>
-                                        (value?.trim().isEmpty ?? true)
-                                        ? 'Enter your city or region'
-                                        : null,
                                   ),
                                   const SizedBox(height: 24),
                                   GradientButton(
-                                    label: 'Save Changes',
+                                    label: context.l10n.acctSaveChanges,
                                     icon: Icons.check_rounded,
                                     onPressed: _save,
                                   ),
@@ -232,14 +245,14 @@ class _ProfileIdentityCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Positioned(
-                right: -4,
+              PositionedDirectional(
+                end: -4,
                 bottom: -2,
                 child: IconButton.filled(
-                  tooltip: 'Change profile photo',
+                  tooltip: context.l10n.acctChangePhoto,
                   onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Profile photo selection is coming soon.'),
+                    SnackBar(
+                      content: Text(context.l10n.acctPhotoComingSoon),
                       behavior: SnackBarBehavior.floating,
                     ),
                   ),
@@ -260,7 +273,7 @@ class _ProfileIdentityCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           GearixStatusChip(
-            label: 'Verified account',
+            label: context.l10n.acctVerifiedAccount,
             color: colors.success,
             icon: Icons.verified_rounded,
           ),
@@ -269,7 +282,7 @@ class _ProfileIdentityCard extends StatelessWidget {
           const SizedBox(height: 10),
           _IdentityHint(
             icon: Icons.lock_outline_rounded,
-            text: 'Your personal details are used only for secure checkout and delivery.',
+            text: context.l10n.acctPersonalPrivacy,
           ),
         ],
       ),

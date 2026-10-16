@@ -204,6 +204,7 @@ abstract final class AppTheme {
       useMaterial3: true,
       brightness: Brightness.light,
       fontFamily: _fontFamily,
+      fontFamilyFallback: const ['GearixArabic'],
       scaffoldBackgroundColor: tokens.background,
       colorScheme: ColorScheme.light(
         primary: tokens.primary,
@@ -403,6 +404,7 @@ abstract final class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       fontFamily: _fontFamily,
+      fontFamilyFallback: const ['GearixArabic'],
       scaffoldBackgroundColor: tokens.background,
       colorScheme: ColorScheme.dark(
         primary: tokens.primary,

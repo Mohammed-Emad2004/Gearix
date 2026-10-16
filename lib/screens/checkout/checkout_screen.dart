@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../models/address.dart';
 import '../../navigation/app_routes.dart';
 import '../../state/app_store.dart';
@@ -29,6 +31,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   int _currentStep = 0; // 0: Shipping, 1: Payment, 2: Review
   int _stepDirection = 1;
   bool _isSubmitting = false;
+  bool _shippingValidated = false;
+  bool _paymentValidated = false;
+  String? _lastLocale;
 
   // Step 1 Form Controllers & State
   final _shippingFormKey = GlobalKey<FormState>();
@@ -76,6 +81,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   // Divide by Days
   int _dividePlan = 3; // 3 installments
 
+  String get _localizedWalletProvider => switch (_walletProvider) {
+    'Vodafone Cash' => context.l10n.shopVodafoneCash,
+    'Orange Money' => context.l10n.shopOrangeMoney,
+    'Etisalat Cash' => context.l10n.shopEtisalatCash,
+    'WE Pay' => context.l10n.shopWePay,
+    _ => _walletProvider,
+  };
+
   @override
   void initState() {
     super.initState();
@@ -94,6 +107,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _selectedGovernorate = address.governorate;
       _selectedCity = address.city;
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final locale = context.l10n.localeName;
+    if (_lastLocale != null && _lastLocale != locale) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_shippingValidated) _shippingFormKey.currentState?.validate();
+        if (_paymentValidated) _paymentFormKey.currentState?.validate();
+      });
+    }
+    _lastLocale = locale;
   }
 
   @override
@@ -135,6 +162,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   void _nextStep() {
     if (_currentStep == 0) {
+      _shippingValidated = true;
       if (!(_shippingFormKey.currentState?.validate() ?? false)) return;
       if (_saveAddress) {
         final id =
@@ -161,6 +189,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         _currentStep = 1;
       });
     } else if (_currentStep == 1) {
+      _paymentValidated = true;
       if (!(_paymentFormKey.currentState?.validate() ?? false)) return;
       setState(() {
         _stepDirection = 1;
@@ -184,7 +213,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (_isSubmitting) return;
     if (widget.store.cartItems.isEmpty) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Your cart is empty.')));
+          .showSnackBar(SnackBar(content: Text(context.l10n.shopCartEmpty)));
       Navigator.pop(context);
       return;
     }
@@ -210,11 +239,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final newOrder = OrderModel(
       id: 'ord-${DateTime.now().millisecondsSinceEpoch}',
       orderNumber: orderNum,
-      date: 'Today, Oct 16, 2026',
+      date: DateTime.now().toIso8601String(),
       status: OrderStatus.processing,
       items: purchasedItems,
       total: _grandTotal,
       shippingAddress: fullAddress,
+      shippingCity: _selectedCity,
+      shippingGovernorate: _selectedGovernorate,
       paymentMethod: _selectedPayment.title,
     );
     mockOrders.insert(0, newOrder);
@@ -239,15 +270,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return Scaffold(
         body: Column(
           children: [
-            const GradientHeader(title: 'Checkout', height: 74),
+            GradientHeader(title: context.l10n.shopCheckout, height: 74),
             Expanded(
               child: EmptyState(
                 icon: Icons.remove_shopping_cart_outlined,
-                title: 'Cart is empty',
-                message: 'Please add products to your cart before proceeding to checkout.',
+                title: context.l10n.shopEmptyCheckoutTitle,
+                message: context.l10n.shopEmptyCheckoutBody,
                 action: GradientButton(
                   expanded: false,
-                  label: 'Browse Catalog',
+                  label: context.l10n.shopBrowseCatalog,
                   onPressed: () => Navigator.pushReplacementNamed(
                     context,
                     AppRoutes.products,
@@ -260,16 +291,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
     }
 
-    final enterOffset = Offset(_stepDirection > 0 ? .045 : -.045, 0);
+    final direction = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+    final enterOffset = Offset(
+      (_stepDirection > 0 ? .045 : -.045) * direction,
+      0,
+    );
     return Scaffold(
       backgroundColor: gearix.background,
       body: Column(
         children: [
           GradientHeader(
-            title: 'Checkout',
+            title: context.l10n.shopCheckout,
             height: 74,
             leading: IconButton(
-              tooltip: 'Back',
+              tooltip: context.l10n.shopBack,
               onPressed: _prevStep,
               icon: const Icon(
                 Icons.arrow_back_ios_new_rounded,
@@ -324,9 +359,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           children: [
             _StepHeaderCard(
               stepNumber: '1',
-              title: 'Contact & Delivery Address',
-              subtitle:
-                  'Provide your Egyptian shipping details for prompt dispatch',
+              title: context.l10n.shopContactDelivery,
+              subtitle: context.l10n.shopContactDeliveryBody,
             ),
             const SizedBox(height: 16),
             Card(
@@ -342,7 +376,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Personal Information',
+                      context.l10n.shopPersonalInformation,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -351,31 +385,40 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                     const SizedBox(height: 12),
                     _AdaptivePair(
-                      first: TextFormField(
+                      first: DirectionalInput(
                         controller: _firstNameController,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'First name',
-                          prefixIcon: Icon(Icons.person_outline),
+                        builder: (direction) => TextFormField(
+                          controller: _firstNameController,
+                          textDirection: direction,
+                          textInputAction: TextInputAction.next,
+                          decoration: InputDecoration(
+                            labelText: context.l10n.shopFirstName,
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                          validator: _validateNotEmpty,
                         ),
-                        validator: _validateNotEmpty,
                       ),
-                      second: TextFormField(
+                      second: DirectionalInput(
                         controller: _lastNameController,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Last name',
-                          prefixIcon: Icon(Icons.badge_outlined),
+                        builder: (direction) => TextFormField(
+                          controller: _lastNameController,
+                          textDirection: direction,
+                          textInputAction: TextInputAction.next,
+                          decoration: InputDecoration(
+                            labelText: context.l10n.shopLastName,
+                            prefixIcon: Icon(Icons.badge_outlined),
+                          ),
+                          validator: _validateNotEmpty,
                         ),
-                        validator: _validateNotEmpty,
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _phoneController,
+                      textDirection: TextDirection.ltr,
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
-                        labelText: 'Phone number (+20)',
+                      decoration: InputDecoration(
+                        labelText: context.l10n.shopPhoneNumber,
                         prefixIcon: Icon(Icons.phone_outlined),
                         hintText: '+20 100 000 0000',
                       ),
@@ -384,9 +427,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _emailController,
+                      textDirection: TextDirection.ltr,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Email address',
+                      decoration: InputDecoration(
+                        labelText: context.l10n.shopEmailAddress,
                         prefixIcon: Icon(Icons.mail_outline),
                       ),
                       validator: _validateEmail,
@@ -409,7 +453,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Delivery Location (Egypt)',
+                      context.l10n.shopDeliveryLocation,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -421,15 +465,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       first: DropdownButtonFormField<String>(
                         initialValue: _selectedGovernorate,
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Governorate',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.shopGovernorate,
                           prefixIcon: Icon(Icons.map_outlined),
                         ),
                         items: egyptianGovernoratesAndCities.keys
                             .map(
                               (gov) => DropdownMenuItem(
                                 value: gov,
-                                child: Text(gov),
+                                child: Text(localizedPlaceName(context, gov)),
                               ),
                             )
                             .toList(),
@@ -439,15 +483,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         key: ValueKey(_selectedGovernorate),
                         initialValue: _selectedCity,
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'City / District',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.shopCityDistrict,
                           prefixIcon: Icon(Icons.location_city_outlined),
                         ),
                         items: cities
                             .map(
                               (c) => DropdownMenuItem(
                                 value: c,
-                                child: Text(c, overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  localizedPlaceName(context, c),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             )
                             .toList(),
@@ -459,29 +506,37 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    TextFormField(
+                    DirectionalInput(
                       controller: _streetController,
-                      decoration: const InputDecoration(
-                        labelText: 'Street address',
-                        prefixIcon: Icon(Icons.home_outlined),
-                        hintText: 'Street name, landmark, area',
+                      builder: (direction) => TextFormField(
+                        controller: _streetController,
+                        textDirection: direction,
+                        decoration: InputDecoration(
+                          labelText: context.l10n.shopStreetAddress,
+                          prefixIcon: Icon(Icons.home_outlined),
+                          hintText: context.l10n.shopStreetHint,
+                        ),
+                        validator: _validateNotEmpty,
                       ),
-                      validator: _validateNotEmpty,
                     ),
                     const SizedBox(height: 12),
-                    TextFormField(
+                    DirectionalInput(
                       controller: _buildingController,
-                      decoration: const InputDecoration(
-                        labelText: 'Building, Floor & Apartment (optional)',
-                        prefixIcon: Icon(Icons.apartment_outlined),
-                        hintText: 'e.g. Building 12, Floor 3, Apt 302',
+                      builder: (direction) => TextFormField(
+                        controller: _buildingController,
+                        textDirection: direction,
+                        decoration: InputDecoration(
+                          labelText: context.l10n.shopBuilding,
+                          prefixIcon: Icon(Icons.apartment_outlined),
+                          hintText: context.l10n.shopBuildingHint,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
                     SwitchListTile.adaptive(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text(
-                        'Save this address for future hardware orders',
+                      title: Text(
+                        context.l10n.shopSaveAddress,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
@@ -510,7 +565,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Shipping Method',
+                      context.l10n.shopShippingMethod,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -533,7 +588,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
             const SizedBox(height: 24),
             GradientButton(
-              label: 'Continue to Payment',
+              label: context.l10n.shopContinuePayment,
               icon: Icons.arrow_forward_rounded,
               onPressed: _nextStep,
             ),
@@ -555,8 +610,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           children: [
             _StepHeaderCard(
               stepNumber: '2',
-              title: 'Payment Method',
-              subtitle: 'Choose your preferred payment or installment option',
+              title: context.l10n.shopPaymentMethod,
+              subtitle: context.l10n.shopPaymentMethodBody,
             ),
             const SizedBox(height: 12),
             Container(
@@ -575,7 +630,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'DEMO MODE ACTIVE — No real card charges will occur. Safe checkout preview.',
+                      context.l10n.shopDemoMode,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -617,10 +672,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
                 onPressed: _prevStep,
                 icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                label: const Text('Back'),
+                label: Text(context.l10n.shopBack),
               ),
               primary: GradientButton(
-                label: 'Review Order',
+                label: context.l10n.shopReviewOrder,
                 icon: Icons.check_circle_outline_rounded,
                 onPressed: _nextStep,
               ),
@@ -656,7 +711,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Card Details · Visa, Mastercard or Meeza',
+                        context.l10n.shopCardDetails,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
@@ -669,30 +724,36 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _cardNumberController,
+                  textDirection: TextDirection.ltr,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Card Number',
+                  decoration: InputDecoration(
+                    labelText: context.l10n.shopCardNumber,
                     hintText: '4000 1234 5678 9010',
                     prefixIcon: Icon(Icons.payment_rounded),
                   ),
                   validator: _validateNotEmpty,
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
+                DirectionalInput(
                   controller: _cardHolderController,
-                  decoration: const InputDecoration(
-                    labelText: 'Cardholder Name',
-                    prefixIcon: Icon(Icons.person_outline),
+                  builder: (direction) => TextFormField(
+                    controller: _cardHolderController,
+                    textDirection: direction,
+                    decoration: InputDecoration(
+                      labelText: context.l10n.shopCardholderName,
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                    validator: _validateNotEmpty,
                   ),
-                  validator: _validateNotEmpty,
                 ),
                 const SizedBox(height: 12),
                 _AdaptivePair(
                   first: TextFormField(
                     controller: _cardExpiryController,
+                    textDirection: TextDirection.ltr,
                     keyboardType: TextInputType.datetime,
-                    decoration: const InputDecoration(
-                      labelText: 'Expires (MM/YY)',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.shopCardExpiry,
                       hintText: '12/28',
                       prefixIcon: Icon(Icons.date_range_outlined),
                     ),
@@ -700,10 +761,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   second: TextFormField(
                     controller: _cardCvvController,
+                    textDirection: TextDirection.ltr,
                     obscureText: true,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'CVV',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.shopCardCvv,
                       hintText: '123',
                       prefixIcon: Icon(Icons.lock_outline),
                     ),
@@ -732,7 +794,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Select Mobile Wallet Provider',
+                  context.l10n.shopSelectWallet,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
@@ -742,26 +804,27 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _walletProvider,
-                  decoration: const InputDecoration(
-                    labelText: 'Wallet Provider',
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.shopWalletProvider,
                     prefixIcon: Icon(Icons.account_balance_wallet_outlined),
                   ),
-                  items: const [
+                  items: [
                     DropdownMenuItem(
                       value: 'Vodafone Cash',
-                      child: Text('Vodafone Cash (فودافون كاش)'),
+                      child: Text(context.l10n.shopVodafoneCash),
                     ),
                     DropdownMenuItem(
                       value: 'Orange Money',
-                      child: Text('Orange Money (أورنج كاش)'),
+                      child: Text(context.l10n.shopOrangeMoney),
                     ),
                     DropdownMenuItem(
                       value: 'Etisalat Cash',
-                      child: Text('Etisalat Cash (اتصالات كاش)'),
+                      child: Text(context.l10n.shopEtisalatCash),
                     ),
                     DropdownMenuItem(
                       value: 'WE Pay',
-                      child: Text('WE Pay (وي باي)'),
+                      child: Text(context.l10n.shopWePay),
                     ),
                   ],
                   onChanged: (val) {
@@ -771,9 +834,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _walletPhoneController,
+                  textDirection: TextDirection.ltr,
                   keyboardType: TextInputType.phone,
                   decoration: InputDecoration(
-                    labelText: '$_walletProvider Mobile Number',
+                    labelText: context.l10n.shopWalletMobile(
+                      _localizedWalletProvider,
+                    ),
                     prefixIcon: const Icon(Icons.phone_iphone_rounded),
                     hintText: '+20 100 000 0000',
                   ),
@@ -781,7 +847,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'You will receive an OTP request on your wallet upon order placement.',
+                  context.l10n.shopWalletOtp,
                   style: TextStyle(fontSize: 12, color: gearix.textSecondary),
                 ),
               ],
@@ -811,7 +877,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'InstaPay Egypt National Transfer',
+                        context.l10n.shopInstapayTransfer,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
@@ -824,16 +890,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _instapayHandleController,
-                  decoration: const InputDecoration(
-                    labelText: 'InstaPay IPA Handle or Mobile',
-                    hintText: 'username@instapay',
+                  textDirection: TextDirection.ltr,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.shopInstapayHandle,
+                    hintText: context.l10n.shopInstapayHint,
                     prefixIcon: Icon(Icons.alternate_email_rounded),
                   ),
                   validator: _validateNotEmpty,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Instant bank-to-bank settlement backed by the Central Bank of Egypt.',
+                  context.l10n.shopInstapayBody,
                   style: TextStyle(fontSize: 12, color: gearix.textSecondary),
                 ),
               ],
@@ -864,7 +931,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'National Bank of Egypt Installments',
+                        context.l10n.shopNbeInstallments,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
@@ -875,8 +942,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ],
                 ),
                 const SizedBox(height: 14),
-                const Text(
-                  'Choose installment duration:',
+                Text(
+                  context.l10n.shopInstallmentDuration,
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 10),
@@ -900,7 +967,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           child: Column(
                             children: [
                               Text(
-                                '$months Mo',
+                                context.l10n.shopMonths(months),
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   color: isSel ? Colors.white : gearix.primary,
@@ -908,7 +975,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                months == 6 ? '0% Int' : 'Low Int',
+                                months == 6
+                                    ? context.l10n.shopZeroInterest
+                                    : context.l10n.shopLowInterest,
                                 style: TextStyle(
                                   fontSize: 10,
                                   color: isSel
@@ -936,19 +1005,27 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Estimated monthly',
+                          context.l10n.shopEstimatedMonthly,
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        '${formatEgp(monthlyPayment.toDouble())} / month',
-                        style: TextStyle(
-                          color: gearix.accent,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15,
+                      Flexible(
+                        child: Text(
+                          context.l10n.shopMonthlyAmount(
+                            formatEgp(
+                              monthlyPayment.toDouble(),
+                              context: context,
+                            ),
+                          ),
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            color: gearix.accent,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
                         ),
                       ),
                     ],
@@ -982,7 +1059,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Flexible payments · ValU / BNPL',
+                        context.l10n.shopFlexiblePayments,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
@@ -998,7 +1075,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   first: SizedBox(
                     width: double.infinity,
                     child: ChoiceChip(
-                      label: const Text('3 Payments · 90 Days'),
+                      label: Text(context.l10n.shopThreePayments),
                       selected: _dividePlan == 3,
                       selectedColor: gearix.accent,
                       labelStyle: TextStyle(
@@ -1011,7 +1088,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   second: SizedBox(
                     width: double.infinity,
                     child: ChoiceChip(
-                      label: const Text('4 Payments · 120 Days'),
+                      label: Text(context.l10n.shopFourPayments),
                       selected: _dividePlan == 4,
                       selectedColor: gearix.accent,
                       labelStyle: TextStyle(
@@ -1024,7 +1101,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Pay today ${formatEgp(splitAmount.toDouble())}, remaining $_dividePlan parts every 30 days without interest.',
+                  context.l10n.shopSplitPayment(
+                    formatEgp(splitAmount.toDouble(), context: context),
+                    _dividePlan,
+                  ),
                   style: TextStyle(fontSize: 12, color: gearix.textSecondary),
                 ),
               ],
@@ -1051,7 +1131,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Please have the exact cash amount ready upon delivery for fastest handover.',
+                    context.l10n.shopCashReminder,
                     style: TextStyle(fontSize: 13, color: gearix.primary),
                   ),
                 ),
@@ -1073,8 +1153,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         children: [
           _StepHeaderCard(
             stepNumber: '3',
-            title: 'Order Review',
-            subtitle: 'Verify your order details before final confirmation',
+            title: context.l10n.shopOrderReview,
+            subtitle: context.l10n.shopOrderReviewBody,
           ),
           const SizedBox(height: 16),
 
@@ -1094,29 +1174,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.location_on_outlined,
-                            color: gearix.accent,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Shipping Address',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: gearix.primary,
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.location_on_outlined,
+                              color: gearix.accent,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                context.l10n.shopShippingAddress,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: gearix.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       TextButton(
                         onPressed: () => setState(() {
                           _stepDirection = -1;
                           _currentStep = 0;
                         }),
-                        child: const Text('Edit'),
+                        child: Text(context.l10n.shopEdit),
                       ),
                     ],
                   ),
@@ -1134,12 +1218,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     style: TextStyle(color: gearix.textSecondary, fontSize: 13),
                   ),
                   Text(
-                    '$_selectedCity, $_selectedGovernorate, Egypt',
+                    context.l10n.shopLocationEgypt(
+                      localizedPlaceName(context, _selectedCity),
+                      localizedPlaceName(context, _selectedGovernorate),
+                    ),
                     style: TextStyle(color: gearix.textSecondary, fontSize: 13),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Phone: ${_phoneController.text.trim()} • ${_deliverySpeed.title}',
+                    context.l10n.shopPhoneDelivery(
+                      _phoneController.text.trim(),
+                      _deliverySpeed.localizedTitle(context),
+                    ),
                     style: TextStyle(
                       color: gearix.accent,
                       fontSize: 12,
@@ -1168,32 +1258,36 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Icon(Icons.payment_rounded, color: gearix.accent),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Payment Method',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: gearix.primary,
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Icon(Icons.payment_rounded, color: gearix.accent),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                context.l10n.shopPaymentMethod,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: gearix.primary,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       TextButton(
                         onPressed: () => setState(() {
                           _stepDirection = -1;
                           _currentStep = 1;
                         }),
-                        child: const Text('Edit'),
+                        child: Text(context.l10n.shopEdit),
                       ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    _selectedPayment.title,
+                    _selectedPayment.localizedTitle(context),
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
@@ -1202,17 +1296,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const SizedBox(height: 2),
                   Text(switch (_selectedPayment) {
                     CheckoutPaymentMethod.creditDebitCard =>
-                      'Card ending in ${_cardNumberController.text.length >= 4 ? _cardNumberController.text.substring(_cardNumberController.text.length - 4) : '4242'} (Demo)',
+                      context.l10n.shopCardEndingDemo(
+                        _cardNumberController.text.length >= 4
+                            ? _cardNumberController.text.substring(
+                                _cardNumberController.text.length - 4,
+                              )
+                            : '4242',
+                      ),
                     CheckoutPaymentMethod.phoneWallet =>
-                      '$_walletProvider: ${_walletPhoneController.text}',
+                      '$_localizedWalletProvider: ${_walletPhoneController.text}',
                     CheckoutPaymentMethod.instaPay =>
                       'IPA: ${_instapayHandleController.text}',
                     CheckoutPaymentMethod.nbeInstallments =>
-                      '$_nbeTenureMonths Months installment plan',
+                      context.l10n.shopInstallmentMonths(_nbeTenureMonths),
                     CheckoutPaymentMethod.divideByDays =>
-                      '$_dividePlan Installment payments',
+                      context.l10n.shopInstallmentPayments(_dividePlan),
                     CheckoutPaymentMethod.cashOnDelivery =>
-                      'Pay upon delivery in Egyptian Pounds',
+                      context.l10n.shopPayUponDelivery,
                   }, style: TextStyle(color: gearix.textSecondary, fontSize: 13)),
                 ],
               ),
@@ -1234,7 +1334,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Order Items (${widget.store.cartItemCount})',
+                    context.l10n.shopOrderItems(widget.store.cartItemCount),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -1257,6 +1357,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             children: [
                               Text(
                                 line.product.name,
+                                textDirection: TextDirection.ltr,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -1265,7 +1366,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 ),
                               ),
                               Text(
-                                'Qty: ${line.quantity} × ${formatEgp(line.product.price)}',
+                                context.l10n.shopQuantityPrice(
+                                  line.quantity,
+                                  formatEgp(
+                                    line.product.price,
+                                    context: context,
+                                  ),
+                                ),
                                 style: TextStyle(
                                   color: gearix.textSecondary,
                                   fontSize: 12,
@@ -1274,12 +1381,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             ],
                           ),
                         ),
-                        Text(
-                          formatEgp(line.subtotal),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                            color: gearix.primary,
+                        Flexible(
+                          child: Text(
+                            formatEgp(line.subtotal, context: context),
+                            textAlign: TextAlign.end,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: gearix.primary,
+                            ),
                           ),
                         ),
                       ],
@@ -1304,26 +1414,39 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  _ReviewPriceRow(label: 'Items Subtotal', value: _subtotal),
+                  _ReviewPriceRow(
+                    label: context.l10n.shopItemsSubtotal,
+                    value: _subtotal,
+                  ),
                   const SizedBox(height: 6),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Delivery (${_deliverySpeed.title})',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: gearix.textSecondary,
+                      Expanded(
+                        child: Text(
+                          context.l10n.shopDeliveryType(
+                            _deliverySpeed.localizedTitle(context),
+                          ),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: gearix.textSecondary,
+                          ),
                         ),
                       ),
-                      Text(
-                        _shippingFee == 0 ? 'FREE' : formatEgp(_shippingFee),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: _shippingFee == 0
-                              ? gearix.success
-                              : gearix.primary,
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          _shippingFee == 0
+                              ? context.l10n.shopFree
+                              : formatEgp(_shippingFee, context: context),
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: _shippingFee == 0
+                                ? gearix.success
+                                : gearix.primary,
+                          ),
                         ),
                       ),
                     ],
@@ -1335,7 +1458,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Promo Discount (${widget.store.appliedPromoCode ?? ''})',
+                            context.l10n.shopDiscountCode(
+                              widget.store.appliedPromoCode ?? '',
+                            ),
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 14,
@@ -1345,12 +1470,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Text(
-                          '-${formatEgp(_discount)}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: gearix.success,
-                            fontWeight: FontWeight.w700,
+                        Flexible(
+                          child: Text(
+                            '-${formatEgp(_discount, context: context)}',
+                            textAlign: TextAlign.end,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: gearix.success,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
@@ -1363,20 +1491,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Total in EGP',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: gearix.primary,
+                      Expanded(
+                        child: Text(
+                          context.l10n.shopTotalEgp,
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: gearix.primary,
+                          ),
                         ),
                       ),
-                      Text(
-                        formatEgp(_grandTotal),
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                          color: gearix.accent,
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          formatEgp(_grandTotal, context: context),
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: gearix.accent,
+                          ),
                         ),
                       ),
                     ],
@@ -1405,7 +1539,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 : const SizedBox.shrink(),
           ),
           GradientButton(
-            label: _isSubmitting ? 'Placing Order...' : 'Place Order (Demo)',
+            label: _isSubmitting
+                ? context.l10n.shopPlacingOrder
+                : context.l10n.shopPlaceOrder,
             icon: _isSubmitting
                 ? Icons.hourglass_top_rounded
                 : Icons.lock_outline_rounded,
@@ -1418,23 +1554,27 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   // --- VALIDATORS ---
   String? _validateNotEmpty(String? val) {
-    if (val == null || val.trim().isEmpty) return 'This field is required';
+    if (val == null || val.trim().isEmpty) return context.l10n.shopRequired;
     return null;
   }
 
   String? _validateEgyptianPhone(String? val) {
-    if (val == null || val.trim().isEmpty) return 'Phone number is required';
+    if (val == null || val.trim().isEmpty) {
+      return context.l10n.shopPhoneRequired;
+    }
     final clean = val.replaceAll(RegExp(r'[\s\-\(\)]'), '');
     if (!RegExp(r'^(\+20|0020|0)?1[0125][0-9]{8}$').hasMatch(clean)) {
-      return 'Enter a valid Egyptian phone number (e.g. 01012345678)';
+      return context.l10n.shopPhoneInvalid;
     }
     return null;
   }
 
   String? _validateEmail(String? val) {
-    if (val == null || val.trim().isEmpty) return 'Email is required';
+    if (val == null || val.trim().isEmpty) {
+      return context.l10n.shopEmailRequired;
+    }
     if (!val.contains('@') || !val.contains('.')) {
-      return 'Enter a valid email address';
+      return context.l10n.shopEmailInvalid;
     }
     return null;
   }
@@ -1561,7 +1701,8 @@ class _DeliverySpeedTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${speed.title}, ${speed.subtitle}',
+      label:
+          '${speed.localizedTitle(context)}, ${speed.localizedSubtitle(context)}',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -1609,7 +1750,7 @@ class _DeliverySpeedTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        speed.title,
+                        speed.localizedTitle(context),
                         style: TextStyle(
                           color: gearix.textPrimary,
                           fontSize: 13.5,
@@ -1617,7 +1758,7 @@ class _DeliverySpeedTile extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        speed.subtitle,
+                        speed.localizedSubtitle(context),
                         style: TextStyle(
                           color: gearix.textSecondary,
                           fontSize: 11.5,
@@ -1631,7 +1772,9 @@ class _DeliverySpeedTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      speed.fee == 0 ? 'FREE' : formatEgp(speed.fee),
+                      speed.fee == 0
+                          ? context.l10n.shopFree
+                          : formatEgp(speed.fee, context: context),
                       style: TextStyle(
                         color: speed.fee == 0
                             ? gearix.success
@@ -1680,7 +1823,11 @@ class _CheckoutStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gearix = context.gearix;
-    const steps = ['Shipping', 'Payment', 'Review'];
+    final steps = [
+      context.l10n.shopShippingStep,
+      context.l10n.shopPaymentStep,
+      context.l10n.shopReviewStep,
+    ];
     return Container(
       color: gearix.surface,
       padding: const EdgeInsets.fromLTRB(16, 11, 16, 10),
@@ -1758,7 +1905,7 @@ class _StepDot extends StatelessWidget {
         : gearix.textSecondary;
 
     return Semantics(
-      label: 'Step $number, $title',
+      label: context.l10n.shopStepTitle(number, title),
       selected: isActive,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1863,7 +2010,7 @@ class _StepHeaderCard extends StatelessWidget {
                 shape: const GearixCutBorder(radius: 10, cut: 10),
               ),
               child: Text(
-                'STEP $stepNumber OF 3',
+                context.l10n.shopStepOfThree(stepNumber),
                 style: TextStyle(
                   color: gearix.accent,
                   fontSize: 11,
@@ -1960,7 +2107,7 @@ class _PaymentMethodTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      method.title,
+                      method.localizedTitle(context),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -1968,7 +2115,7 @@ class _PaymentMethodTile extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      method.subtitle,
+                      method.localizedSubtitle(context),
                       style: TextStyle(
                         fontSize: 11,
                         color: gearix.textSecondary,
@@ -2017,16 +2164,22 @@ class _ReviewPriceRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TextStyle(fontSize: 14, color: gearix.textSecondary),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 14, color: gearix.textSecondary),
+          ),
         ),
-        Text(
-          formatEgp(value),
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: gearix.primary,
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            formatEgp(value, context: context),
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: gearix.primary,
+            ),
           ),
         ),
       ],

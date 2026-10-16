@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../navigation/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
@@ -54,16 +56,18 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen>
     final gearix = context.gearix;
     final effectiveTotal = widget.order?.total ?? widget.total ?? 0.0;
     final orderNumber = widget.order?.orderNumber ?? '#GRX-2026-1048';
-    final address =
-        widget.order?.shippingAddress ??
-        '12 Technology Street, Apt 14, New Cairo, Egypt';
-    final payment = widget.order?.paymentMethod ?? 'Cash on Delivery';
+    final address = widget.order == null
+        ? '12 Technology Street, Apt 14, New Cairo, Egypt'
+        : localizedOrderAddress(context, widget.order!);
+    final payment = widget.order == null
+        ? context.l10n.shopCashDelivery
+        : localizedOrderPayment(context, widget.order!.paymentMethod);
 
     return Scaffold(
       backgroundColor: gearix.background,
       body: Column(
         children: [
-          const GradientHeader(title: 'Order Confirmed', height: 74),
+          GradientHeader(title: context.l10n.shopOrderConfirmed, height: 74),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -153,7 +157,7 @@ class _SuccessHero extends StatelessWidget {
     );
     return Semantics(
       liveRegion: true,
-      label: 'Order $orderNumber confirmed successfully',
+      label: context.l10n.shopOrderConfirmedSemantic(orderNumber),
       child: Column(
         children: [
           AnimatedBuilder(
@@ -209,7 +213,7 @@ class _SuccessHero extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Your gear is secured',
+            context.l10n.shopGearSecured,
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.w900,
               color: gearix.textPrimary,
@@ -230,6 +234,7 @@ class _SuccessHero extends StatelessWidget {
             ),
             child: Text(
               orderNumber,
+              textDirection: TextDirection.ltr,
               style: TextStyle(
                 color: gearix.accent,
                 fontWeight: FontWeight.w800,
@@ -242,7 +247,7 @@ class _SuccessHero extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: Text(
-              'We’ll test and securely pack your hardware before handing it to our verified courier.',
+              context.l10n.shopGearSecuredBody,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: gearix.textSecondary,
@@ -263,10 +268,10 @@ class _FulfillmentProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gearix = context.gearix;
-    const steps = [
-      (Icons.check_circle_rounded, 'Confirmed'),
-      (Icons.memory_rounded, 'Quality check'),
-      (Icons.local_shipping_outlined, 'Dispatch'),
+    final steps = [
+      (Icons.check_circle_rounded, context.l10n.shopConfirmed),
+      (Icons.memory_rounded, context.l10n.shopQualityCheck),
+      (Icons.local_shipping_outlined, context.l10n.shopDispatch),
     ];
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
@@ -344,28 +349,31 @@ class _OrderOverviewCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CardHeading(
+          _CardHeading(
             icon: Icons.receipt_long_rounded,
-            title: 'Order overview',
+            title: context.l10n.shopOrderOverview,
           ),
           const Divider(height: 24),
           _DetailRow(
-            label: 'Total amount',
-            value: formatEgp(total),
+            label: context.l10n.shopTotalAmount,
+            value: formatEgp(total, context: context),
             isEmphasized: true,
           ),
           const SizedBox(height: 10),
-          _DetailRow(label: 'Payment method', value: payment),
+          _DetailRow(
+            label: context.l10n.shopPaymentMethodLower,
+            value: payment,
+          ),
           const SizedBox(height: 10),
           _DetailRow(
-            label: 'Status',
-            value: 'Processing',
+            label: context.l10n.shopStatus,
+            value: context.l10n.shopProcessing,
             valueColor: gearix.warning,
           ),
           const SizedBox(height: 10),
           _DetailRow(
-            label: 'Estimated delivery',
-            value: '2–3 business days',
+            label: context.l10n.shopEstimatedDelivery,
+            value: context.l10n.shopDeliveryEstimate,
             valueColor: gearix.accent,
           ),
           const Divider(height: 24),
@@ -379,7 +387,7 @@ class _OrderOverviewCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'DELIVERY ADDRESS',
+                      context.l10n.shopDeliveryAddress,
                       style: TextStyle(
                         color: gearix.textSecondary,
                         fontSize: 10,
@@ -431,8 +439,8 @@ class _PurchasedItemsCard extends StatelessWidget {
         children: [
           _CardHeading(
             icon: Icons.inventory_2_outlined,
-            title: 'Purchased hardware',
-            trailing: '${order.items.length} lines',
+            title: context.l10n.shopPurchasedHardware,
+            trailing: context.l10n.shopOrderLines(order.items.length),
           ),
           const SizedBox(height: 12),
           for (int index = 0; index < order.items.length; index++) ...[
@@ -455,6 +463,7 @@ class _PurchasedItemsCard extends StatelessWidget {
                     children: [
                       Text(
                         order.items[index].product.name,
+                        textDirection: TextDirection.ltr,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -465,7 +474,10 @@ class _PurchasedItemsCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        formatEgp(order.items[index].product.price),
+                        formatEgp(
+                          order.items[index].product.price,
+                          context: context,
+                        ),
                         style: TextStyle(
                           color: gearix.accent,
                           fontSize: 11.5,
@@ -531,7 +543,7 @@ class _ConfirmationActions extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Confirmation sent to your email',
+                  context.l10n.shopEmailConfirmation,
                   style: TextStyle(
                     color: gearix.textSecondary,
                     fontSize: 11.5,
@@ -543,7 +555,7 @@ class _ConfirmationActions extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           GradientButton(
-            label: 'Track Order',
+            label: context.l10n.shopTrackOrder,
             icon: Icons.local_shipping_outlined,
             onPressed: () =>
                 Navigator.pushReplacementNamed(context, AppRoutes.orders),
@@ -559,14 +571,14 @@ class _ConfirmationActions extends StatelessWidget {
               (_) => false,
             ),
             icon: const Icon(Icons.storefront_outlined),
-            label: const Text(
-              'Continue Shopping',
+            label: Text(
+              context.l10n.shopContinueShopping,
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
           const SizedBox(height: 14),
           Text(
-            'Keep $orderNumber for support and tracking.',
+            context.l10n.shopKeepOrder(orderNumber),
             textAlign: TextAlign.center,
             style: TextStyle(color: gearix.textSecondary, fontSize: 10.5),
           ),

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../models/product.dart';
@@ -9,6 +12,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/catalog/catalog_header.dart';
+import '../../widgets/catalog/catalog_formatters.dart';
 import '../../widgets/catalog/catalog_product_grid.dart';
 import '../catalog/product_details_screen.dart';
 
@@ -69,13 +73,17 @@ class _DealsScreenState extends State<DealsScreen> {
             return Column(
               children: [
                 CatalogHeader(
-                  title: 'Special Deals',
-                  subtitle: '${allDeals.length} LIMITED HARDWARE DROPS',
+                  title: context.l10n.catSpecialDeals,
+                  subtitle: context.l10n.catLimitedDrops(allDeals.length),
                   trailing: IconButton(
-                    tooltip: 'Cart, ${widget.store.cartItemCount} items',
+                    tooltip: context.l10n.catCartItems(
+                      widget.store.cartItemCount,
+                    ),
                     icon: Badge(
                       isLabelVisible: widget.store.cartItemCount > 0,
-                      label: Text('${widget.store.cartItemCount}'),
+                      label: Text(
+                        localizedNumber(context, widget.store.cartItemCount),
+                      ),
                       child: const Icon(
                         Icons.shopping_cart_outlined,
                         color: Colors.white,
@@ -98,8 +106,8 @@ class _DealsScreenState extends State<DealsScreen> {
                   child: CatalogProductGrid(
                     products: deals,
                     topPadding: 16,
-                    emptyTitle: 'No deals in this category',
-                    emptyMessage: 'Try another category or check back for the next hardware drop.',
+                    emptyTitle: context.l10n.catNoDeals,
+                    emptyMessage: context.l10n.catNoDealsMessage,
                     isFavorite: widget.store.isFavorite,
                     onFavoritePressed: widget.store.toggleFavorite,
                     onAddToCart: (product) => _addToCart(product, gearix),
@@ -126,9 +134,9 @@ class _DealsScreenState extends State<DealsScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${product.brand} added to your cart'),
+          content: Text(context.l10n.catAddedToCart(product.brand)),
           action: SnackBarAction(
-            label: 'VIEW CART',
+            label: context.l10n.catViewCart,
             textColor: gearix.accent,
             onPressed: () => Navigator.pushNamed(context, AppRoutes.cart),
           ),
@@ -155,7 +163,7 @@ class _DealsSpotlight extends StatelessWidget {
         decoration: ShapeDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+            end: AlignmentDirectional.bottomEnd,
             colors: [
               gearix.primary.withValues(alpha: context.isDark ? .25 : .14),
               gearix.card,
@@ -195,7 +203,7 @@ class _DealsSpotlight extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Save up to $maxDiscount%',
+                    context.l10n.catSaveUpTo(maxDiscount),
                     style: TextStyle(
                       color: gearix.textPrimary,
                       fontSize: 17,
@@ -205,7 +213,7 @@ class _DealsSpotlight extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '$dealCount hand-picked upgrades at drop pricing',
+                    context.l10n.catHandPickedDeals(dealCount),
                     maxLines: 2,
                     style: TextStyle(
                       color: gearix.textSecondary,
@@ -244,14 +252,14 @@ class _DealsFilters extends StatelessWidget {
           child: Row(
             children: [
               _DealChip(
-                label: 'All Deals',
+                label: context.l10n.catAllDeals,
                 selected: selected == null,
                 onTap: () => onSelected(null),
               ),
               for (final category in ProductCategory.values) ...[
                 const SizedBox(width: 8),
                 _DealChip(
-                  label: category.label,
+                  label: productCategoryLabel(context, category),
                   selected: selected == category,
                   onTap: () =>
                       onSelected(selected == category ? null : category),

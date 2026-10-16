@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../theme/app_theme.dart';
@@ -34,10 +37,8 @@ class _ContactScreenState extends State<ContactScreen> {
     setState(() => _sent = true);
     _messageController.clear();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Message sent. Our support team will contact you shortly.',
-        ),
+      SnackBar(
+        content: Text(context.l10n.acctMessageSuccess),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -51,7 +52,7 @@ class _ContactScreenState extends State<ContactScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('$label copied to clipboard'),
+          content: Text(context.l10n.acctCopied(label)),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -64,7 +65,7 @@ class _ContactScreenState extends State<ContactScreen> {
       backgroundColor: colors.background,
       body: Column(
         children: [
-          const GradientHeader(title: 'Contact Support', height: 74),
+          GradientHeader(title: context.l10n.acctContact, height: 74),
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
@@ -150,12 +151,12 @@ class _SupportDetails extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'Hardware help from real experts',
+                context.l10n.acctRealExperts,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 7),
               Text(
-                'Tell us what you are building, buying, or troubleshooting. We usually reply within one business day.',
+                context.l10n.acctRealExpertsHint,
                 style: TextStyle(
                   color: colors.textSecondary,
                   fontSize: 12.5,
@@ -166,9 +167,9 @@ class _SupportDetails extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        const GearixSectionLabel(
-          title: 'Direct channels',
-          subtitle: 'Tap a detail to copy it.',
+        GearixSectionLabel(
+          title: context.l10n.acctDirectChannels,
+          subtitle: context.l10n.acctCopyHint,
         ),
         GearixSectionCard(
           padding: EdgeInsets.zero,
@@ -176,16 +177,18 @@ class _SupportDetails extends StatelessWidget {
             children: [
               _ContactTile(
                 icon: Icons.phone_in_talk_outlined,
-                title: 'Phone',
+                title: context.l10n.acctPhone,
                 value: '+20 100 000 0000',
-                onTap: () => onCopy('Phone number', '+20 100 000 0000'),
+                onTap: () =>
+                    onCopy(context.l10n.acctPhoneNumber, '+20 100 000 0000'),
               ),
               const Divider(height: 1, indent: 68),
               _ContactTile(
                 icon: Icons.email_outlined,
-                title: 'Email',
+                title: context.l10n.acctEmail,
                 value: 'support@gearix.app',
-                onTap: () => onCopy('Email address', 'support@gearix.app'),
+                onTap: () =>
+                    onCopy(context.l10n.acctEmailAddress, 'support@gearix.app'),
               ),
             ],
           ),
@@ -207,7 +210,7 @@ class _SupportDetails extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Support hours',
+                      context.l10n.acctSupportHours,
                       style: TextStyle(
                         color: colors.textPrimary,
                         fontWeight: FontWeight.w700,
@@ -215,7 +218,7 @@ class _SupportDetails extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Saturday – Thursday\n9:00 AM – 9:00 PM',
+                      context.l10n.acctSupportHoursValue,
                       style: TextStyle(
                         color: colors.textSecondary,
                         fontSize: 12,
@@ -258,6 +261,7 @@ class _ContactTile extends StatelessWidget {
       ),
       subtitle: Text(
         value,
+        textDirection: TextDirection.ltr,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
@@ -299,10 +303,9 @@ class _MessageForm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const GearixSectionLabel(
-          title: 'Send a message',
-          subtitle:
-              'Include an order number when your question is order-related.',
+        GearixSectionLabel(
+          title: context.l10n.acctSendMessageTitle,
+          subtitle: context.l10n.acctIncludeOrderNumber,
           icon: Icons.forum_outlined,
         ),
         GearixSectionCard(
@@ -318,24 +321,25 @@ class _MessageForm extends StatelessWidget {
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.name],
                     decoration: InputDecoration(
-                      labelText: 'Name',
+                      labelText: context.l10n.acctName,
                       prefixIcon: Icon(
                         Icons.person_outline_rounded,
                         color: colors.accent,
                       ),
                     ),
                     validator: (value) => (value?.trim().length ?? 0) < 2
-                        ? 'Enter your name'
+                        ? context.l10n.acctNameError
                         : null,
                   ),
                   const SizedBox(height: 13),
                   TextFormField(
                     controller: emailController,
+                    textDirection: TextDirection.ltr,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.email],
                     decoration: InputDecoration(
-                      labelText: 'Email address',
+                      labelText: context.l10n.acctEmailAddress,
                       prefixIcon: Icon(
                         Icons.email_outlined,
                         color: colors.accent,
@@ -345,35 +349,35 @@ class _MessageForm extends StatelessWidget {
                         RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
                             .hasMatch(value?.trim() ?? '')
                         ? null
-                        : 'Enter a valid email address',
+                        : context.l10n.acctEmailError,
                   ),
                   const SizedBox(height: 13),
                   DropdownButtonFormField<String>(
                     initialValue: subject,
                     decoration: InputDecoration(
-                      labelText: 'Topic',
+                      labelText: context.l10n.acctTopic,
                       prefixIcon: Icon(
                         Icons.topic_outlined,
                         color: colors.accent,
                       ),
                     ),
                     isExpanded: true,
-                    items: const [
+                    items: [
                       DropdownMenuItem(
                         value: 'Product Inquiry',
-                        child: Text('Product Inquiry'),
+                        child: Text(context.l10n.acctProductInquiry),
                       ),
                       DropdownMenuItem(
                         value: 'Order Status',
-                        child: Text('Order Status'),
+                        child: Text(context.l10n.acctOrderStatus),
                       ),
                       DropdownMenuItem(
                         value: 'Warranty & Returns',
-                        child: Text('Warranty & Returns'),
+                        child: Text(context.l10n.acctWarrantyReturns),
                       ),
                       DropdownMenuItem(
                         value: 'Technical Support',
-                        child: Text('Technical Support'),
+                        child: Text(context.l10n.acctTechnicalSupport),
                       ),
                     ],
                     onChanged: (value) {
@@ -388,7 +392,7 @@ class _MessageForm extends StatelessWidget {
                     maxLength: 600,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: InputDecoration(
-                      labelText: 'How can we help?',
+                      labelText: context.l10n.acctHowCanWeHelp,
                       alignLabelWithHint: true,
                       prefixIcon: Padding(
                         padding: const EdgeInsets.only(bottom: 70),
@@ -399,7 +403,7 @@ class _MessageForm extends StatelessWidget {
                       ),
                     ),
                     validator: (value) => (value?.trim().length ?? 0) < 10
-                        ? 'Please add a little more detail'
+                        ? context.l10n.acctMessageDetailError
                         : null,
                   ),
                   const SizedBox(height: 18),
@@ -411,7 +415,9 @@ class _MessageForm extends StatelessWidget {
                         : const Duration(milliseconds: 220),
                     child: GradientButton(
                       key: ValueKey(sent),
-                      label: sent ? 'Message Sent' : 'Send Message',
+                      label: sent
+                          ? context.l10n.acctMessageSent
+                          : context.l10n.acctSendMessage,
                       icon: sent ? Icons.check_rounded : Icons.send_rounded,
                       onPressed: sent ? null : onSend,
                     ),

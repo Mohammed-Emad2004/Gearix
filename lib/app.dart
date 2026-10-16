@@ -3,6 +3,7 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 
 import 'models/product.dart';
+import 'l10n/generated/app_localizations.dart';
 import 'navigation/app_routes.dart';
 import 'screens/account/about_screen.dart';
 import 'screens/account/account_screen.dart';
@@ -207,6 +208,29 @@ class _GearixAppState extends State<GearixApp> {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: _store.themeMode,
+          locale: _store.locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localeResolutionCallback: (locale, supported) =>
+              locale?.languageCode == 'ar'
+              ? const Locale('ar')
+              : const Locale('en'),
+          builder: (context, child) {
+            final theme = Theme.of(context);
+            return Theme(
+              data: Localizations.localeOf(context).languageCode == 'ar'
+                  ? theme.copyWith(
+                      textTheme: theme.textTheme.apply(
+                        fontFamily: 'GearixArabic',
+                      ),
+                      primaryTextTheme: theme.primaryTextTheme.apply(
+                        fontFamily: 'GearixArabic',
+                      ),
+                    )
+                  : theme,
+              child: child!,
+            );
+          },
           themeAnimationDuration: GearixMotion.expressive,
           themeAnimationCurve: GearixMotion.emphasized,
           scrollBehavior: const _GearixScrollBehavior(),

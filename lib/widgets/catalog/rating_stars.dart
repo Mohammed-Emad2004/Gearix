@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../theme/app_theme.dart';
+import 'catalog_formatters.dart';
 
 class RatingStars extends StatelessWidget {
   const RatingStars({
@@ -21,7 +24,7 @@ class RatingStars extends StatelessWidget {
     final gearix = context.gearix;
 
     return Semantics(
-      label: '$rating out of 5 stars',
+      label: context.l10n.catRatingSemantics(formatRating(context, rating)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -41,8 +44,8 @@ class RatingStars extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               reviewCount == null
-                  ? rating.toStringAsFixed(1)
-                  : '${rating.toStringAsFixed(1)} ($reviewCount)',
+                  ? formatRating(context, rating)
+                  : '${formatRating(context, rating)} (${localizedNumber(context, reviewCount!)})',
               style: TextStyle(
                 color: gearix.textSecondary,
                 fontSize: size - 2,

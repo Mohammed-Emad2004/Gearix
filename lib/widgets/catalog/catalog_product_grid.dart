@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../models/product.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/design_tokens.dart';
@@ -16,8 +18,8 @@ class CatalogProductGrid extends StatelessWidget {
     super.key,
     this.topPadding = 22,
     this.bottomPadding = 24,
-    this.emptyTitle = 'No products found',
-    this.emptyMessage = 'Try another search or adjust your filters.',
+    this.emptyTitle,
+    this.emptyMessage,
     this.isLoading = false,
   });
 
@@ -28,8 +30,8 @@ class CatalogProductGrid extends StatelessWidget {
   final ValueChanged<Product> onProductPressed;
   final double topPadding;
   final double bottomPadding;
-  final String emptyTitle;
-  final String emptyMessage;
+  final String? emptyTitle;
+  final String? emptyMessage;
   final bool isLoading;
 
   @override
@@ -64,8 +66,8 @@ class CatalogProductGrid extends StatelessWidget {
         } else if (products.isEmpty) {
           content = _EmptyCatalog(
             key: const ValueKey('empty'),
-            title: emptyTitle,
-            message: emptyMessage,
+            title: emptyTitle ?? context.l10n.catNoProducts,
+            message: emptyMessage ?? context.l10n.catNoProductsMessage,
           );
         } else {
           content = GridView.builder(

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../navigation/app_routes.dart';
@@ -26,15 +29,15 @@ class AccountScreen extends StatelessWidget {
           size: 48,
           iconSize: 24,
         ),
-        title: const Text('Sign out of Gearix?'),
-        content: const Text(
-          'Your cart stays on this device, and you can sign back in at any time.',
+        title: Text(context.l10n.acctSignOutQuestion),
+        content: Text(
+          context.l10n.acctSignOutHint,
           textAlign: TextAlign.center,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Stay signed in'),
+            child: Text(context.l10n.acctStaySignedIn),
           ),
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: colors.error),
@@ -47,7 +50,7 @@ class AccountScreen extends StatelessWidget {
               );
             },
             icon: const Icon(Icons.logout_rounded, size: 18),
-            label: const Text('Sign out'),
+            label: Text(context.l10n.acctSignOut),
           ),
         ],
       ),
@@ -63,7 +66,7 @@ class AccountScreen extends StatelessWidget {
         backgroundColor: colors.background,
         body: Column(
           children: [
-            const GradientHeader(title: 'My Account', height: 74),
+            GradientHeader(title: context.l10n.acctMyAccount, height: 74),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -97,7 +100,7 @@ class AccountScreen extends StatelessWidget {
                                   children: [
                                     Expanded(
                                       child: _StatCard(
-                                        label: 'Orders',
+                                        label: context.l10n.acctOrders,
                                         value: '${mockOrders.length}',
                                         icon: Icons.local_shipping_outlined,
                                         onTap: () => Navigator.pushNamed(
@@ -109,7 +112,7 @@ class AccountScreen extends StatelessWidget {
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: _StatCard(
-                                        label: 'Addresses',
+                                        label: context.l10n.acctAddresses,
                                         value: '${store.addresses.length}',
                                         icon: Icons.location_on_outlined,
                                         onTap: () => Navigator.pushNamed(
@@ -121,7 +124,7 @@ class AccountScreen extends StatelessWidget {
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: _StatCard(
-                                        label: 'Wishlist',
+                                        label: context.l10n.acctWishlist,
                                         value:
                                             '${store.favoriteProducts.length}',
                                         icon: Icons.favorite_border_rounded,
@@ -141,10 +144,9 @@ class AccountScreen extends StatelessWidget {
                           secondary: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const GearixSectionLabel(
-                                title: 'Your Gearix',
-                                subtitle:
-                                    'Orders, saved gear, and delivery details',
+                              GearixSectionLabel(
+                                title: context.l10n.acctYourGearix,
+                                subtitle: context.l10n.acctYourGearixHint,
                               ),
                               GearixSectionCard(
                                 padding: EdgeInsets.zero,
@@ -152,9 +154,8 @@ class AccountScreen extends StatelessWidget {
                                   children: [
                                     _MenuTile(
                                       icon: Icons.receipt_long_outlined,
-                                      title: 'My Orders',
-                                      subtitle:
-                                          'History, tracking, and receipts',
+                                      title: context.l10n.acctMyOrders,
+                                      subtitle: context.l10n.acctMyOrdersHint,
                                       onTap: () => Navigator.pushNamed(
                                         context,
                                         AppRoutes.orders,
@@ -163,8 +164,10 @@ class AccountScreen extends StatelessWidget {
                                     const Divider(height: 1, indent: 68),
                                     _MenuTile(
                                       icon: Icons.location_on_outlined,
-                                      title: 'Shipping Addresses',
-                                      subtitle: 'Saved delivery locations',
+                                      title: context.l10n.acctShippingAddresses,
+                                      subtitle: context
+                                          .l10n
+                                          .acctShippingAddressesHint,
                                       onTap: () => Navigator.pushNamed(
                                         context,
                                         AppRoutes.addresses,
@@ -173,8 +176,8 @@ class AccountScreen extends StatelessWidget {
                                     const Divider(height: 1, indent: 68),
                                     _MenuTile(
                                       icon: Icons.favorite_border_rounded,
-                                      title: 'Favorites & Wishlist',
-                                      subtitle: 'Hardware saved for later',
+                                      title: context.l10n.acctFavorites,
+                                      subtitle: context.l10n.acctFavoritesHint,
                                       onTap: () => Navigator.pushNamed(
                                         context,
                                         AppRoutes.favorites,
@@ -184,8 +187,8 @@ class AccountScreen extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 20),
-                              const GearixSectionLabel(
-                                title: 'Support & preferences',
+                              GearixSectionLabel(
+                                title: context.l10n.acctSupportPreferences,
                               ),
                               GearixSectionCard(
                                 padding: EdgeInsets.zero,
@@ -193,9 +196,8 @@ class AccountScreen extends StatelessWidget {
                                   children: [
                                     _MenuTile(
                                       icon: Icons.tune_rounded,
-                                      title: 'Settings',
-                                      subtitle:
-                                          'Theme and notification preferences',
+                                      title: context.l10n.acctSettings,
+                                      subtitle: context.l10n.acctSettingsHint,
                                       onTap: () => Navigator.pushNamed(
                                         context,
                                         AppRoutes.settings,
@@ -204,9 +206,8 @@ class AccountScreen extends StatelessWidget {
                                     const Divider(height: 1, indent: 68),
                                     _MenuTile(
                                       icon: Icons.info_outline_rounded,
-                                      title: 'About Gearix',
-                                      subtitle:
-                                          'Our promise and hardware guarantee',
+                                      title: context.l10n.acctAbout,
+                                      subtitle: context.l10n.acctAboutHint,
                                       onTap: () => Navigator.pushNamed(
                                         context,
                                         AppRoutes.about,
@@ -215,9 +216,8 @@ class AccountScreen extends StatelessWidget {
                                     const Divider(height: 1, indent: 68),
                                     _MenuTile(
                                       icon: Icons.headset_mic_outlined,
-                                      title: 'Contact Support',
-                                      subtitle:
-                                          'Talk to our hardware specialists',
+                                      title: context.l10n.acctContact,
+                                      subtitle: context.l10n.acctContactHint,
                                       onTap: () => Navigator.pushNamed(
                                         context,
                                         AppRoutes.contact,
@@ -239,7 +239,7 @@ class AccountScreen extends StatelessWidget {
                                   Icons.logout_rounded,
                                   size: 19,
                                 ),
-                                label: const Text('Sign Out'),
+                                label: Text(context.l10n.acctSignOutButton),
                               ),
                             ],
                           ),
@@ -295,7 +295,7 @@ class _ProfileHero extends StatelessWidget {
       child: Row(
         children: [
           Semantics(
-            label: 'Profile initials G C',
+            label: context.l10n.acctProfileInitials,
             image: true,
             child: Container(
               width: 68,
@@ -346,7 +346,7 @@ class _ProfileHero extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 GearixStatusChip(
-                  label: 'Verified member',
+                  label: context.l10n.acctVerifiedMember,
                   color: colors.success,
                   icon: Icons.verified_rounded,
                 ),
@@ -354,7 +354,7 @@ class _ProfileHero extends StatelessWidget {
             ),
           ),
           IconButton.filledTonal(
-            tooltip: 'Edit profile',
+            tooltip: context.l10n.acctEditProfile,
             onPressed: onEdit,
             style: IconButton.styleFrom(
               backgroundColor: colors.primary.withValues(alpha: .12),
@@ -385,7 +385,7 @@ class _MemberBenefitCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Protected Gearix account',
+                  context.l10n.acctProtectedAccount,
                   style: TextStyle(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.w700,
@@ -393,7 +393,7 @@ class _MemberBenefitCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Secure checkout and official warranty records',
+                  context.l10n.acctProtectedAccountHint,
                   style: TextStyle(
                     color: colors.textSecondary,
                     fontSize: 11.5,
@@ -497,7 +497,7 @@ class _MenuTile extends StatelessWidget {
       ),
       subtitle: Text(
         subtitle,
-        maxLines: 1,
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(fontSize: 11.5, color: colors.textSecondary),
       ),

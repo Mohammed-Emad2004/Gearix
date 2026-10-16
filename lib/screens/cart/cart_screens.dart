@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../models/cart_line.dart';
 import '../../models/product.dart';
 import '../../navigation/app_routes.dart';
@@ -50,8 +52,8 @@ class _CartScreenState extends State<CartScreen> {
         SnackBar(
           content: Text(
             success
-                ? 'Promo code "$code" applied successfully!'
-                : 'Invalid promo code. Try "GEARIX10" or "TECH15".',
+                ? context.l10n.shopPromoApplied(code)
+                : context.l10n.shopInvalidPromo,
           ),
           backgroundColor: success ? gearix.success : gearix.error,
           behavior: SnackBarBehavior.floating,
@@ -75,12 +77,12 @@ class _CartScreenState extends State<CartScreen> {
           body: Column(
             children: [
               GradientHeader(
-                title: 'Cart (${widget.store.cartItemCount})',
+                title: context.l10n.shopCartTitle(widget.store.cartItemCount),
                 height: 74,
                 actions: [
                   if (!isEmpty)
                     IconButton(
-                      tooltip: 'Clear Cart',
+                      tooltip: context.l10n.shopClearCart,
                       icon: const Icon(
                         Icons.delete_sweep_outlined,
                         color: Colors.white,
@@ -141,15 +143,15 @@ class _CartScreenState extends State<CartScreen> {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         icon: Icon(Icons.delete_sweep_outlined, color: gearix.error),
-        title: const Text('Clear Shopping Cart?'),
-        content: const Text(
-          'This removes every item and your applied promo code. This action cannot be undone.',
+        title: Text(context.l10n.shopClearCartTitle),
+        content: Text(
+          context.l10n.shopClearCartBody,
           textAlign: TextAlign.center,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.shopCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: gearix.error),
@@ -157,7 +159,7 @@ class _CartScreenState extends State<CartScreen> {
               Navigator.pop(dialogCtx);
               widget.store.clearCart();
             },
-            child: const Text('Clear All'),
+            child: Text(context.l10n.shopClearAll),
           ),
         ],
       ),
@@ -227,7 +229,7 @@ class _EmptyCartView extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'Your build starts here',
+                    context.l10n.shopEmptyCartTitle,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: gearix.textPrimary,
@@ -239,7 +241,7 @@ class _EmptyCartView extends StatelessWidget {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 480),
                     child: Text(
-                      'Your cart is ready for high-performance hardware. Explore curated gear and assemble your ideal setup.',
+                      context.l10n.shopEmptyCartBody,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: gearix.textSecondary,
@@ -250,7 +252,7 @@ class _EmptyCartView extends StatelessWidget {
                   ),
                   const SizedBox(height: 22),
                   GradientButton(
-                    label: 'Explore Catalog',
+                    label: context.l10n.shopExploreCatalog,
                     icon: Icons.grid_view_rounded,
                     expanded: false,
                     onPressed: () => Navigator.pushReplacementNamed(
@@ -277,7 +279,7 @@ class _EmptyCartView extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Popular hardware',
+                          context.l10n.shopPopularHardware,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
@@ -286,7 +288,7 @@ class _EmptyCartView extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'CURATED FOR YOU',
+                        context.l10n.shopCuratedForYou,
                         style: TextStyle(
                           color: gearix.accent,
                           fontSize: 9,
@@ -350,7 +352,7 @@ class _SuggestedProductTileState extends State<_SuggestedProductTile> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${widget.product.brand} added to your cart'),
+          content: Text(context.l10n.shopAddedToCart(widget.product.brand)),
           duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
         ),
@@ -385,6 +387,7 @@ class _SuggestedProductTileState extends State<_SuggestedProductTile> {
                 children: [
                   Text(
                     widget.product.name,
+                    textDirection: TextDirection.ltr,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -394,7 +397,7 @@ class _SuggestedProductTileState extends State<_SuggestedProductTile> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    formatEgp(widget.product.price),
+                    formatEgp(widget.product.price, context: context),
                     style: TextStyle(
                       color: gearix.accent,
                       fontWeight: FontWeight.w700,
@@ -406,7 +409,9 @@ class _SuggestedProductTileState extends State<_SuggestedProductTile> {
             ),
             const SizedBox(width: 8),
             IconButton.filledTonal(
-              tooltip: _added ? 'Added' : 'Add to Cart',
+              tooltip: _added
+                  ? context.l10n.shopAdded
+                  : context.l10n.shopAddToCart,
               onPressed: _add,
               icon: AnimatedSwitcher(
                 duration: _motionDuration(context, 180),
@@ -471,8 +476,8 @@ class _CartListView extends StatelessWidget {
                           Expanded(
                             child: Scrollbar(
                               child: ListView.separated(
-                                padding: const EdgeInsets.only(
-                                  right: 8,
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: 8,
                                   bottom: 20,
                                 ),
                                 itemCount: items.length,
@@ -579,7 +584,7 @@ class _ShippingBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Free delivery unlocked',
+                  context.l10n.shopFreeDeliveryUnlocked,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
@@ -588,7 +593,7 @@ class _ShippingBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Secure delivery across Egypt on this order',
+                  context.l10n.shopFreeDeliveryBody,
                   style: TextStyle(fontSize: 11.5, color: gearix.textSecondary),
                 ),
               ],
@@ -614,8 +619,8 @@ class _DismissibleCartItem extends StatelessWidget {
       key: ValueKey('cart-${line.product.id}'),
       direction: DismissDirection.endToStart,
       background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 22),
+        alignment: AlignmentDirectional.centerEnd,
+        padding: const EdgeInsetsDirectional.only(end: 22),
         decoration: ShapeDecoration(
           color: gearix.error.withValues(alpha: .12),
           shape: const GearixCutBorder(radius: 12, cut: 14),
@@ -629,10 +634,10 @@ class _DismissibleCartItem extends StatelessWidget {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: Text('${line.product.name} removed'),
+              content: Text(context.l10n.shopRemoved(line.product.name)),
               behavior: SnackBarBehavior.floating,
               action: SnackBarAction(
-                label: 'UNDO',
+                label: context.l10n.shopUndo,
                 onPressed: () => store.updateQuantity(line.product, quantity),
               ),
             ),
@@ -701,6 +706,7 @@ class _CartItemCard extends StatelessWidget {
                           children: [
                             Text(
                               product.brand.toUpperCase(),
+                              textDirection: TextDirection.ltr,
                               style: TextStyle(
                                 color: gearix.accent,
                                 fontWeight: FontWeight.w800,
@@ -711,6 +717,7 @@ class _CartItemCard extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               product.name,
+                              textDirection: TextDirection.ltr,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -723,7 +730,7 @@ class _CartItemCard extends StatelessWidget {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Remove',
+                        tooltip: context.l10n.shopRemove,
                         visualDensity: VisualDensity.compact,
                         padding: EdgeInsets.zero,
                         icon: Icon(
@@ -742,7 +749,7 @@ class _CartItemCard extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        formatEgp(product.price),
+                        formatEgp(product.price, context: context),
                         style: TextStyle(
                           color: gearix.primary,
                           fontWeight: FontWeight.w800,
@@ -751,7 +758,7 @@ class _CartItemCard extends StatelessWidget {
                       ),
                       if (product.originalPrice != null)
                         Text(
-                          formatEgp(product.originalPrice!),
+                          formatEgp(product.originalPrice!, context: context),
                           style: TextStyle(
                             color: gearix.textSecondary,
                             fontSize: 11,
@@ -763,13 +770,15 @@ class _CartItemCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      final compact = constraints.maxWidth < 205;
+                      final compact =
+                          constraints.maxWidth <
+                          320 * MediaQuery.textScalerOf(context).scale(1);
                       final stepper = Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _QtyButton(
                             icon: Icons.remove,
-                            semanticLabel: 'Decrease quantity',
+                            semanticLabel: context.l10n.shopDecreaseQuantity,
                             onTap: () => store.decrementCartItem(product),
                           ),
                           SizedBox(
@@ -797,7 +806,7 @@ class _CartItemCard extends StatelessWidget {
                           ),
                           _QtyButton(
                             icon: Icons.add,
-                            semanticLabel: 'Increase quantity',
+                            semanticLabel: context.l10n.shopIncreaseQuantity,
                             onTap: maxReached
                                 ? null
                                 : () => store.incrementCartItem(product),
@@ -810,7 +819,7 @@ class _CartItemCard extends StatelessWidget {
                             : CrossAxisAlignment.end,
                         children: [
                           Text(
-                            'Subtotal',
+                            context.l10n.shopSubtotal,
                             style: TextStyle(
                               fontSize: 10,
                               color: gearix.textSecondary,
@@ -819,7 +828,7 @@ class _CartItemCard extends StatelessWidget {
                           AnimatedSwitcher(
                             duration: _motionDuration(context, 180),
                             child: Text(
-                              formatEgp(line.subtotal),
+                              formatEgp(line.subtotal, context: context),
                               key: ValueKey(line.subtotal),
                               style: TextStyle(
                                 color: gearix.accent,
@@ -847,7 +856,7 @@ class _CartItemCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        'Max available stock reached (${product.stockCount})',
+                        context.l10n.shopStockLimit(product.stockCount),
                         style: TextStyle(
                           color: gearix.error,
                           fontSize: 11,
@@ -969,7 +978,7 @@ class _CartSummaryPanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Order summary',
+                      context.l10n.shopOrderSummary,
                       style: TextStyle(
                         color: gearix.textPrimary,
                         fontSize: 16,
@@ -977,7 +986,7 @@ class _CartSummaryPanel extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${store.cartItemCount} item${store.cartItemCount == 1 ? '' : 's'} ready for checkout',
+                      context.l10n.shopReadyCheckout(store.cartItemCount),
                       style: TextStyle(
                         color: gearix.textSecondary,
                         fontSize: 11,
@@ -998,9 +1007,10 @@ class _CartSummaryPanel extends StatelessWidget {
                     height: 42,
                     child: TextField(
                       controller: promoController,
+                      textDirection: TextDirection.ltr,
                       textCapitalization: TextCapitalization.characters,
                       decoration: InputDecoration(
-                        hintText: 'Promo code (e.g. GEARIX10)',
+                        hintText: context.l10n.shopPromoHint,
                         hintStyle: const TextStyle(fontSize: 12),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -1041,7 +1051,10 @@ class _CartSummaryPanel extends StatelessWidget {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text('Apply', key: ValueKey('apply-promo')),
+                          : Text(
+                              context.l10n.shopApply,
+                              key: ValueKey('apply-promo'),
+                            ),
                     ),
                   ),
                 ),
@@ -1064,7 +1077,7 @@ class _CartSummaryPanel extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Promo: ${store.appliedPromoCode}',
+                      context.l10n.shopPromoCode(store.appliedPromoCode ?? ''),
                       style: TextStyle(
                         color: gearix.success,
                         fontWeight: FontWeight.w700,
@@ -1085,23 +1098,29 @@ class _CartSummaryPanel extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           _PriceSummaryRow(
-            label: 'Subtotal (${store.cartItemCount} items)',
+            label: context.l10n.shopSubtotalItems(store.cartItemCount),
             value: store.cartSubtotal,
           ),
           const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Delivery Fee',
-                style: TextStyle(color: gearix.textSecondary, fontSize: 13),
+              Expanded(
+                child: Text(
+                  context.l10n.shopDeliveryFee,
+                  style: TextStyle(color: gearix.textSecondary, fontSize: 13),
+                ),
               ),
-              Text(
-                'FREE',
-                style: TextStyle(
-                  color: gearix.success,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  context.l10n.shopFree,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    color: gearix.success,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ],
@@ -1111,20 +1130,26 @@ class _CartSummaryPanel extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Promo Discount',
-                  style: TextStyle(
-                    color: gearix.success,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                Expanded(
+                  child: Text(
+                    context.l10n.shopPromoDiscount,
+                    style: TextStyle(
+                      color: gearix.success,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
-                Text(
-                  '-${formatEgp(store.promoDiscountAmount)}',
-                  style: TextStyle(
-                    color: gearix.success,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    '-${formatEgp(store.promoDiscountAmount, context: context)}',
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      color: gearix.success,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],
@@ -1139,7 +1164,7 @@ class _CartSummaryPanel extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  'Total in EGP',
+                  context.l10n.shopTotalEgp,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -1153,9 +1178,9 @@ class _CartSummaryPanel extends StatelessWidget {
                   duration: _motionDuration(context, 180),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: Text(
-                      formatEgp(store.finalTotal),
+                      formatEgp(store.finalTotal, context: context),
                       key: ValueKey(store.finalTotal),
                       style: TextStyle(
                         fontSize: 20,
@@ -1170,7 +1195,7 @@ class _CartSummaryPanel extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           GradientButton(
-            label: 'Proceed to Checkout',
+            label: context.l10n.shopProceedCheckout,
             icon: Icons.arrow_forward_rounded,
             onPressed: () => Navigator.pushNamed(context, AppRoutes.checkout),
           ),
@@ -1182,7 +1207,7 @@ class _CartSummaryPanel extends StatelessWidget {
               const SizedBox(width: 5),
               Flexible(
                 child: Text(
-                  'Encrypted checkout · Buyer protection',
+                  context.l10n.shopSecureCheckout,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: gearix.textSecondary,
@@ -1222,8 +1247,8 @@ class _PriceSummaryRow extends StatelessWidget {
         const SizedBox(width: 8),
         Flexible(
           child: Text(
-            formatEgp(value),
-            textAlign: TextAlign.right,
+            formatEgp(value, context: context),
+            textAlign: TextAlign.end,
             style: TextStyle(
               color: gearix.primary,
               fontWeight: FontWeight.w700,

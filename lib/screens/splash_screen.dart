@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import '../l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 
 import '../navigation/app_routes.dart';
@@ -412,7 +415,7 @@ class _SplashContent extends StatelessWidget {
                   'assets/images/gearix_logo.png',
                   width: 118,
                   height: 118,
-                  semanticLabel: 'Gearix logo',
+                  semanticLabel: context.l10n.coreLogo,
                 ),
               ),
             ),
@@ -446,8 +449,8 @@ class _SplashContent extends StatelessWidget {
                           ? const [Color(0xFF15B8FF), Color(0xFF00D8FF)]
                           : const [Color(0xFF0F6DFF), Color(0xFF0284C7)],
                     ).createShader(bounds),
-                    child: const Text(
-                      'POWERING YOUR SETUP',
+                    child: Text(
+                      context.l10n.splashTagline,
                       style: TextStyle(
                         fontFamily: 'GearixSans',
                         color: Colors.white,

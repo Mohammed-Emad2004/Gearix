@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
@@ -19,7 +21,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _pushNotifications = true;
   bool _orderUpdates = true;
   bool _promotions = false;
-  String _language = 'English';
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +30,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       backgroundColor: colors.background,
       body: Column(
         children: [
-          const GradientHeader(title: 'Settings', height: 74),
+          GradientHeader(title: context.l10n.acctSettings, height: 74),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -50,9 +51,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       setState(() => _promotions = value),
                 );
                 final regional = _RegionalSection(
-                  language: _language,
-                  onLanguageChanged: (value) =>
-                      setState(() => _language = value),
+                  language: widget.store?.locale?.languageCode ?? 'system',
+                  onLanguageChanged: widget.store == null
+                      ? null
+                      : (value) => widget.store!.setLocale(
+                          value == 'system' ? null : Locale(value),
+                        ),
                 );
                 final legal = const _LegalSection();
                 return SingleChildScrollView(
@@ -119,9 +123,9 @@ class _AppearanceSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const GearixSectionLabel(
-          title: 'Appearance',
-          subtitle: 'Choose how Gearix looks on this device.',
+        GearixSectionLabel(
+          title: context.l10n.acctAppearance,
+          subtitle: context.l10n.acctAppearanceHint,
           icon: Icons.palette_outlined,
         ),
         GearixSectionCard(
@@ -129,7 +133,7 @@ class _AppearanceSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Theme mode',
+                context.l10n.acctThemeMode,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 14),
@@ -137,7 +141,7 @@ class _AppearanceSection extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _ThemeChoice(
-                      label: 'System',
+                      label: context.l10n.acctSystem,
                       icon: Icons.brightness_auto_rounded,
                       selected: themeMode == ThemeMode.system,
                       onTap: () => onChanged?.call(ThemeMode.system),
@@ -146,7 +150,7 @@ class _AppearanceSection extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _ThemeChoice(
-                      label: 'Dark',
+                      label: context.l10n.acctDark,
                       icon: Icons.dark_mode_rounded,
                       selected: themeMode == ThemeMode.dark,
                       onTap: () => onChanged?.call(ThemeMode.dark),
@@ -155,7 +159,7 @@ class _AppearanceSection extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _ThemeChoice(
-                      label: 'Light',
+                      label: context.l10n.acctLight,
                       icon: Icons.light_mode_rounded,
                       selected: themeMode == ThemeMode.light,
                       onTap: () => onChanged?.call(ThemeMode.light),
@@ -192,7 +196,7 @@ class _ThemeChoice extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '$label theme',
+      label: context.l10n.acctThemeSemantics(label),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -270,9 +274,9 @@ class _NotificationsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const GearixSectionLabel(
-          title: 'Notifications',
-          subtitle: 'Control the alerts you receive.',
+        GearixSectionLabel(
+          title: context.l10n.acctNotifications,
+          subtitle: context.l10n.acctNotificationsHint,
           icon: Icons.notifications_outlined,
         ),
         GearixSectionCard(
@@ -281,24 +285,24 @@ class _NotificationsSection extends StatelessWidget {
             children: [
               _SettingsSwitch(
                 icon: Icons.notifications_active_outlined,
-                title: 'Push notifications',
-                subtitle: 'Hardware deals and Gearix news',
+                title: context.l10n.acctPushNotifications,
+                subtitle: context.l10n.acctPushHint,
                 value: pushNotifications,
                 onChanged: onPushChanged,
               ),
               const Divider(height: 1, indent: 68),
               _SettingsSwitch(
                 icon: Icons.local_shipping_outlined,
-                title: 'Order status alerts',
-                subtitle: 'Shipping and delivery updates',
+                title: context.l10n.acctOrderAlerts,
+                subtitle: context.l10n.acctOrderAlertsHint,
                 value: orderUpdates,
                 onChanged: onOrderChanged,
               ),
               const Divider(height: 1, indent: 68),
               _SettingsSwitch(
                 icon: Icons.local_offer_outlined,
-                title: 'Promotional emails',
-                subtitle: 'Special discounts and coupons',
+                title: context.l10n.acctPromotionalEmails,
+                subtitle: context.l10n.acctPromotionalHint,
                 value: promotions,
                 onChanged: onPromotionsChanged,
               ),
@@ -357,7 +361,7 @@ class _RegionalSection extends StatelessWidget {
   });
 
   final String language;
-  final ValueChanged<String> onLanguageChanged;
+  final ValueChanged<String>? onLanguageChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -365,8 +369,8 @@ class _RegionalSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const GearixSectionLabel(
-          title: 'Region & display',
+        GearixSectionLabel(
+          title: context.l10n.acctRegionDisplay,
           icon: Icons.language_rounded,
         ),
         GearixSectionCard(
@@ -383,25 +387,38 @@ class _RegionalSection extends StatelessWidget {
                   size: 40,
                   iconSize: 20,
                 ),
-                title: const Text(
-                  'Language',
+                title: Text(
+                  context.l10n.acctLanguage,
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
                 ),
-                trailing: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: language,
-                    dropdownColor: colors.card,
-                    borderRadius: BorderRadius.circular(12),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'English',
-                        child: Text('English'),
-                      ),
-                      DropdownMenuItem(value: 'Arabic', child: Text('العربية')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) onLanguageChanged(value);
-                    },
+                trailing: SizedBox(
+                  width: 110,
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: language,
+                      isExpanded: true,
+                      dropdownColor: colors.card,
+                      borderRadius: BorderRadius.circular(12),
+                      items: [
+                        DropdownMenuItem(
+                          value: 'system',
+                          child: Text(context.l10n.acctSystem),
+                        ),
+                        DropdownMenuItem(
+                          value: 'en',
+                          child: Text(context.l10n.acctEnglish),
+                        ),
+                        DropdownMenuItem(
+                          value: 'ar',
+                          child: Text(context.l10n.acctArabic),
+                        ),
+                      ],
+                      onChanged: onLanguageChanged == null
+                          ? null
+                          : (value) {
+                              if (value != null) onLanguageChanged!(value);
+                            },
+                    ),
                   ),
                 ),
               ),
@@ -416,12 +433,12 @@ class _RegionalSection extends StatelessWidget {
                   size: 40,
                   iconSize: 20,
                 ),
-                title: const Text(
-                  'Currency',
+                title: Text(
+                  context.l10n.acctCurrency,
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
                 ),
                 trailing: Text(
-                  'EGP',
+                  context.l10n.acctCurrencyCode,
                   style: TextStyle(
                     color: colors.accent,
                     fontWeight: FontWeight.w800,
@@ -444,8 +461,8 @@ class _LegalSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const GearixSectionLabel(
-          title: 'Legal & app',
+        GearixSectionLabel(
+          title: context.l10n.acctLegalApp,
           icon: Icons.gavel_outlined,
         ),
         GearixSectionCard(
@@ -454,17 +471,17 @@ class _LegalSection extends StatelessWidget {
             children: [
               _LegalTile(
                 icon: Icons.description_outlined,
-                title: 'Terms of Service',
-                body: 'By using Gearix, you agree to our purchase terms, official manufacturer warranty process, and returns within 14 days of delivery.',
+                title: context.l10n.acctTerms,
+                body: context.l10n.acctTermsBody,
               ),
               const Divider(height: 1, indent: 68),
               _LegalTile(
                 icon: Icons.privacy_tip_outlined,
-                title: 'Privacy Policy',
-                body: 'Gearix collects only the information required to securely deliver orders and improve your hardware shopping experience.',
+                title: context.l10n.acctPrivacy,
+                body: context.l10n.acctPrivacyBody,
               ),
               const Divider(height: 1, indent: 68),
-              const ListTile(
+              ListTile(
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 3,
@@ -475,7 +492,7 @@ class _LegalSection extends StatelessWidget {
                   iconSize: 20,
                 ),
                 title: Text(
-                  'App version',
+                  context.l10n.acctVersion,
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
                 ),
                 trailing: Text(
@@ -522,7 +539,7 @@ class _LegalTile extends StatelessWidget {
           actions: [
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Done'),
+              child: Text(context.l10n.acctDone),
             ),
           ],
         ),

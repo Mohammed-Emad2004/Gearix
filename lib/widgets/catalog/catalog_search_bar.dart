@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../theme/app_theme.dart';
 
 class CatalogSearchBar extends StatefulWidget {
@@ -10,7 +12,7 @@ class CatalogSearchBar extends StatefulWidget {
     super.key,
     this.onSubmitted,
     this.hasActiveFilters = false,
-    this.hintText = 'Search hardware, laptops, GPUs...',
+    this.hintText,
   });
 
   final TextEditingController controller;
@@ -18,7 +20,7 @@ class CatalogSearchBar extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final VoidCallback onFilterPressed;
   final bool hasActiveFilters;
-  final String hintText;
+  final String? hintText;
 
   @override
   State<CatalogSearchBar> createState() => _CatalogSearchBarState();
@@ -49,8 +51,8 @@ class _CatalogSearchBarState extends State<CatalogSearchBar> {
         children: [
           _RoundControlButton(
             tooltip: widget.hasActiveFilters
-                ? 'Filter products, filters active'
-                : 'Filter products',
+                ? context.l10n.catFilterActive
+                : context.l10n.catFilterProducts,
             onPressed: widget.onFilterPressed,
             hasIndicator: widget.hasActiveFilters,
             child: AnimatedSwitcher(
@@ -100,7 +102,7 @@ class _CatalogSearchBarState extends State<CatalogSearchBar> {
                   fontWeight: FontWeight.w500,
                 ),
                 decoration: InputDecoration(
-                  hintText: widget.hintText,
+                  hintText: widget.hintText ?? context.l10n.catSearchHint,
                   hintStyle: TextStyle(
                     color: gearix.textSecondary.withValues(alpha: 0.7),
                     fontSize: 13,
@@ -124,7 +126,7 @@ class _CatalogSearchBarState extends State<CatalogSearchBar> {
                   suffixIcon: widget.controller.text.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: 'Clear search',
+                          tooltip: context.l10n.catClearSearch,
                           padding: EdgeInsets.zero,
                           onPressed: () {
                             widget.controller.clear();
@@ -159,7 +161,7 @@ class _CatalogSearchBarState extends State<CatalogSearchBar> {
           if (constraints.maxWidth >= 360) ...[
             const SizedBox(width: 10),
             _RoundControlButton(
-              tooltip: 'Submit search',
+              tooltip: context.l10n.catSubmitSearch,
               onPressed: () {
                 widget.onSubmitted?.call(widget.controller.text);
                 _focusNode.unfocus();

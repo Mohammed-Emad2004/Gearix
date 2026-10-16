@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
@@ -55,7 +58,7 @@ class GradientHeader extends StatelessWidget {
                               leading ??
                               (Navigator.canPop(context)
                                   ? IconButton(
-                                      tooltip: 'Back',
+                                      tooltip: context.l10n.coreBack,
                                       onPressed: () =>
                                           Navigator.maybePop(context),
                                       icon: const Icon(
@@ -282,32 +285,33 @@ class GearixBottomBar extends StatelessWidget {
   final ValueChanged<MainDestination> onSelected;
   final int cartCount;
 
-  static const _items =
+  static List<({MainDestination destination, IconData icon, String label})>
+  _items(BuildContext context) =>
       <({MainDestination destination, IconData icon, String label})>[
         (
           destination: MainDestination.account,
           icon: Icons.person_outline_rounded,
-          label: 'Account',
+          label: context.l10n.coreAccount,
         ),
         (
           destination: MainDestination.deals,
           icon: Icons.local_offer_outlined,
-          label: 'Deals',
+          label: context.l10n.coreDeals,
         ),
         (
           destination: MainDestination.home,
           icon: Icons.home_rounded,
-          label: 'Home',
+          label: context.l10n.coreHome,
         ),
         (
           destination: MainDestination.cart,
           icon: Icons.shopping_cart_outlined,
-          label: 'Cart',
+          label: context.l10n.coreCart,
         ),
         (
           destination: MainDestination.products,
           icon: Icons.grid_view_rounded,
-          label: 'Catalog',
+          label: context.l10n.coreCatalog,
         ),
       ];
 
@@ -339,7 +343,7 @@ class GearixBottomBar extends StatelessWidget {
               height: 66,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: _items
+                children: _items(context)
                     .map((item) {
                       final selected = current == item.destination;
                       return Expanded(

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../navigation/app_routes.dart';
@@ -36,26 +39,27 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     return _AuthLayout(
-      title: 'Welcome back',
-      subtitle: 'Sign in to continue shopping with Gearix',
+      title: context.l10n.authWelcomeBack,
+      subtitle: context.l10n.authSignInHint,
       child: Form(
         key: _formKey,
         child: Column(
           children: [
             TextFormField(
               controller: _email,
+              textDirection: TextDirection.ltr,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.email],
               decoration: InputDecoration(
-                labelText: 'Email address',
+                labelText: context.l10n.acctEmailAddress,
                 hintText: 'you@example.com',
                 prefixIcon: Icon(
                   Icons.email_outlined,
                   color: context.gearix.accent,
                 ),
               ),
-              validator: _emailValidator,
+              validator: (value) => _emailValidator(context, value),
             ),
             const SizedBox(height: 14),
             TextFormField(
@@ -65,14 +69,16 @@ class _SignInScreenState extends State<SignInScreen> {
               autofillHints: const [AutofillHints.password],
               onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                labelText: 'Password',
-                hintText: 'Enter your password',
+                labelText: context.l10n.authPassword,
+                hintText: context.l10n.authPasswordHint,
                 prefixIcon: Icon(
                   Icons.lock_outline_rounded,
                   color: context.gearix.accent,
                 ),
                 suffixIcon: IconButton(
-                  tooltip: _obscure ? 'Show password' : 'Hide password',
+                  tooltip: _obscure
+                      ? context.l10n.authShowPassword
+                      : context.l10n.authHidePassword,
                   onPressed: () => setState(() => _obscure = !_obscure),
                   icon: Icon(
                     _obscure
@@ -82,20 +88,20 @@ class _SignInScreenState extends State<SignInScreen> {
                 ),
               ),
               validator: (value) => (value?.length ?? 0) < 6
-                  ? 'Enter at least 6 characters'
+                  ? context.l10n.authPasswordError
                   : null,
             ),
             Align(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerEnd,
               child: TextButton(
                 onPressed: () =>
                     Navigator.pushNamed(context, AppRoutes.forgotPassword),
-                child: const Text('Forgot password?'),
+                child: Text(context.l10n.authForgotPasswordLink),
               ),
             ),
-            GradientButton(label: 'Sign in', onPressed: _submit),
+            GradientButton(label: context.l10n.authSignIn, onPressed: _submit),
             const SizedBox(height: 18),
-            const _DividerLabel(label: 'or continue with'),
+            _DividerLabel(label: context.l10n.authOrContinueWith),
             const SizedBox(height: 14),
             _SocialSignInButtons(onPressed: _submit),
             const SizedBox(height: 18),
@@ -103,11 +109,11 @@ class _SignInScreenState extends State<SignInScreen> {
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text("Don't have an account?"),
+                Text(context.l10n.authNoAccount),
                 TextButton(
                   onPressed: () =>
                       Navigator.pushNamed(context, AppRoutes.signUp),
-                  child: const Text('Sign up'),
+                  child: Text(context.l10n.authSignUp),
                 ),
               ],
             ),
@@ -117,7 +123,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 AppRoutes.home,
                 (_) => false,
               ),
-              child: const Text('Continue as guest'),
+              child: Text(context.l10n.authGuest),
             ),
           ],
         ),
@@ -154,7 +160,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   void _submit() {
     if (!_accepted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please accept the terms to continue.')),
+        SnackBar(content: Text(context.l10n.authAcceptTermsError)),
       );
       return;
     }
@@ -165,8 +171,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     return _AuthLayout(
-      title: 'Create account',
-      subtitle: 'Join Gearix and find your next setup',
+      title: context.l10n.authCreateAccount,
+      subtitle: context.l10n.authCreateAccountHint,
       logoSize: 92,
       child: Form(
         key: _formKey,
@@ -177,34 +183,36 @@ class _SignUpScreenState extends State<SignUpScreen> {
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.name],
               decoration: InputDecoration(
-                labelText: 'Full name',
+                labelText: context.l10n.acctFullName,
                 prefixIcon: Icon(
                   Icons.person_outline_rounded,
                   color: context.gearix.accent,
                 ),
               ),
               validator: (value) => (value?.trim().length ?? 0) < 2
-                  ? 'Enter your full name'
+                  ? context.l10n.acctFullNameError
                   : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _email,
+              textDirection: TextDirection.ltr,
               textInputAction: TextInputAction.next,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
               decoration: InputDecoration(
-                labelText: 'Email address',
+                labelText: context.l10n.acctEmailAddress,
                 prefixIcon: Icon(
                   Icons.email_outlined,
                   color: context.gearix.accent,
                 ),
               ),
-              validator: _emailValidator,
+              validator: (value) => _emailValidator(context, value),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _phone,
+              textDirection: TextDirection.ltr,
               textInputAction: TextInputAction.next,
               keyboardType: TextInputType.phone,
               inputFormatters: [
@@ -212,14 +220,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ],
               autofillHints: const [AutofillHints.telephoneNumber],
               decoration: InputDecoration(
-                labelText: 'Phone number',
+                labelText: context.l10n.acctPhoneNumber,
                 prefixIcon: Icon(
                   Icons.phone_outlined,
                   color: context.gearix.accent,
                 ),
               ),
               validator: (value) => (value?.replaceAll(' ', '').length ?? 0) < 8
-                  ? 'Enter a valid phone number'
+                  ? context.l10n.acctPhoneError
                   : null,
             ),
             const SizedBox(height: 12),
@@ -230,14 +238,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
               autofillHints: const [AutofillHints.newPassword],
               onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                labelText: 'Password',
-                hintText: 'At least 6 characters',
+                labelText: context.l10n.authPassword,
+                hintText: context.l10n.authPasswordMinimum,
                 prefixIcon: Icon(
                   Icons.lock_outline_rounded,
                   color: context.gearix.accent,
                 ),
                 suffixIcon: IconButton(
-                  tooltip: _obscure ? 'Show password' : 'Hide password',
+                  tooltip: _obscure
+                      ? context.l10n.authShowPassword
+                      : context.l10n.authHidePassword,
                   onPressed: () => setState(() => _obscure = !_obscure),
                   icon: Icon(
                     _obscure
@@ -247,7 +257,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ),
               ),
               validator: (value) => (value?.length ?? 0) < 6
-                  ? 'Enter at least 6 characters'
+                  ? context.l10n.authPasswordError
                   : null,
             ),
             CheckboxListTile(
@@ -256,21 +266,21 @@ class _SignUpScreenState extends State<SignUpScreen> {
               activeColor: context.gearix.accent,
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: const Text(
-                'I agree to the Terms of Service and Privacy Policy',
+              title: Text(
+                context.l10n.authTermsConsent,
                 style: TextStyle(fontSize: 12),
               ),
             ),
-            GradientButton(label: 'Sign up', onPressed: _submit),
+            GradientButton(label: context.l10n.authSignUp, onPressed: _submit),
             const SizedBox(height: 12),
             Wrap(
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text('Already have an account?'),
+                Text(context.l10n.authAlreadyHaveAccount),
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Sign in'),
+                  child: Text(context.l10n.authSignIn),
                 ),
               ],
             ),
@@ -301,14 +311,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return _AuthLayout(
-      title: 'Forgot password',
-      subtitle: "We'll send a verification code to your email",
+      title: context.l10n.authForgotPassword,
+      subtitle: context.l10n.authForgotPasswordHint,
       child: Form(
         key: _formKey,
         child: Column(
           children: [
             TextFormField(
               controller: _email,
+              textDirection: TextDirection.ltr,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.email],
@@ -322,18 +333,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 }
               },
               decoration: InputDecoration(
-                labelText: 'Email address',
+                labelText: context.l10n.acctEmailAddress,
                 hintText: 'you@example.com',
                 prefixIcon: Icon(
                   Icons.email_outlined,
                   color: context.gearix.accent,
                 ),
               ),
-              validator: _emailValidator,
+              validator: (value) => _emailValidator(context, value),
             ),
             const SizedBox(height: 22),
             GradientButton(
-              label: 'Send code',
+              label: context.l10n.authSendCode,
               onPressed: () {
                 if (_formKey.currentState?.validate() ?? false) {
                   Navigator.pushNamed(
@@ -388,20 +399,23 @@ class _VerificationScreenState extends State<VerificationScreen> {
   @override
   Widget build(BuildContext context) {
     return _AuthLayout(
-      title: 'Verification',
-      subtitle:
-          'Enter the 4-digit code sent to ${widget.destination ?? 'your email'}',
+      title: context.l10n.authVerification,
+      subtitle: context.l10n.authCodeDestination(
+        widget.destination ?? context.l10n.authYourEmail,
+      ),
       child: Column(
         children: [
           Semantics(
-            label: 'Four digit verification code',
+            label: context.l10n.authCodeSemantics,
             child: Row(
+              textDirection: TextDirection.ltr,
               children: List.generate(4, (index) {
                 return Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(left: index == 0 ? 0 : 8),
                     child: TextField(
                       controller: _controllers[index],
+                      textDirection: TextDirection.ltr,
                       focusNode: _focusNodes[index],
                       autofocus: index == 0,
                       keyboardType: TextInputType.number,
@@ -426,7 +440,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
           ),
           const SizedBox(height: 24),
           GradientButton(
-            label: 'Verify',
+            label: context.l10n.authVerify,
             onPressed: _complete
                 ? () => Navigator.pushReplacementNamed(
                     context,
@@ -436,10 +450,10 @@ class _VerificationScreenState extends State<VerificationScreen> {
           ),
           const SizedBox(height: 12),
           TextButton(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('A new mock code was sent.')),
-            ),
-            child: const Text("Didn't receive a code? Resend"),
+            onPressed: () => ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(context.l10n.authCodeSent))),
+            child: Text(context.l10n.authResendCode),
           ),
         ],
       ),
@@ -471,8 +485,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return _AuthLayout(
-      title: 'New password',
-      subtitle: 'Choose a secure password for your account',
+      title: context.l10n.authNewPassword,
+      subtitle: context.l10n.authNewPasswordHint,
       child: Form(
         key: _formKey,
         child: Column(
@@ -483,14 +497,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.newPassword],
               decoration: InputDecoration(
-                labelText: 'New password',
-                hintText: 'At least 6 characters',
+                labelText: context.l10n.authNewPassword,
+                hintText: context.l10n.authPasswordMinimum,
                 prefixIcon: Icon(
                   Icons.lock_outline_rounded,
                   color: context.gearix.accent,
                 ),
                 suffixIcon: IconButton(
-                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                  tooltip: _obscurePassword
+                      ? context.l10n.authShowPassword
+                      : context.l10n.authHidePassword,
                   onPressed: () =>
                       setState(() => _obscurePassword = !_obscurePassword),
                   icon: Icon(
@@ -501,7 +517,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 ),
               ),
               validator: (value) => (value?.length ?? 0) < 6
-                  ? 'Enter at least 6 characters'
+                  ? context.l10n.authPasswordError
                   : null,
             ),
             const SizedBox(height: 14),
@@ -512,15 +528,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               autofillHints: const [AutofillHints.newPassword],
               onFieldSubmitted: (_) => _savePassword(),
               decoration: InputDecoration(
-                labelText: 'Confirm password',
+                labelText: context.l10n.authConfirmPassword,
                 prefixIcon: Icon(
                   Icons.lock_reset_rounded,
                   color: context.gearix.accent,
                 ),
                 suffixIcon: IconButton(
                   tooltip: _obscureConfirmation
-                      ? 'Show password confirmation'
-                      : 'Hide password confirmation',
+                      ? context.l10n.authShowPasswordConfirmation
+                      : context.l10n.authHidePasswordConfirmation,
                   onPressed: () => setState(
                     () => _obscureConfirmation = !_obscureConfirmation,
                   ),
@@ -531,11 +547,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   ),
                 ),
               ),
-              validator: (value) =>
-                  value != _password.text ? 'Passwords do not match' : null,
+              validator: (value) => value != _password.text
+                  ? context.l10n.authPasswordMismatch
+                  : null,
             ),
             const SizedBox(height: 22),
-            GradientButton(label: 'Save password', onPressed: _savePassword),
+            GradientButton(
+              label: context.l10n.authSavePassword,
+              onPressed: _savePassword,
+            ),
           ],
         ),
       ),
@@ -607,36 +627,37 @@ class _AuthLayout extends StatelessWidget {
                         child: Center(
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 1040),
-                                      child: wide
-                                          ? IntrinsicHeight(
-                                              child: Row(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.stretch,
-                                                children: [
-                                                  Expanded(
-                                                    child: _AuthBrandPanel(
-                                                      logoSize: logoSize + 26,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 24),
-                                                  Expanded(
-                                                    child: _AuthFormPanel(
-                                                      title: title,
-                                                      subtitle: subtitle,
-                                                      child: child,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            )
-                                          : Column(
+                            child: wide
+                                ? IntrinsicHeight(
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(
+                                          child: _AuthBrandPanel(
+                                            logoSize: logoSize + 26,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 24),
+                                        Expanded(
+                                          child: _AuthFormPanel(
+                                            title: title,
+                                            subtitle: subtitle,
+                                            child: child,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Align(
-                                        alignment: Alignment.centerLeft,
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
                                         child: Navigator.canPop(context)
                                             ? IconButton(
-                                                tooltip: 'Back',
+                                                tooltip: context.l10n.authBack,
                                                 onPressed: () =>
                                                     Navigator.maybePop(context),
                                                 icon: const Icon(
@@ -702,9 +723,9 @@ class _AuthBrandPanel extends StatelessWidget {
           children: [
             if (Navigator.canPop(context))
               Align(
-                alignment: Alignment.topLeft,
+                alignment: AlignmentDirectional.topStart,
                 child: IconButton.filledTonal(
-                  tooltip: 'Back',
+                  tooltip: context.l10n.authBack,
                   onPressed: () => Navigator.maybePop(context),
                   style: IconButton.styleFrom(
                     backgroundColor: Colors.white.withValues(alpha: .1),
@@ -719,8 +740,8 @@ class _AuthBrandPanel extends StatelessWidget {
                 children: [
                   GearixBrandBadge(diameter: logoSize),
                   const SizedBox(height: 30),
-                  const Text(
-                    'POWER YOUR NEXT BUILD',
+                  Text(
+                    context.l10n.authBuildTitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white,
@@ -731,7 +752,7 @@ class _AuthBrandPanel extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Premium hardware, expert support, and secure shopping in one place.',
+                    context.l10n.authBuildHint,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: .74),
@@ -836,12 +857,12 @@ class _SocialSignInButtons extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
-      label: const Text('Google'),
+      label: Text(context.l10n.authGoogle),
     );
     final facebook = OutlinedButton.icon(
       onPressed: onPressed,
       icon: const Icon(Icons.facebook_rounded),
-      label: const Text('Facebook'),
+      label: Text(context.l10n.authFacebook),
     );
     final highTextScale = MediaQuery.textScalerOf(context).scale(1) > 1.8;
     if (highTextScale) {
@@ -860,10 +881,10 @@ class _SocialSignInButtons extends StatelessWidget {
   }
 }
 
-String? _emailValidator(String? value) {
+String? _emailValidator(BuildContext context, String? value) {
   final email = value?.trim() ?? '';
   if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-    return 'Enter a valid email';
+    return context.l10n.authEmailError;
   }
   return null;
 }

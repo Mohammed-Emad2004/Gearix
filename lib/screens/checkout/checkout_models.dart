@@ -1,3 +1,7 @@
+import 'package:flutter/widgets.dart';
+
+import '../../l10n/l10n.dart';
+
 enum CheckoutPaymentMethod {
   cashOnDelivery('Cash on Delivery', 'Pay in cash when your order arrives'),
   creditDebitCard(
@@ -15,6 +19,24 @@ enum CheckoutPaymentMethod {
   const CheckoutPaymentMethod(this.title, this.subtitle);
   final String title;
   final String subtitle;
+
+  String localizedTitle(BuildContext context) => switch (this) {
+    cashOnDelivery => context.l10n.shopCashDelivery,
+    creditDebitCard => context.l10n.shopCreditDebit,
+    phoneWallet => context.l10n.shopPhoneWallet,
+    instaPay => context.l10n.shopInstapay,
+    nbeInstallments => context.l10n.shopNbe,
+    divideByDays => context.l10n.shopDivideDays,
+  };
+
+  String localizedSubtitle(BuildContext context) => switch (this) {
+    cashOnDelivery => context.l10n.shopCashDeliveryBody,
+    creditDebitCard => context.l10n.shopCreditDebitBody,
+    phoneWallet => context.l10n.shopPhoneWalletBody,
+    instaPay => context.l10n.shopInstapaySubtitle,
+    nbeInstallments => context.l10n.shopNbeBody,
+    divideByDays => context.l10n.shopDivideDaysBody,
+  };
 }
 
 enum CheckoutDeliverySpeed {
@@ -25,6 +47,16 @@ enum CheckoutDeliverySpeed {
   final String title;
   final String subtitle;
   final double fee;
+
+  String localizedTitle(BuildContext context) => switch (this) {
+    standard => context.l10n.shopStandardDelivery,
+    express => context.l10n.shopExpressDelivery,
+  };
+
+  String localizedSubtitle(BuildContext context) => switch (this) {
+    standard => context.l10n.shopStandardDeliveryBody,
+    express => context.l10n.shopExpressDeliveryBody,
+  };
 }
 
 const Map<String, List<String>> egyptianGovernoratesAndCities = {

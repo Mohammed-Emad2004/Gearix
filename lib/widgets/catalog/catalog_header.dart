@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../theme/app_theme.dart';
 
 class CatalogHeader extends StatelessWidget {
@@ -57,12 +59,12 @@ class CatalogHeader extends StatelessWidget {
             ),
           ),
           Align(
-            alignment: Alignment.bottomLeft,
+            alignment: AlignmentDirectional.bottomStart,
             child:
                 leading ??
                 (Navigator.canPop(context)
                     ? IconButton(
-                        tooltip: 'Back',
+                        tooltip: context.l10n.catBack,
                         icon: const Icon(
                           Icons.arrow_back_ios_new_rounded,
                           color: Colors.white,
@@ -111,7 +113,7 @@ class CatalogHeader extends StatelessWidget {
             ),
           ),
           if (trailing != null)
-            Align(alignment: Alignment.bottomRight, child: trailing),
+            Align(alignment: AlignmentDirectional.bottomEnd, child: trailing),
         ],
       ),
     );

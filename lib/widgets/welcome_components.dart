@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 import '../theme/gearix_shapes.dart';
@@ -145,7 +147,7 @@ class OnboardingPageIndicator extends StatelessWidget {
       children: List.generate(pageCount, (index) {
         final isSelected = index == currentPage;
         return Semantics(
-          label: 'Page ${index + 1} of $pageCount',
+          label: context.l10n.corePage(index + 1, pageCount),
           selected: isSelected,
           button: true,
           child: InkResponse(

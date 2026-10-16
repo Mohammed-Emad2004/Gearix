@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../models/product.dart';
@@ -37,12 +40,13 @@ class FavoritesScreen extends StatelessWidget {
             return Column(
               children: [
                 CatalogHeader(
-                  title: 'Favorites',
-                  subtitle:
-                      '${store.favoriteProducts.length} SAVED CONFIGURATIONS',
+                  title: context.l10n.catFavorites,
+                  subtitle: context.l10n.catSavedConfigurations(
+                    store.favoriteProducts.length,
+                  ),
                   leading: showBackButton
                       ? IconButton(
-                          tooltip: 'Back',
+                          tooltip: context.l10n.catBack,
                           onPressed: () => Navigator.maybePop(context),
                           icon: const Icon(
                             Icons.arrow_back_ios_new_rounded,
@@ -53,12 +57,16 @@ class FavoritesScreen extends StatelessWidget {
                   trailing: onCartRequested == null
                       ? null
                       : IconButton(
-                          tooltip: 'Open cart, ${store.cartItemCount} items',
+                          tooltip: context.l10n.catCartItems(
+                            store.cartItemCount,
+                          ),
                           onPressed: onCartRequested,
                           color: Colors.white,
                           icon: Badge(
                             isLabelVisible: store.cartItemCount > 0,
-                            label: Text('${store.cartItemCount}'),
+                            label: Text(
+                              localizedNumber(context, store.cartItemCount),
+                            ),
                             child: const Icon(Icons.shopping_bag_outlined),
                           ),
                         ),
@@ -69,9 +77,8 @@ class FavoritesScreen extends StatelessWidget {
                   child: CatalogProductGrid(
                     products: store.favoriteProducts,
                     topPadding: 18,
-                    emptyTitle: 'No favorites yet',
-                    emptyMessage:
-                        'Tap the heart on a product to keep it close at hand.',
+                    emptyTitle: context.l10n.catNoFavorites,
+                    emptyMessage: context.l10n.catNoFavoritesMessage,
                     isFavorite: store.isFavorite,
                     onFavoritePressed: store.toggleFavorite,
                     onAddToCart: (product) => _addToCart(context, product),
@@ -110,7 +117,7 @@ class FavoritesScreen extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${product.brand} added to your cart'),
+          content: Text(context.l10n.catAddedToCart(product.brand)),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -166,7 +173,7 @@ class _FavoritesSummary extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$available of ${products.length} ready to ship',
+                    context.l10n.catAvailableSaved(available, products.length),
                     style: TextStyle(
                       color: gearix.textPrimary,
                       fontSize: 13,
@@ -175,7 +182,9 @@ class _FavoritesSummary extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Saved collection value ${formatEgp(total)}',
+                    context.l10n.catSavedValue(
+                      formatEgp(total, context: context),
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

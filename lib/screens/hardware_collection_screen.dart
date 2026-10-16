@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 import '../navigation/app_routes.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
@@ -47,7 +49,7 @@ class HardwareCollectionScreen extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      'BUILD YOUR RIG',
+                      context.l10n.collectionBuild,
                       style: TextStyle(
                         color: gearix.primary,
                         fontSize: 11,
@@ -58,12 +60,12 @@ class HardwareCollectionScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: GearixSpacing.md),
                   Text(
-                    'Explore Gearix',
+                    context.l10n.collectionExplore,
                     style: Theme.of(context).textTheme.headlineLarge,
                   ),
                   const SizedBox(height: GearixSpacing.xs),
                   Text(
-                    'Performance hardware, curated for every kind of setup.',
+                    context.l10n.collectionDescription,
                     style: Theme.of(context).textTheme.bodyLarge
                         ?.copyWith(color: gearix.textSecondary),
                   ),
@@ -88,8 +90,8 @@ class HardwareCollectionScreen extends StatelessWidget {
                             : 1.18 / textScale.clamp(1, 1.5),
                         children: [
                           _HardwareCategory(
-                            title: 'Laptops',
-                            description: 'Portable power for gaming, creating, and work.',
+                            title: context.l10n.homeLaptops,
+                            description: context.l10n.collectionLaptop,
                             illustration: const LaptopIllustration(
                               width: 82,
                               height: 82,
@@ -97,9 +99,8 @@ class HardwareCollectionScreen extends StatelessWidget {
                             onTap: () => _openCatalog(context),
                           ),
                           _HardwareCategory(
-                            title: 'Desktop PCs',
-                            description:
-                                'High-performance towers built to go further.',
+                            title: context.l10n.homeDesktops,
+                            description: context.l10n.collectionDesktop,
                             illustration: const DesktopTowerIllustration(
                               width: 82,
                               height: 82,
@@ -107,8 +108,8 @@ class HardwareCollectionScreen extends StatelessWidget {
                             onTap: () => _openCatalog(context),
                           ),
                           _HardwareCategory(
-                            title: 'Components',
-                            description: 'Next-gen upgrades for a faster, sharper build.',
+                            title: context.l10n.homeComponents,
+                            description: context.l10n.collectionComponents,
                             illustration: Icon(
                               Icons.memory_rounded,
                               size: 58,
@@ -122,7 +123,7 @@ class HardwareCollectionScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: GearixSpacing.xl),
                   GradientButton(
-                    label: 'Enter Gearix Store',
+                    label: context.l10n.collectionEnter,
                     icon: Icons.arrow_forward_rounded,
                     onPressed: () =>
                         Navigator.pushReplacementNamed(context, AppRoutes.home),

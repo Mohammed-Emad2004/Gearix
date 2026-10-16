@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../navigation/app_routes.dart';
@@ -19,24 +22,24 @@ class OrderDetailsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.gearix;
     final currentOrder = order ?? mockOrders.first;
-    final timeline = _timelineFor(currentOrder);
+    final timeline = _timelineFor(context, currentOrder);
     return Scaffold(
       backgroundColor: colors.background,
       body: Column(
         children: [
           GradientHeader(
-            title: 'Order Details',
+            title: context.l10n.shopOrderDetails,
             height: 74,
             actions: [
               IconButton(
-                tooltip: 'Copy order number',
+                tooltip: context.l10n.shopCopyOrderNumber,
                 onPressed: () {
                   Clipboard.setData(
                     ClipboardData(text: currentOrder.orderNumber),
                   );
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Order number copied'),
+                    SnackBar(
+                      content: Text(context.l10n.shopOrderNumberCopied),
                       behavior: SnackBarBehavior.floating,
                     ),
                   );
@@ -66,10 +69,9 @@ class OrderDetailsScreen extends StatelessWidget {
                           primary: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const GearixSectionLabel(
-                                title: 'Tracking timeline',
-                                subtitle:
-                                    'The latest order milestones appear here.',
+                              GearixSectionLabel(
+                                title: context.l10n.shopTrackingTimeline,
+                                subtitle: context.l10n.shopTrackingTimelineBody,
                                 icon: Icons.route_outlined,
                               ),
                               GearixSectionCard(
@@ -80,16 +82,16 @@ class OrderDetailsScreen extends StatelessWidget {
                           secondary: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const GearixSectionLabel(
-                                title: 'Items in this order',
+                              GearixSectionLabel(
+                                title: context.l10n.shopItemsInOrder,
                                 icon: Icons.inventory_2_outlined,
                               ),
                               GearixSectionCard(
                                 child: _OrderItems(order: currentOrder),
                               ),
                               const SizedBox(height: 18),
-                              const GearixSectionLabel(
-                                title: 'Delivery & payment',
+                              GearixSectionLabel(
+                                title: context.l10n.shopDeliveryPayment,
                                 icon: Icons.receipt_long_outlined,
                               ),
                               GearixSectionCard(
@@ -106,7 +108,7 @@ class OrderDetailsScreen extends StatelessWidget {
                             Icons.support_agent_rounded,
                             size: 19,
                           ),
-                          label: const Text('Need help with this order?'),
+                          label: Text(context.l10n.shopOrderHelp),
                         ),
                       ],
                     ),
@@ -121,51 +123,59 @@ class OrderDetailsScreen extends StatelessWidget {
   }
 }
 
-List<_TimelineStep> _timelineFor(OrderModel order) {
+List<_TimelineStep> _timelineFor(BuildContext context, OrderModel order) {
   final isProcessing = order.status == OrderStatus.processing;
   final isMoving = order.status == OrderStatus.inTransit;
   final isDelivered = order.status == OrderStatus.delivered;
   final isCancelled = order.status == OrderStatus.cancelled;
   if (isCancelled) {
     return [
-      _TimelineStep(title: 'Order placed', detail: order.date, complete: true),
-      const _TimelineStep(
-        title: 'Order cancelled',
-        detail: 'This order will not be fulfilled',
+      _TimelineStep(
+        title: context.l10n.shopOrderPlaced,
+        detail: localizedOrderDate(context, order.date),
+        complete: true,
+      ),
+      _TimelineStep(
+        title: context.l10n.shopOrderCancelled,
+        detail: context.l10n.shopOrderCancelledBody,
         complete: true,
         error: true,
       ),
     ];
   }
   return [
-    _TimelineStep(title: 'Order placed', detail: order.date, complete: true),
-    const _TimelineStep(
-      title: 'Payment confirmed',
-      detail: 'Payment details verified',
+    _TimelineStep(
+      title: context.l10n.shopOrderPlaced,
+      detail: localizedOrderDate(context, order.date),
       complete: true,
     ),
     _TimelineStep(
-      title: 'Prepared for shipment',
+      title: context.l10n.shopPaymentConfirmed,
+      detail: context.l10n.shopPaymentVerified,
+      complete: true,
+    ),
+    _TimelineStep(
+      title: context.l10n.shopPreparedShipment,
       detail: isProcessing
-          ? 'Your items are being prepared'
-          : 'Packed by Gearix',
+          ? context.l10n.shopItemsPreparing
+          : context.l10n.shopPackedGearix,
       complete: !isProcessing,
     ),
     _TimelineStep(
-      title: 'In transit',
+      title: context.l10n.shopTransit,
       detail: isMoving
-          ? 'Your package is moving through the delivery network'
+          ? context.l10n.shopPackageMoving
           : isDelivered
-          ? 'Completed'
-          : 'Waiting for courier pickup',
+          ? context.l10n.shopCompleted
+          : context.l10n.shopWaitingCourier,
       complete: isMoving || isDelivered,
       active: isMoving,
     ),
     _TimelineStep(
-      title: 'Delivered',
+      title: context.l10n.shopDelivered,
       detail: isDelivered
-          ? 'Package delivered successfully'
-          : 'We will notify you when it arrives',
+          ? context.l10n.shopPackageDelivered
+          : context.l10n.shopArrivalNotification,
       complete: isDelivered,
       active: isDelivered,
     ),
@@ -223,13 +233,13 @@ class _OrderHero extends StatelessWidget {
                 : CrossAxisAlignment.end,
             children: [
               GearixStatusChip(
-                label: order.status.label,
+                label: order.status.localizedLabel(context),
                 color: order.status.color,
                 icon: order.status.icon,
               ),
               const SizedBox(height: 8),
               Text(
-                formatEgp(order.total),
+                formatEgp(order.total, context: context),
                 style: TextStyle(
                   color: colors.accent,
                   fontSize: 19,
@@ -254,11 +264,15 @@ class _OrderHero extends StatelessWidget {
                   children: [
                     Text(
                       order.orderNumber,
+                      textDirection: TextDirection.ltr,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Placed ${order.date}  •  ${order.items.length} ${order.items.length == 1 ? 'item' : 'items'}',
+                      context.l10n.shopPlacedDateItems(
+                        localizedOrderDate(context, order.date),
+                        order.items.length,
+                      ),
                       style: TextStyle(
                         color: colors.textSecondary,
                         fontSize: 12,
@@ -405,53 +419,65 @@ class _OrderItems extends StatelessWidget {
         final item = order.items[index];
         return Column(
           children: [
-            Row(
-              children: [
-                Hero(
-                  tag: 'order-${order.id}-${item.product.id}',
-                  child: SizedBox(
-                    width: 68,
-                    height: 68,
-                    child: ProductArtwork(product: item.product),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final compact =
+                    constraints.maxWidth <
+                    480 * MediaQuery.textScalerOf(context).scale(1);
+                final amount = Text(
+                  formatEgp(
+                    item.product.price * item.quantity,
+                    context: context,
                   ),
-                ),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.product.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                          height: 1.25,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        'Quantity ${item.quantity}',
-                        style: TextStyle(
-                          color: colors.textSecondary,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  formatEgp(item.product.price * item.quantity),
                   style: TextStyle(
                     color: colors.accent,
                     fontWeight: FontWeight.w800,
                     fontSize: 13.5,
                   ),
-                ),
-              ],
+                );
+                return Row(
+                  children: [
+                    Hero(
+                      tag: 'order-${order.id}-${item.product.id}',
+                      child: SizedBox(
+                        width: 68,
+                        height: 68,
+                        child: ProductArtwork(product: item.product),
+                      ),
+                    ),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.product.name,
+                            textDirection: TextDirection.ltr,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            context.l10n.shopQuantity(item.quantity),
+                            style: TextStyle(
+                              color: colors.textSecondary,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                          if (compact) ...[const SizedBox(height: 5), amount],
+                        ],
+                      ),
+                    ),
+                    if (!compact) ...[const SizedBox(width: 8), amount],
+                  ],
+                );
+              },
             ),
             if (index != order.items.length - 1)
               Divider(color: colors.border, height: 22),
@@ -474,14 +500,14 @@ class _FulfillmentDetails extends StatelessWidget {
       children: [
         _DetailRow(
           icon: Icons.location_on_outlined,
-          label: 'Shipping address',
-          value: order.shippingAddress,
+          label: context.l10n.shopShippingAddressLower,
+          value: localizedOrderAddress(context, order),
         ),
         Divider(color: colors.border, height: 24),
         _DetailRow(
           icon: Icons.credit_card_outlined,
-          label: 'Payment method',
-          value: order.paymentMethod,
+          label: context.l10n.shopPaymentMethodLower,
+          value: localizedOrderPayment(context, order.paymentMethod),
         ),
         Divider(color: colors.border, height: 24),
         Row(
@@ -494,7 +520,7 @@ class _FulfillmentDetails extends StatelessWidget {
             const SizedBox(width: 11),
             Expanded(
               child: Text(
-                'Total paid',
+                context.l10n.shopTotalPaid,
                 style: TextStyle(
                   color: colors.textPrimary,
                   fontWeight: FontWeight.w700,
@@ -502,12 +528,16 @@ class _FulfillmentDetails extends StatelessWidget {
                 ),
               ),
             ),
-            Text(
-              formatEgp(order.total),
-              style: TextStyle(
-                color: colors.accent,
-                fontWeight: FontWeight.w800,
-                fontSize: 16,
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                formatEgp(order.total, context: context),
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  color: colors.accent,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
               ),
             ),
           ],

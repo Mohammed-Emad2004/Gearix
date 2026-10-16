@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 /// The official Gearix brand emblem with high-tech glow and squircle styling.
 class GearixBrandBadge extends StatelessWidget {
   const GearixBrandBadge({
@@ -15,7 +17,7 @@ class GearixBrandBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = diameter * 0.22;
     return Semantics(
-      label: 'Gearix brand logo',
+      label: context.l10n.coreBrandLogo,
       image: true,
       child: Container(
         width: diameter,
@@ -63,7 +65,7 @@ class LaptopIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Laptop computer',
+      label: context.l10n.coreLaptop,
       image: true,
       child: SizedBox(
         width: width,
@@ -88,7 +90,7 @@ class DesktopTowerIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Desktop computer tower',
+      label: context.l10n.coreDesktop,
       image: true,
       child: SizedBox(
         width: width,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
@@ -9,26 +11,28 @@ import '../../widgets/hardware_illustrations.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  static const _features = [
+  static List<({IconData icon, String title, String subtitle})> _features(
+    BuildContext context,
+  ) => [
     (
       icon: Icons.verified_rounded,
-      title: '100% genuine products',
-      subtitle: 'Sourced from authorized distributors with official manufacturer warranty.',
+      title: context.l10n.acctGenuineProducts,
+      subtitle: context.l10n.acctGenuineProductsHint,
     ),
     (
       icon: Icons.local_shipping_rounded,
-      title: 'Fast, secure delivery',
-      subtitle: 'Reliable door-to-door delivery across Cairo, Giza, and every governorate.',
+      title: context.l10n.acctFastDelivery,
+      subtitle: context.l10n.acctFastDeliveryHint,
     ),
     (
       icon: Icons.support_agent_rounded,
-      title: 'Expert technical support',
-      subtitle: 'Hardware specialists help you choose compatible parts and the right setup.',
+      title: context.l10n.acctExpertSupport,
+      subtitle: context.l10n.acctExpertSupportHint,
     ),
     (
       icon: Icons.assignment_return_rounded,
-      title: '14-day return guarantee',
-      subtitle: 'Straightforward replacement or refund support for eligible defective items.',
+      title: context.l10n.acctReturnGuarantee,
+      subtitle: context.l10n.acctReturnGuaranteeHint,
     ),
   ];
 
@@ -39,7 +43,7 @@ class AboutScreen extends StatelessWidget {
       backgroundColor: colors.background,
       body: Column(
         children: [
-          const GradientHeader(title: 'About Gearix', height: 74),
+          GradientHeader(title: context.l10n.acctAbout, height: 74),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -54,9 +58,9 @@ class AboutScreen extends StatelessWidget {
                         children: [
                           const _AboutHero(),
                           const SizedBox(height: 22),
-                          const GearixSectionLabel(
-                            title: 'The Gearix promise',
-                            subtitle: 'Premium hardware backed by people who understand it.',
+                          GearixSectionLabel(
+                            title: context.l10n.acctPromise,
+                            subtitle: context.l10n.acctPromiseHint,
                             icon: Icons.bolt_rounded,
                           ),
                           LayoutBuilder(
@@ -69,24 +73,25 @@ class AboutScreen extends StatelessWidget {
                               return Wrap(
                                 spacing: 14,
                                 runSpacing: 14,
-                                children: List.generate(_features.length, (
-                                  index,
-                                ) {
-                                  final feature = _features[index];
-                                  return SizedBox(
-                                    width: cardWidth,
-                                    child: GearixEntrance(
-                                      delay: Duration(
-                                        milliseconds: 60 + index * 45,
+                                children: List.generate(
+                                  _features(context).length,
+                                  (index) {
+                                    final feature = _features(context)[index];
+                                    return SizedBox(
+                                      width: cardWidth,
+                                      child: GearixEntrance(
+                                        delay: Duration(
+                                          milliseconds: 60 + index * 45,
+                                        ),
+                                        child: _AboutFeatureCard(
+                                          icon: feature.icon,
+                                          title: feature.title,
+                                          subtitle: feature.subtitle,
+                                        ),
                                       ),
-                                      child: _AboutFeatureCard(
-                                        icon: feature.icon,
-                                        title: feature.title,
-                                        subtitle: feature.subtitle,
-                                      ),
-                                    ),
-                                  );
-                                }),
+                                    );
+                                  },
+                                ),
                               );
                             },
                           ),
@@ -110,14 +115,16 @@ class AboutScreen extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Built for hardware enthusiasts',
+                                        context.l10n.acctBuiltForEnthusiasts,
                                         style: Theme.of(context)
                                             .textTheme
                                             .titleMedium,
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        'Every product page, checkout step, and support channel is designed to make complex hardware decisions feel clear.',
+                                        context
+                                            .l10n
+                                            .acctBuiltForEnthusiastsHint,
                                         style: TextStyle(
                                           color: colors.textSecondary,
                                           fontSize: 12.5,
@@ -132,7 +139,7 @@ class AboutScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 24),
                           Text(
-                            'Gearix  •  Version 1.0.0',
+                            context.l10n.acctAboutVersion,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: colors.accent,
@@ -143,7 +150,7 @@ class AboutScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            '© 2026 Gearix Technology Systems S.A.E.\nAll rights reserved.',
+                            context.l10n.acctCopyright,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: colors.textSecondary,
@@ -199,7 +206,7 @@ class _AboutHero extends StatelessWidget {
                 : CrossAxisAlignment.start,
             children: [
               Text(
-                'GEARIX HARDWARE',
+                context.l10n.acctHardwareTitle,
                 textAlign: compact ? TextAlign.center : TextAlign.start,
                 style: TextStyle(
                   color: colors.textPrimary,
@@ -210,7 +217,7 @@ class _AboutHero extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Your trusted destination for premium computing and technology hardware in Egypt.',
+                context.l10n.acctTrustedDestination,
                 textAlign: compact ? TextAlign.center : TextAlign.start,
                 style: TextStyle(
                   color: colors.textSecondary,
@@ -220,7 +227,7 @@ class _AboutHero extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               GearixStatusChip(
-                label: 'Egyptian hardware specialists',
+                label: context.l10n.acctEgyptianSpecialists,
                 color: colors.accent,
                 icon: Icons.memory_rounded,
               ),

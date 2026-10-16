@@ -1,0 +1,1019 @@
+{
+  "@@locale": "ar",
+  "acctSettings": "الإعدادات",
+  "acctAppearance": "المظهر",
+  "acctAppearanceHint": "اختر مظهر Gearix على هذا الجهاز.",
+  "acctThemeMode": "وضع المظهر",
+  "acctSystem": "النظام",
+  "acctDark": "داكن",
+  "acctLight": "فاتح",
+  "acctNotifications": "الإشعارات",
+  "acctNotificationsHint": "تحكّم في التنبيهات التي تصلك.",
+  "acctPushNotifications": "الإشعارات الفورية",
+  "acctPushHint": "عروض الأجهزة وأخبار Gearix",
+  "acctOrderAlerts": "تنبيهات حالة الطلب",
+  "acctOrderAlertsHint": "تحديثات الشحن والتوصيل",
+  "acctPromotionalEmails": "رسائل العروض",
+  "acctPromotionalHint": "خصومات مميزة وقسائم شراء",
+  "acctRegionDisplay": "المنطقة والعرض",
+  "acctLanguage": "اللغة",
+  "acctCurrency": "العملة",
+  "acctCurrencyCode": "ج.م.",
+  "acctLegalApp": "المعلومات القانونية والتطبيق",
+  "acctTerms": "شروط الخدمة",
+  "acctTermsBody": "باستخدام Gearix، فإنك توافق على شروط الشراء وإجراءات ضمان الشركة المصنّعة وإمكانية الإرجاع خلال 14 يومًا من الاستلام.",
+  "acctPrivacy": "سياسة الخصوصية",
+  "acctPrivacyBody": "يجمع Gearix المعلومات اللازمة فقط لتوصيل الطلبات بأمان وتحسين تجربة تسوّق الأجهزة.",
+  "acctVersion": "إصدار التطبيق",
+  "acctDone": "تم",
+  "acctSignOutQuestion": "هل تريد تسجيل الخروج من Gearix؟",
+  "acctSignOutHint": "ستبقى سلة التسوّق على هذا الجهاز، ويمكنك تسجيل الدخول مجددًا في أي وقت.",
+  "acctStaySignedIn": "البقاء مسجّلًا",
+  "acctSignOut": "تسجيل الخروج",
+  "acctSignOutButton": "تسجيل الخروج",
+  "acctMyAccount": "حسابي",
+  "acctOrders": "الطلبات",
+  "acctAddresses": "العناوين",
+  "acctWishlist": "المفضلة",
+  "acctYourGearix": "حسابك في Gearix",
+  "acctYourGearixHint": "طلباتك وأجهزتك المفضلة وتفاصيل التوصيل",
+  "acctMyOrders": "طلباتي",
+  "acctMyOrdersHint": "سجل الطلبات والتتبّع والفواتير",
+  "acctShippingAddresses": "عناوين الشحن",
+  "acctShippingAddressesHint": "عناوين التوصيل المحفوظة",
+  "acctFavorites": "المفضلة وقائمة الرغبات",
+  "acctFavoritesHint": "أجهزة محفوظة للشراء لاحقًا",
+  "acctSupportPreferences": "الدعم والتفضيلات",
+  "acctSettingsHint": "تفضيلات المظهر والإشعارات",
+  "acctAbout": "عن Gearix",
+  "acctAboutHint": "التزامنا وضمان الأجهزة",
+  "acctContact": "تواصل مع الدعم",
+  "acctContactHint": "تحدّث مع خبرائنا في الأجهزة",
+  "acctProfileInitials": "الصورة الرمزية للحساب",
+  "acctVerifiedMember": "عضو موثّق",
+  "acctEditProfile": "تعديل الملف الشخصي",
+  "acctEditProfileTitle": "تعديل الملف الشخصي",
+  "acctProtectedAccount": "حساب Gearix محمي",
+  "acctProtectedAccountHint": "شراء آمن وسجلات ضمان معتمدة",
+  "acctDefaultAddressUpdated": "تم تحديث عنوان التوصيل الافتراضي",
+  "acctUndo": "تراجع",
+  "acctNoAddresses": "لا توجد عناوين محفوظة",
+  "acctNoAddressesHint": "أضف عنوان توصيل الآن لإتمام الشراء بسرعة لاحقًا.",
+  "acctAddAddress": "إضافة عنوان",
+  "acctDeliveryDestinations": "عناوين التوصيل",
+  "acctDefaultCheckoutHint": "يتم تحديد عنوانك الافتراضي تلقائيًا عند إتمام الشراء.",
+  "acctAddNewAddress": "إضافة عنوان جديد",
+  "acctAddDeliveryAddress": "إضافة عنوان توصيل",
+  "acctDeliveryCalculationHint": "يُستخدم لحساب تكلفة التوصيل عند الشراء",
+  "acctAddressLabel": "اسم العنوان",
+  "acctAddressLabelHint": "المنزل أو العمل أو أي اسم آخر",
+  "acctRecipientName": "اسم المستلم",
+  "acctPhoneNumber": "رقم الهاتف",
+  "acctEgyptPhoneError": "أدخل رقم هاتف مصريًا صحيحًا",
+  "acctGovernorate": "المحافظة",
+  "acctCityDistrict": "المدينة / الحي",
+  "acctStreetBuilding": "الشارع والمبنى",
+  "acctFloorApartment": "الطابق / الشقة (اختياري)",
+  "acctSaveAddress": "حفظ العنوان",
+  "acctDefault": "افتراضي",
+  "acctMakeDefault": "تعيين كافتراضي",
+  "acctSelectedAtCheckout": "محدّد عند إتمام الشراء",
+  "acctRequired": "هذا الحقل مطلوب",
+  "acctProfileSaved": "تم تحديث بيانات الملف الشخصي بنجاح",
+  "acctPersonalDetails": "البيانات الشخصية",
+  "acctPersonalDetailsHint": "احرص على تحديث بيانات التواصل والتوصيل.",
+  "acctFullName": "الاسم الكامل",
+  "acctFullNameError": "أدخل اسمك الكامل",
+  "acctEmailAddress": "البريد الإلكتروني",
+  "acctEmailError": "أدخل بريدًا إلكترونيًا صحيحًا",
+  "acctPhoneError": "أدخل رقم هاتف صحيحًا",
+  "acctCityRegion": "المدينة / المنطقة",
+  "acctCityRegionError": "أدخل مدينتك أو منطقتك",
+  "acctSaveChanges": "حفظ التغييرات",
+  "acctChangePhoto": "تغيير صورة الملف الشخصي",
+  "acctPhotoComingSoon": "ستتوفر إمكانية اختيار صورة الملف الشخصي قريبًا.",
+  "acctVerifiedAccount": "حساب موثّق",
+  "acctPersonalPrivacy": "تُستخدم بياناتك الشخصية فقط لإتمام الشراء والتوصيل بأمان.",
+  "acctGenuineProducts": "منتجات أصلية 100٪",
+  "acctGenuineProductsHint": "من موزّعين معتمدين مع ضمان رسمي من الشركة المصنّعة.",
+  "acctFastDelivery": "توصيل سريع وآمن",
+  "acctFastDeliveryHint": "توصيل موثوق إلى باب منزلك في القاهرة والجيزة وجميع المحافظات.",
+  "acctExpertSupport": "دعم فني متخصص",
+  "acctExpertSupportHint": "يساعدك خبراء الأجهزة على اختيار قطع متوافقة والتجميعة المناسبة.",
+  "acctReturnGuarantee": "ضمان إرجاع خلال 14 يومًا",
+  "acctReturnGuaranteeHint": "إجراءات واضحة للاستبدال أو استرداد المبلغ للمنتجات المعيبة المستوفية للشروط.",
+  "acctPromise": "وعد Gearix",
+  "acctPromiseHint": "أجهزة متميزة يدعمها خبراء يفهمون احتياجاتك.",
+  "acctBuiltForEnthusiasts": "صُمّم لعشّاق الأجهزة",
+  "acctBuiltForEnthusiastsHint": "صمّمنا صفحات المنتجات وخطوات الشراء وقنوات الدعم لتسهيل اختيار الأجهزة المناسبة مهما كانت التفاصيل.",
+  "acctAboutVersion": "Gearix  •  الإصدار 1.0.0",
+  "acctCopyright": "© 2026 Gearix Technology Systems S.A.E.\nجميع الحقوق محفوظة.",
+  "acctHardwareTitle": "أجهزة GEARIX",
+  "acctTrustedDestination": "وجهتك الموثوقة لأجهزة الحوسبة والتقنية المتميزة في مصر.",
+  "acctEgyptianSpecialists": "خبراء الأجهزة في مصر",
+  "acctMessageSuccess": "تم إرسال رسالتك. سيتواصل معك فريق الدعم قريبًا.",
+  "acctRealExperts": "مساعدة متخصصة من خبراء الأجهزة",
+  "acctRealExpertsHint": "أخبرنا بما تريد تجميعه أو شراءه أو إصلاحه. نرد عادةً خلال يوم عمل واحد.",
+  "acctDirectChannels": "وسائل التواصل المباشر",
+  "acctCopyHint": "اضغط على بيانات التواصل لنسخها.",
+  "acctPhone": "الهاتف",
+  "acctEmail": "البريد الإلكتروني",
+  "acctSupportHours": "مواعيد الدعم",
+  "acctSupportHoursValue": "السبت – الخميس\n9:00 صباحًا – 9:00 مساءً",
+  "acctSendMessageTitle": "أرسل رسالة",
+  "acctIncludeOrderNumber": "اذكر رقم الطلب إذا كان استفسارك متعلقًا بطلب.",
+  "acctName": "الاسم",
+  "acctNameError": "أدخل اسمك",
+  "acctTopic": "الموضوع",
+  "acctProductInquiry": "استفسار عن منتج",
+  "acctOrderStatus": "حالة الطلب",
+  "acctWarrantyReturns": "الضمان والإرجاع",
+  "acctTechnicalSupport": "الدعم الفني",
+  "acctHowCanWeHelp": "كيف يمكننا مساعدتك؟",
+  "acctMessageDetailError": "يرجى إضافة المزيد من التفاصيل",
+  "acctMessageSent": "تم إرسال الرسالة",
+  "acctSendMessage": "إرسال الرسالة",
+  "authWelcomeBack": "مرحبًا بعودتك",
+  "authSignInHint": "سجّل الدخول لمتابعة التسوّق مع Gearix",
+  "authPassword": "كلمة المرور",
+  "authPasswordHint": "أدخل كلمة المرور",
+  "authShowPassword": "إظهار كلمة المرور",
+  "authHidePassword": "إخفاء كلمة المرور",
+  "authPasswordError": "أدخل 6 أحرف على الأقل",
+  "authForgotPasswordLink": "هل نسيت كلمة المرور؟",
+  "authSignIn": "تسجيل الدخول",
+  "authOrContinueWith": "أو المتابعة باستخدام",
+  "authNoAccount": "ليس لديك حساب؟",
+  "authSignUp": "إنشاء حساب",
+  "authGuest": "المتابعة كضيف",
+  "authAcceptTermsError": "يرجى الموافقة على الشروط للمتابعة.",
+  "authCreateAccount": "إنشاء حساب",
+  "authCreateAccountHint": "انضم إلى Gearix واختر تجهيزاتك القادمة",
+  "authPasswordMinimum": "6 أحرف على الأقل",
+  "authTermsConsent": "أوافق على شروط الخدمة وسياسة الخصوصية",
+  "authAlreadyHaveAccount": "لديك حساب بالفعل؟",
+  "authForgotPassword": "استعادة كلمة المرور",
+  "authForgotPasswordHint": "سنرسل رمز التحقّق إلى بريدك الإلكتروني",
+  "authSendCode": "إرسال الرمز",
+  "authVerification": "التحقّق",
+  "authCodeSemantics": "رمز تحقّق مكوّن من أربعة أرقام",
+  "authVerify": "تحقّق",
+  "authCodeSent": "تم إرسال رمز تجريبي جديد.",
+  "authResendCode": "لم يصلك الرمز؟ أعد الإرسال",
+  "authNewPassword": "كلمة مرور جديدة",
+  "authNewPasswordHint": "اختر كلمة مرور آمنة لحسابك",
+  "authConfirmPassword": "تأكيد كلمة المرور",
+  "authShowPasswordConfirmation": "إظهار تأكيد كلمة المرور",
+  "authHidePasswordConfirmation": "إخفاء تأكيد كلمة المرور",
+  "authPasswordMismatch": "كلمتا المرور غير متطابقتين",
+  "authSavePassword": "حفظ كلمة المرور",
+  "authBack": "رجوع",
+  "authBuildTitle": "جهّز تجميعتك القادمة",
+  "authBuildHint": "أجهزة متميزة ودعم متخصص وتسوّق آمن في مكان واحد.",
+  "authGoogle": "Google",
+  "authFacebook": "Facebook",
+  "authEmailError": "أدخل بريدًا إلكترونيًا صحيحًا",
+  "authYourEmail": "بريدك الإلكتروني",
+  "acctThemeSemantics": "المظهر: {theme}",
+  "@acctThemeSemantics": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "acctAddressRemoved": "تم حذف العنوان: {label}",
+  "@acctAddressRemoved": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "acctDeleteAddress": "حذف العنوان: {label}",
+  "@acctDeleteAddress": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "acctCopied": "تم نسخ {label} إلى الحافظة",
+  "@acctCopied": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "authCodeDestination": "أدخل الرمز المكوّن من 4 أرقام المُرسل إلى {destination}",
+  "@authCodeDestination": {
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "acctEnglish": "English",
+  "acctArabic": "العربية",
+  "acctHomeLabel": "المنزل",
+  "catHardwareCatalog": "كتالوج الأجهزة",
+  "catView": "عرض",
+  "catViewCart": "عرض السلة",
+  "catAllGear": "كل الأجهزة",
+  "catFilterHardware": "تصفية الأجهزة",
+  "catReset": "إعادة ضبط",
+  "catCategory": "الفئة",
+  "catAll": "الكل",
+  "catSortBy": "ترتيب حسب",
+  "catPriceRange": "نطاق السعر",
+  "catInStockOnly": "المنتجات المتوفرة فقط",
+  "catBack": "رجوع",
+  "catSearchHint": "ابحث عن أجهزة أو حواسيب محمولة أو بطاقات رسومية...",
+  "catFilterActive": "تصفية المنتجات، توجد فلاتر مفعّلة",
+  "catFilterProducts": "تصفية المنتجات",
+  "catClearSearch": "مسح البحث",
+  "catSubmitSearch": "بحث",
+  "catNoProducts": "لم يتم العثور على منتجات",
+  "catNoProductsMessage": "جرّب بحثًا آخر أو عدّل الفلاتر.",
+  "catFavorites": "المفضلة",
+  "catNoFavorites": "لا توجد منتجات مفضلة بعد",
+  "catNoFavoritesMessage": "اضغط على رمز القلب لحفظ المنتج في المفضلة.",
+  "catRemoveFavorite": "إزالة من المفضلة",
+  "catAddFavorite": "إضافة إلى المفضلة",
+  "catSavedFavorite": "تم الحفظ في المفضلة",
+  "catRemovedFavorite": "تمت الإزالة من المفضلة",
+  "catUnavailable": "غير متوفر حاليًا",
+  "catUnavailableButton": "غير متوفر",
+  "catAdded": "تمت الإضافة",
+  "catAddToCart": "إضافة إلى السلة",
+  "catAddToCartButton": "إضافة إلى السلة",
+  "catOutOfStock": "نفدت الكمية",
+  "catCartStockUpdated": "تم تحديث السلة حسب الكمية المتوفرة",
+  "catOverview": "نظرة عامة على المنتج",
+  "catQuantity": "الكمية",
+  "catFrontView": "الواجهة الأمامية",
+  "catIsometric": "عرض مجسّم",
+  "catPorts": "المنافذ والتوصيلات",
+  "catSpecifications": "المواصفات الفنية",
+  "catRelatedEquipment": "منتجات ذات صلة",
+  "catTotalPrice": "السعر الإجمالي",
+  "catSpecialDeals": "عروض خاصة",
+  "catNoDeals": "لا توجد عروض في هذه الفئة",
+  "catNoDealsMessage": "جرّب فئة أخرى أو عُد لاحقًا للاطّلاع على العروض الجديدة.",
+  "catAllDeals": "كل العروض",
+  "catCustomerReviews": "تقييمات العملاء",
+  "catWriteReview": "كتابة تقييم",
+  "catWriteAReview": "كتابة تقييم",
+  "catTopRated": "الأعلى تقييمًا",
+  "catNewest": "الأحدث",
+  "catLowest": "الأقل تقييمًا",
+  "catReviewPublished": "شكرًا لك! تم نشر تقييمك.",
+  "catVerifiedBuyer": "مشتري موثّق",
+  "catOverallRating": "التقييم العام",
+  "catYourName": "اسمك",
+  "catNameRequired": "يرجى إدخال الاسم",
+  "catReviewHeadline": "عنوان التقييم",
+  "catHeadlineHint": "مثال: أداء سريع وتبريد ممتاز",
+  "catHeadlineRequired": "يرجى إدخال عنوان التقييم",
+  "catDetailedExperience": "تجربتك بالتفصيل",
+  "catExperienceHint": "شارك تجربتك مع جودة التصنيع أو أداء الألعاب أو التبريد أو الملحقات...",
+  "catCommentRequired": "يرجى كتابة تفاصيل التقييم",
+  "catPublishReview": "نشر التقييم",
+  "catDefaultCustomer": "عميل Gearix",
+  "catLaptops": "حواسيب محمولة",
+  "catDesktops": "حواسيب مكتبية",
+  "catComponents": "مكونات الحاسوب",
+  "catAccessories": "ملحقات",
+  "catFeatured": "المميزة",
+  "catPriceLowToHigh": "السعر: من الأقل إلى الأعلى",
+  "catPriceHighToLow": "السعر: من الأعلى إلى الأقل",
+  "catSortRating": "الأعلى تقييمًا",
+  "catAddedToCart": "تمت إضافة {brand} إلى السلة",
+  "@catAddedToCart": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "catQuantityAdded": "تمت إضافة {quantity} × {brand} إلى السلة",
+  "@catQuantityAdded": {
+    "placeholders": {
+      "quantity": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "catConfigurations": "{count, plural, =0{لا توجد أجهزة متاحة} =1{جهاز واحد متاح} =2{جهازان متاحان} few{{count} أجهزة متاحة} many{{count} جهازًا متاحًا} other{{count} جهاز متاح}}",
+  "@catConfigurations": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catCartItems": "السلة، {count, plural, =0{لا توجد منتجات} =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجًا} other{{count} منتج}}",
+  "@catCartItems": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catProductsFound": "{count, plural, =0{لم يتم العثور على منتجات} =1{تم العثور على منتج واحد} =2{تم العثور على منتجين} few{تم العثور على {count} منتجات} many{تم العثور على {count} منتجًا} other{تم العثور على {count} منتج}}",
+  "@catProductsFound": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catResults": "{count, plural, =0{لا توجد نتائج} =1{نتيجة واحدة} =2{نتيجتان} few{{count} نتائج} many{{count} نتيجة} other{{count} نتيجة}}",
+  "@catResults": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catMatching": "{count, plural, =0{لا توجد أجهزة مطابقة} =1{جهاز واحد مطابق} =2{جهازان مطابقان} few{{count} أجهزة مطابقة} many{{count} جهازًا مطابقًا} other{{count} جهاز مطابق}}",
+  "@catMatching": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catShowProducts": "عرض المنتجات ({count})",
+  "@catShowProducts": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catPriceRangeValue": "{min} – {max}",
+  "@catPriceRangeValue": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "catCurrencyAmount": "{amount} ج.م.",
+  "@catCurrencyAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "catSavedConfigurations": "منتجات محفوظة ({count})",
+  "@catSavedConfigurations": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catReadyToShip": "جاهز للشحن ({count})",
+  "@catReadyToShip": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catAvailableSaved": "جاهز للشحن: {available} من {total}",
+  "@catAvailableSaved": {
+    "placeholders": {
+      "available": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catSavedValue": "قيمة المنتجات المحفوظة {amount}",
+  "@catSavedValue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "catOfficialBrand": "منتج {brand} أصلي",
+  "@catOfficialBrand": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "catSku": "رمز المنتج {sku}",
+  "@catSku": {
+    "placeholders": {
+      "sku": {
+        "type": "String"
+      }
+    }
+  },
+  "catAlreadyInCart": "في السلة بالفعل ({count})",
+  "@catAlreadyInCart": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catSavePercent": "وفّر {percent}٪",
+  "@catSavePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catDiscountPercent": "خصم {percent}٪",
+  "@catDiscountPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catLowStock": "الكمية المتبقية: {count} فقط!",
+  "@catLowStock": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catInStock": "متوفر ({count})",
+  "@catInStock": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catInstallments": "ادفع {amount} شهريًا لمدة ١٢ شهرًا مع تقسيط Gearix أو ValU.",
+  "@catInstallments": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "catProductImage": "عرض صورة المنتج: {view}",
+  "@catProductImage": {
+    "placeholders": {
+      "view": {
+        "type": "String"
+      }
+    }
+  },
+  "catCartCount": "السلة ({count})",
+  "@catCartCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catAddQuantity": "إضافة ({count})",
+  "@catAddQuantity": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catAddMore": "إضافة المزيد ({count})",
+  "@catAddMore": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catLimitedDrops": "عروض محدودة ({count})",
+  "@catLimitedDrops": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catSaveUpTo": "وفّر حتى {percent}٪",
+  "@catSaveUpTo": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catHandPickedDeals": "ترقيات مختارة بأسعار مخفّضة ({count})",
+  "@catHandPickedDeals": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catNoStarReviews": "لا توجد تقييمات بدرجة {stars} نجوم لهذا المنتج بعد.",
+  "@catNoStarReviews": {
+    "placeholders": {
+      "stars": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catNoReviews": "لا توجد تقييمات لهذا المنتج بعد.",
+  "catVerifiedReviews": "{count, plural, =0{لا توجد تقييمات موثّقة} =1{تقييم موثّق واحد} =2{تقييمان موثّقان} few{{count} تقييمات موثّقة} many{{count} تقييمًا موثّقًا} other{{count} تقييم موثّق}}",
+  "@catVerifiedReviews": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catAllReviews": "الكل ({count})",
+  "@catAllReviews": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catPurchasedSpec": "المواصفات عند الشراء: {spec}",
+  "@catPurchasedSpec": {
+    "placeholders": {
+      "spec": {
+        "type": "String"
+      }
+    }
+  },
+  "catHelpful": "مفيد ({count})",
+  "@catHelpful": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catStarsOfFive": "{stars} من ٥ نجوم",
+  "@catStarsOfFive": {
+    "placeholders": {
+      "stars": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catRatingSemantics": "{rating} من ٥ نجوم",
+  "@catRatingSemantics": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "catSpecProcessor": "المعالج",
+  "catSpecGraphics": "بطاقة الرسوميات",
+  "catSpecMemory": "الذاكرة",
+  "catSpecStorage": "التخزين",
+  "catSpecDisplay": "الشاشة",
+  "catSpecRefreshRate": "معدل التحديث",
+  "catSpecWarranty": "الضمان",
+  "catSpecConnectivity": "الاتصال",
+  "catSpecPorts": "المنافذ",
+  "catSpecCooling": "التبريد",
+  "catSpecMotherboard": "اللوحة الأم",
+  "catSpecPowerSupply": "مزود الطاقة",
+  "catSpecCase": "الصندوق",
+  "catSpecChipset": "الشريحة",
+  "catSpecVram": "ذاكرة الرسوميات",
+  "catSpecBoostClock": "تردد التعزيز",
+  "catSpecInterface": "الواجهة",
+  "catSpecCudaCores": "أنوية CUDA",
+  "catSpecPower": "الطاقة",
+  "catSpecCoresThreads": "الأنوية / المسارات",
+  "catSpecBaseBoost": "التردد الأساسي / التعزيز",
+  "catSpecSocket": "المقبس",
+  "catSpecCache": "الذاكرة المؤقتة",
+  "catSpecTdp": "الطاقة الحرارية التصميمية",
+  "catSpecSwitches": "المفاتيح",
+  "catSpecLayout": "التخطيط",
+  "catSpecLighting": "الإضاءة",
+  "catSpecConnection": "التوصيل",
+  "catSpecSensor": "المستشعر",
+  "catSpecDpi": "دقة DPI",
+  "catSpecWeight": "الوزن",
+  "catSpecBattery": "البطارية",
+  "catSpecDrivers": "المشغلات",
+  "catSpecFrequency": "التردد",
+  "catSpecMicrophone": "الميكروفون",
+  "catSpecCompatibility": "التوافق",
+  "catSpecOperatingSystem": "نظام التشغيل",
+  "catSpecGraphicsCard": "بطاقة الرسوميات",
+  "catSpecRam": "ذاكرة الوصول العشوائي",
+  "catSpecCoolingInformation": "معلومات التبريد",
+  "catArtworkSemantics": "صورة المنتج {product}، العرض {view}",
+  "catIncreaseQuantity": "زيادة الكمية",
+  "catDecreaseQuantity": "تقليل الكمية",
+  "@catArtworkSemantics": {
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "view": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "coreBack": "رجوع",
+  "coreAccount": "الحساب",
+  "coreDeals": "العروض",
+  "coreHome": "الرئيسية",
+  "coreCart": "السلة",
+  "coreCatalog": "المنتجات",
+  "coreStatus": "الحالة: {status}",
+  "corePage": "الصفحة {page} من {total}",
+  "coreError": "حدث خطأ. يُرجى المحاولة مرة أخرى.",
+  "coreRetry": "إعادة المحاولة",
+  "coreBrandLogo": "شعار Gearix",
+  "coreLogo": "شعار Gearix",
+  "coreLaptop": "حاسوب محمول",
+  "coreDesktop": "حاسوب مكتبي",
+  "splashTagline": "القوة التي ترتقي بتجهيزاتك",
+  "welcomeIntro": "مرحبًا بك في Gearix! وجهتك لأجهزة الألعاب المتطورة وتقنيات الحوسبة الحديثة. اكتشف أفضل الحواسيب المحمولة ومحطات العمل والمكونات فائقة السرعة والملحقات الاحترافية.",
+  "welcomePerformance": "أداء يواكب طموحك. اكتشف أجهزة ألعاب RTX والمعالجات فائقة السرعة ومحطات العمل المصممة للاعبين وصنّاع المحتوى وعشاق التقنية.",
+  "welcomeSupport": "ارتقِ بتجهيزاتك مع Gearix. ضمانات رسمية من الشركات المصنّعة، وشحن سريع وموثوق، ودعم فني على مدار الساعة. ابدأ الآن وجهّز مساحتك للأفضل!",
+  "welcomeSkip": "تخطي",
+  "welcomeContinue": "متابعة",
+  "welcomeStart": "ابدأ الآن",
+  "homeSuperDeals": "عروض مميزة",
+  "homeSuperDealsSubtitle": "خصم يصل إلى 35% على حواسيب RTX 40 المحمولة",
+  "homeLimited": "لفترة محدودة",
+  "homePerformance": "أداء فائق",
+  "homePerformanceSubtitle": "أجهزة ألعاب مجمّعة ومحطات عمل احترافية",
+  "homeNew": "وصل حديثًا",
+  "homeUpgrade": "ارتقِ بتجهيزاتك",
+  "homeUpgradeSubtitle": "بطاقات رسومات حديثة وذاكرة RAM ووحدات SSD فائقة السرعة",
+  "homeStock": "متوفر",
+  "homeLaptops": "حواسيب محمولة",
+  "homeDesktops": "حواسيب مكتبية",
+  "homeComponents": "المكونات",
+  "homeAccessories": "الملحقات",
+  "homeCategories": "الفئات",
+  "homeSeeAll": "عرض الكل",
+  "homeHotDeals": "أقوى العروض",
+  "homeViewAll": "عرض الكل",
+  "homeFeatured": "منتجات مختارة",
+  "homeExplore": "استكشف",
+  "homeAdded": "تمت إضافة {brand} إلى السلة",
+  "homeViewCart": "عرض السلة",
+  "homeTagline": "تقنيات متطورة وتجربة ألعاب استثنائية",
+  "homeLight": "التبديل إلى المظهر الفاتح",
+  "homeDark": "التبديل إلى المظهر الداكن",
+  "homeFavorites": "المفضلة",
+  "homeSearchLabel": "البحث في منتجات Gearix",
+  "homeSearchHint": "ابحث عن حواسيب ومكونات وملحقات...",
+  "collectionBuild": "جمّع جهازك",
+  "collectionExplore": "اكتشف Gearix",
+  "collectionDescription": "منتجات مختارة بعناية لتناسب جميع احتياجاتك.",
+  "collectionLaptop": "قوة ترافقك للألعاب والإبداع والعمل.",
+  "collectionDesktop": "حواسيب مكتبية فائقة الأداء تتجاوز توقعاتك.",
+  "collectionComponents": "مكونات حديثة تمنح جهازك سرعة وأداءً أفضل.",
+  "collectionEnter": "تصفح متجر Gearix",
+  "geoCairo": "القاهرة",
+  "geoNewCairo": "القاهرة الجديدة",
+  "geoNasrCity": "مدينة نصر",
+  "geoMaadi": "المعادي",
+  "geoHeliopolis": "مصر الجديدة",
+  "geoZamalek": "الزمالك",
+  "geoDowntown": "وسط البلد",
+  "geoShubra": "شبرا",
+  "geoMokattam": "المقطم",
+  "geoElShorouk": "الشروق",
+  "geoMadinaty": "مدينتي",
+  "geoGiza": "الجيزة",
+  "geo6thOfOctober": "السادس من أكتوبر",
+  "geoSheikhZayed": "الشيخ زايد",
+  "geoDokki": "الدقي",
+  "geoMohandessin": "المهندسين",
+  "geoHaram": "الهرم",
+  "geoFaisal": "فيصل",
+  "geoAgouza": "العجوزة",
+  "geoAlexandria": "الإسكندرية",
+  "geoSmouha": "سموحة",
+  "geoStanley": "ستانلي",
+  "geoGleem": "جليم",
+  "geoSidiGaber": "سيدي جابر",
+  "geoMiami": "ميامي",
+  "geoMontaza": "المنتزه",
+  "geoRoushdy": "رشدي",
+  "geoCampCesar": "كامب شيزار",
+  "geoQalyubia": "القليوبية",
+  "geoBanha": "بنها",
+  "geoShubraElKheima": "شبرا الخيمة",
+  "geoQalyub": "قليوب",
+  "geoKhanka": "الخانكة",
+  "geoObourCity": "مدينة العبور",
+  "geoSharqia": "الشرقية",
+  "geoZagazig": "الزقازيق",
+  "geo10thOfRamadan": "العاشر من رمضان",
+  "geoBelbeis": "بلبيس",
+  "geoFaqous": "فاقوس",
+  "geoMinyaElQamh": "منيا القمح",
+  "geoDakahlia": "الدقهلية",
+  "geoMansoura": "المنصورة",
+  "geoTalkha": "طلخا",
+  "geoMitGhamr": "ميت غمر",
+  "geoSinbillawin": "السنبلاوين",
+  "geoDikirnis": "دكرنس",
+  "geoGharbia": "الغربية",
+  "geoTanta": "طنطا",
+  "geoElMahallaElKubra": "المحلة الكبرى",
+  "geoZifta": "زفتى",
+  "geoKafrElZayat": "كفر الزيات",
+  "geoMenofia": "المنوفية",
+  "geoShibinElKom": "شبين الكوم",
+  "geoMenouf": "منوف",
+  "geoAshmoun": "أشمون",
+  "geoSadatCity": "مدينة السادات",
+  "geoQuesna": "قويسنا",
+  "geoBeheira": "البحيرة",
+  "geoDamanhour": "دمنهور",
+  "geoKafrElDawwar": "كفر الدوار",
+  "geoEdku": "إدكو",
+  "geoKomHamada": "كوم حمادة",
+  "geoPortSaid": "بورسعيد",
+  "geoPortFouad": "بورفؤاد",
+  "geoSuez": "السويس",
+  "geoArbaeen": "الأربعين",
+  "geoAttaka": "عتاقة",
+  "geoIsmailia": "الإسماعيلية",
+  "geoFayed": "فايد",
+  "geoQantara": "القنطرة",
+  "geoRedSea": "البحر الأحمر",
+  "geoHurghada": "الغردقة",
+  "geoElGouna": "الجونة",
+  "geoSafaga": "سفاجا",
+  "geoMarsaAlam": "مرسى علم",
+  "geoAssiut": "أسيوط",
+  "geoDairut": "ديروط",
+  "geoManfalut": "منفلوط",
+  "geoAbnoub": "أبنوب",
+  "geoSohag": "سوهاج",
+  "geoAkhmim": "أخميم",
+  "geoGirga": "جرجا",
+  "geoTahta": "طهطا",
+  "geoLuxor": "الأقصر",
+  "geoArmant": "أرمنت",
+  "geoEsna": "إسنا",
+  "geoAswan": "أسوان",
+  "geoKomOmbo": "كوم أمبو",
+  "geoEdfu": "إدفو",
+  "geoEgypt": "مصر",
+  "geoCenter": "المركز",
+  "shopClearCart": "إفراغ السلة",
+  "shopClearCartTitle": "هل تريد إفراغ سلة التسوق؟",
+  "shopClearCartBody": "ستُحذف جميع المنتجات وكود الخصم المطبّق. لا يمكن التراجع عن هذا الإجراء.",
+  "shopCancel": "إلغاء",
+  "shopClearAll": "حذف الكل",
+  "shopEmptyCartTitle": "ابدأ تجهيز جهازك من هنا",
+  "shopEmptyCartBody": "سلتك جاهزة لأحدث الأجهزة والمكوّنات. تصفّح اختياراتنا وجهّز نظامك المثالي.",
+  "shopExploreCatalog": "تصفّح المنتجات",
+  "shopPopularHardware": "الأجهزة الأكثر رواجًا",
+  "shopCuratedForYou": "اخترناها لك",
+  "shopAdded": "تمت الإضافة",
+  "shopAddToCart": "أضف إلى السلة",
+  "shopFreeDeliveryUnlocked": "حصلت على توصيل مجاني",
+  "shopFreeDeliveryBody": "توصيل آمن إلى جميع أنحاء مصر لهذا الطلب",
+  "shopUndo": "تراجع",
+  "shopRemove": "إزالة",
+  "shopDecreaseQuantity": "تقليل الكمية",
+  "shopIncreaseQuantity": "زيادة الكمية",
+  "shopSubtotal": "المجموع الفرعي",
+  "shopOrderSummary": "ملخّص الطلب",
+  "shopPromoHint": "كود الخصم (مثل GEARIX10)",
+  "shopApply": "تطبيق",
+  "shopDeliveryFee": "رسوم التوصيل",
+  "shopFree": "مجانًا",
+  "shopPromoDiscount": "خصم الكوبون",
+  "shopTotalEgp": "الإجمالي بالجنيه المصري",
+  "shopProceedCheckout": "المتابعة لإتمام الشراء",
+  "shopSecureCheckout": "دفع مشفّر · حماية المشتري",
+  "shopInvalidPromo": "كود الخصم غير صالح. جرّب \"GEARIX10\" أو \"TECH15\".",
+  "shopCartEmpty": "سلة التسوق فارغة.",
+  "shopCheckout": "إتمام الشراء",
+  "shopEmptyCheckoutTitle": "السلة فارغة",
+  "shopEmptyCheckoutBody": "أضف منتجات إلى السلة قبل المتابعة لإتمام الشراء.",
+  "shopBrowseCatalog": "تصفّح المنتجات",
+  "shopBack": "رجوع",
+  "shopContactDelivery": "بيانات التواصل وعنوان التوصيل",
+  "shopContactDeliveryBody": "أدخل بيانات التوصيل داخل مصر لتجهيز طلبك سريعًا",
+  "shopPersonalInformation": "البيانات الشخصية",
+  "shopFirstName": "الاسم الأول",
+  "shopLastName": "اسم العائلة",
+  "shopPhoneNumber": "رقم الهاتف (+20)",
+  "shopEmailAddress": "البريد الإلكتروني",
+  "shopDeliveryLocation": "موقع التوصيل (مصر)",
+  "shopGovernorate": "المحافظة",
+  "shopCityDistrict": "المدينة / الحي",
+  "shopStreetAddress": "عنوان الشارع",
+  "shopStreetHint": "اسم الشارع، أقرب معلم، المنطقة",
+  "shopBuilding": "المبنى والطابق والشقة (اختياري)",
+  "shopBuildingHint": "مثل: مبنى 12، الطابق 3، شقة 302",
+  "shopSaveAddress": "حفظ هذا العنوان للطلبات القادمة",
+  "shopShippingMethod": "طريقة التوصيل",
+  "shopContinuePayment": "المتابعة إلى الدفع",
+  "shopPaymentMethod": "طريقة الدفع",
+  "shopPaymentMethodBody": "اختر طريقة الدفع أو التقسيط المناسبة لك",
+  "shopDemoMode": "الوضع التجريبي مفعّل — لن تُخصم أي مبالغ من بطاقتك. معاينة آمنة لإتمام الشراء.",
+  "shopReviewOrder": "مراجعة الطلب",
+  "shopCardDetails": "بيانات البطاقة · Visa أو Mastercard أو ميزة",
+  "shopCardNumber": "رقم البطاقة",
+  "shopCardholderName": "اسم حامل البطاقة",
+  "shopCardExpiry": "تاريخ الانتهاء (شهر/سنة)",
+  "shopCardCvv": "رمز الأمان CVV",
+  "shopSelectWallet": "اختر خدمة محفظة الهاتف",
+  "shopWalletProvider": "مزوّد المحفظة",
+  "shopVodafoneCash": "فودافون كاش",
+  "shopOrangeMoney": "أورنج كاش",
+  "shopEtisalatCash": "اتصالات كاش",
+  "shopWePay": "وي باي",
+  "shopWalletOtp": "ستصلك رسالة تأكيد برمز تحقق على محفظتك عند تقديم الطلب.",
+  "shopInstapayTransfer": "التحويل المحلي عبر إنستاباي مصر",
+  "shopInstapayHandle": "عنوان الدفع اللحظي IPA أو رقم الهاتف في إنستاباي",
+  "shopInstapayHint": "username@instapay",
+  "shopInstapayBody": "تحويل فوري بين البنوك تحت إشراف البنك المركزي المصري.",
+  "shopNbeInstallments": "تقسيط البنك الأهلي المصري",
+  "shopInstallmentDuration": "اختر مدة التقسيط:",
+  "shopZeroInterest": "بدون فوائد",
+  "shopLowInterest": "فائدة منخفضة",
+  "shopEstimatedMonthly": "القسط الشهري التقديري",
+  "shopFlexiblePayments": "دفعات مرنة · ڤاليو / اشترِ الآن وادفع لاحقًا",
+  "shopThreePayments": "3 دفعات · 90 يومًا",
+  "shopFourPayments": "4 دفعات · 120 يومًا",
+  "shopCashReminder": "يرجى تجهيز المبلغ نقدًا دون الحاجة إلى فكة لتسليم طلبك بسرعة.",
+  "shopOrderReview": "مراجعة الطلب",
+  "shopOrderReviewBody": "راجع تفاصيل طلبك قبل التأكيد النهائي",
+  "shopShippingAddress": "عنوان التوصيل",
+  "shopEdit": "تعديل",
+  "shopPayUponDelivery": "الدفع عند الاستلام بالجنيه المصري",
+  "shopItemsSubtotal": "إجمالي المنتجات",
+  "shopPlacingOrder": "جارٍ تقديم الطلب...",
+  "shopPlaceOrder": "تأكيد الطلب (تجريبي)",
+  "shopRequired": "هذا الحقل مطلوب",
+  "shopPhoneRequired": "رقم الهاتف مطلوب",
+  "shopPhoneInvalid": "أدخل رقم هاتف مصريًا صحيحًا (مثل 01012345678)",
+  "shopEmailRequired": "البريد الإلكتروني مطلوب",
+  "shopEmailInvalid": "أدخل بريدًا إلكترونيًا صحيحًا",
+  "shopShippingStep": "التوصيل",
+  "shopPaymentStep": "الدفع",
+  "shopReviewStep": "المراجعة",
+  "shopOrderConfirmed": "تم تأكيد الطلب",
+  "shopGearSecured": "تم حجز منتجاتك",
+  "shopGearSecuredBody": "سنفحص أجهزتك ونغلّفها بعناية قبل تسليمها إلى شركة الشحن المعتمدة لدينا.",
+  "shopConfirmed": "تم التأكيد",
+  "shopQualityCheck": "فحص الجودة",
+  "shopDispatch": "الشحن",
+  "shopOrderOverview": "نظرة عامة على الطلب",
+  "shopTotalAmount": "المبلغ الإجمالي",
+  "shopStatus": "الحالة",
+  "shopProcessing": "قيد التجهيز",
+  "shopEstimatedDelivery": "موعد التوصيل المتوقع",
+  "shopDeliveryEstimate": "من يومين إلى 3 أيام عمل",
+  "shopDeliveryAddress": "عنوان التوصيل",
+  "shopPurchasedHardware": "المنتجات المشتراة",
+  "shopEmailConfirmation": "أُرسل تأكيد الطلب إلى بريدك الإلكتروني",
+  "shopTrackOrder": "تتبّع الطلب",
+  "shopContinueShopping": "متابعة التسوق",
+  "shopMyOrders": "طلباتي",
+  "shopOrderHistory": "سجل الطلبات",
+  "shopOrderHistoryBody": "تتبّع شحناتك الحالية أو استعرض مشترياتك السابقة.",
+  "shopNoOrders": "لا توجد طلبات بعد",
+  "shopNoOrdersBody": "ستظهر هنا الطلبات التي تطابق هذه الحالة.",
+  "shopAllOrders": "كل الطلبات",
+  "shopActive": "جارية",
+  "shopDelivered": "تم التسليم",
+  "shopInTransit": "قيد الشحن",
+  "shopCancelled": "ملغي",
+  "shopOrderTotal": "إجمالي الطلب",
+  "shopViewDetails": "عرض التفاصيل",
+  "shopOrderDetails": "تفاصيل الطلب",
+  "shopCopyOrderNumber": "نسخ رقم الطلب",
+  "shopOrderNumberCopied": "تم نسخ رقم الطلب",
+  "shopTrackingTimeline": "مراحل تتبّع الطلب",
+  "shopTrackingTimelineBody": "ستظهر هنا آخر مراحل تنفيذ طلبك.",
+  "shopItemsInOrder": "منتجات هذا الطلب",
+  "shopDeliveryPayment": "التوصيل والدفع",
+  "shopOrderHelp": "هل تحتاج إلى مساعدة بشأن هذا الطلب؟",
+  "shopOrderPlaced": "تم تقديم الطلب",
+  "shopOrderCancelled": "تم إلغاء الطلب",
+  "shopOrderCancelledBody": "لن يُنفَّذ هذا الطلب",
+  "shopPaymentConfirmed": "تم تأكيد الدفع",
+  "shopPaymentVerified": "تم التحقق من بيانات الدفع",
+  "shopPreparedShipment": "التجهيز للشحن",
+  "shopItemsPreparing": "جارٍ تجهيز منتجاتك",
+  "shopPackedGearix": "تم التغليف لدى Gearix",
+  "shopTransit": "قيد الشحن",
+  "shopPackageMoving": "شُحنتك في طريقها عبر شبكة التوصيل",
+  "shopCompleted": "مكتمل",
+  "shopWaitingCourier": "بانتظار استلام شركة الشحن",
+  "shopPackageDelivered": "تم تسليم الشحنة بنجاح",
+  "shopArrivalNotification": "سنُعلمك عند وصولها",
+  "shopPaymentMethodLower": "طريقة الدفع",
+  "shopShippingAddressLower": "عنوان التوصيل",
+  "shopTotalPaid": "إجمالي المدفوع",
+  "shopCashDelivery": "الدفع عند الاستلام",
+  "shopCashDeliveryBody": "ادفع نقدًا عند وصول طلبك",
+  "shopCreditDebit": "بطاقة ائتمان / خصم مباشر",
+  "shopCreditDebitBody": "Visa أو MasterCard أو ميزة (وضع تجريبي)",
+  "shopPhoneWallet": "محفظة الهاتف",
+  "shopPhoneWalletBody": "فودافون كاش، أورنج كاش، اتصالات، وي",
+  "shopInstapay": "إنستاباي مصر",
+  "shopInstapaySubtitle": "تحويل محلي فوري باستخدام عنوان الدفع اللحظي IPA",
+  "shopNbe": "تقسيط البنك الأهلي المصري",
+  "shopNbeBody": "حتى 24 شهرًا عبر البنك الأهلي المصري",
+  "shopDivideDays": "قسّم دفعاتك",
+  "shopDivideDaysBody": "قسّم المبلغ إلى 3 أو 4 دفعات مرنة",
+  "shopStandardDelivery": "التوصيل العادي",
+  "shopStandardDeliveryBody": "من يومين إلى 4 أيام عمل",
+  "shopExpressDelivery": "التوصيل السريع",
+  "shopExpressDeliveryBody": "يوم العمل التالي",
+  "shopCartTitle": "السلة ({count})",
+  "shopPromoApplied": "تم تطبيق كود الخصم \"{code}\" بنجاح!",
+  "shopAddedToCart": "تمت إضافة {name} إلى سلتك",
+  "shopRemoved": "تمت إزالة {name}",
+  "shopStockLimit": "وصلت إلى أقصى كمية متاحة ({count})",
+  "shopReadyCheckout": "{count, plural, =0{لا توجد منتجات لإتمام الشراء} =1{منتج واحد جاهز لإتمام الشراء} =2{منتجان جاهزان لإتمام الشراء} few{{count} منتجات جاهزة لإتمام الشراء} many{{count} منتجًا جاهزًا لإتمام الشراء} other{{count} منتج جاهز لإتمام الشراء}}",
+  "shopPromoCode": "كود الخصم: {code}",
+  "shopSubtotalItems": "المجموع الفرعي ({count, plural, =0{لا منتجات} =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجًا} other{{count} منتج}})",
+  "shopWalletMobile": "رقم الهاتف لمحفظة {provider}",
+  "shopMonths": "{count, plural, =1{شهر واحد} =2{شهران} few{{count} أشهر} many{{count} شهرًا} other{{count} شهر}}",
+  "shopMonthlyAmount": "{amount} / شهر",
+  "shopSplitPayment": "ادفع اليوم {amount}، وقسّم المبلغ على {count} دفعات كل 30 يومًا دون فوائد.",
+  "shopLocationEgypt": "{city}، {governorate}، مصر",
+  "shopPhoneDelivery": "الهاتف: {phone} • {delivery}",
+  "shopCardEndingDemo": "بطاقة تنتهي بـ {digits} (تجريبي)",
+  "shopInstallmentMonths": "خطة تقسيط لمدة {count, plural, =1{شهر واحد} =2{شهرين} few{{count} أشهر} many{{count} شهرًا} other{{count} شهر}}",
+  "shopInstallmentPayments": "{count} دفعات تقسيط",
+  "shopOrderItems": "منتجات الطلب ({count})",
+  "shopQuantityPrice": "الكمية: {count} × {price}",
+  "shopDeliveryType": "التوصيل ({type})",
+  "shopDiscountCode": "خصم الكوبون ({code})",
+  "shopStepTitle": "الخطوة {number}، {title}",
+  "shopStepOfThree": "الخطوة {number} من 3",
+  "shopOrderConfirmedSemantic": "تم تأكيد الطلب {number} بنجاح",
+  "shopOrderLines": "{count, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجًا} other{{count} منتج}}",
+  "shopKeepOrder": "احتفظ برقم الطلب {number} للدعم والتتبّع.",
+  "shopOrdersCount": "{count, plural, =0{لا توجد طلبات} =1{طلب واحد} =2{طلبان} few{{count} طلبات} many{{count} طلبًا} other{{count} طلب}}",
+  "shopOrderStats": "{active} جارية • {delivered} تم تسليمها",
+  "shopOrdersOnWay": "{count} في الطريق",
+  "shopFilterCount": "{label}، عدد الطلبات {count}",
+  "shopOrderDateItems": "{date} • {count, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجًا} other{{count} منتج}}",
+  "shopQuantity": "الكمية {count}",
+  "shopMoreItems": "+{count, plural, =1{منتج آخر} =2{منتجان آخران} few{{count} منتجات أخرى} many{{count} منتجًا آخر} other{{count} منتج آخر}}",
+  "shopPlacedDateItems": "بتاريخ {date} • {count, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجًا} other{{count} منتج}}",
+  "shopCardEnding": "بطاقة ائتمان تنتهي بـ {digits}"
+}

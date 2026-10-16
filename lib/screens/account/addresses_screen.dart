@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../models/address.dart';
 import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
@@ -24,8 +26,8 @@ class _AddressesScreenState extends State<AddressesScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text('Default delivery address updated'),
+        SnackBar(
+          content: Text(context.l10n.acctDefaultAddressUpdated),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -42,10 +44,10 @@ class _AddressesScreenState extends State<AddressesScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${deleted.label} address removed'),
+          content: Text(context.l10n.acctAddressRemoved(deleted.label)),
           behavior: SnackBarBehavior.floating,
           action: SnackBarAction(
-            label: 'Undo',
+            label: context.l10n.acctUndo,
             onPressed: () {
               if (!mounted) return;
               widget.store.restoreAddress(
@@ -83,7 +85,10 @@ class _AddressesScreenState extends State<AddressesScreen> {
         backgroundColor: colors.background,
         body: Column(
           children: [
-            const GradientHeader(title: 'Shipping Addresses', height: 74),
+            GradientHeader(
+              title: context.l10n.acctShippingAddresses,
+              height: 74,
+            ),
             Expanded(
               child: AnimatedSwitcher(
                 duration: reduceMotion
@@ -97,10 +102,10 @@ class _AddressesScreenState extends State<AddressesScreen> {
                     ? EmptyState(
                         key: const ValueKey('empty-addresses'),
                         icon: Icons.location_off_outlined,
-                        title: 'No saved addresses',
-                        message: 'Add a delivery address now for a faster checkout later.',
+                        title: context.l10n.acctNoAddresses,
+                        message: context.l10n.acctNoAddressesHint,
                         action: GradientButton(
-                          label: 'Add Address',
+                          label: context.l10n.acctAddAddress,
                           icon: Icons.add_location_alt_outlined,
                           expanded: false,
                           onPressed: _showAddAddressDialog,
@@ -124,9 +129,11 @@ class _AddressesScreenState extends State<AddressesScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  const GearixSectionLabel(
-                                    title: 'Delivery destinations',
-                                    subtitle: 'Your default address is preselected at checkout.',
+                                  GearixSectionLabel(
+                                    title:
+                                        context.l10n.acctDeliveryDestinations,
+                                    subtitle:
+                                        context.l10n.acctDefaultCheckoutHint,
                                     icon: Icons.near_me_outlined,
                                   ),
                                   LayoutBuilder(
@@ -179,7 +186,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                 child: GearixContentWidth(
                   maxWidth: 920,
                   child: GradientButton(
-                    label: 'Add New Address',
+                    label: context.l10n.acctAddNewAddress,
                     icon: Icons.add_location_alt_outlined,
                     onPressed: _showAddAddressDialog,
                   ),
@@ -199,13 +206,23 @@ class _AddressFormSheet extends StatefulWidget {
 
 class _AddressFormSheetState extends State<_AddressFormSheet> {
   final _formKey = GlobalKey<FormState>();
-  final _label = TextEditingController(text: 'Home');
+  final _label = TextEditingController();
   final _name = TextEditingController(text: 'Gearix Customer');
   final _phone = TextEditingController(text: '+20 ');
   final _street = TextEditingController();
   final _building = TextEditingController();
   String _governorate = 'Cairo';
   String _city = 'New Cairo';
+  bool _labelInitialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_labelInitialized) {
+      _label.text = context.l10n.acctHomeLabel;
+      _labelInitialized = true;
+    }
+  }
 
   @override
   void dispose() {
@@ -270,11 +287,11 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Add delivery address',
+                              context.l10n.acctAddDeliveryAddress,
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                             Text(
-                              'Used to calculate delivery at checkout',
+                              context.l10n.acctDeliveryCalculationHint,
                               style: TextStyle(
                                 color: colors.textSecondary,
                                 fontSize: 12,
@@ -286,35 +303,44 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  TextFormField(
+                  DirectionalInput(
                     controller: _label,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Address label',
-                      hintText: 'Home, Office, or another label',
-                      prefixIcon: Icon(Icons.bookmark_border_rounded),
+                    builder: (direction) => TextFormField(
+                      controller: _label,
+                      textDirection: direction,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.acctAddressLabel,
+                        hintText: context.l10n.acctAddressLabelHint,
+                        prefixIcon: Icon(Icons.bookmark_border_rounded),
+                      ),
+                      validator: (value) => _requiredValidator(context, value),
                     ),
-                    validator: _requiredValidator,
                   ),
                   const SizedBox(height: 13),
-                  TextFormField(
+                  DirectionalInput(
                     controller: _name,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.name],
-                    decoration: const InputDecoration(
-                      labelText: 'Recipient name',
-                      prefixIcon: Icon(Icons.person_outline_rounded),
+                    builder: (direction) => TextFormField(
+                      controller: _name,
+                      textDirection: direction,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.name],
+                      decoration: InputDecoration(
+                        labelText: context.l10n.acctRecipientName,
+                        prefixIcon: Icon(Icons.person_outline_rounded),
+                      ),
+                      validator: (value) => _requiredValidator(context, value),
                     ),
-                    validator: _requiredValidator,
                   ),
                   const SizedBox(height: 13),
                   TextFormField(
                     controller: _phone,
+                    textDirection: TextDirection.ltr,
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.telephoneNumber],
-                    decoration: const InputDecoration(
-                      labelText: 'Phone number',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.acctPhoneNumber,
                       prefixIcon: Icon(Icons.phone_outlined),
                     ),
                     validator: (value) {
@@ -325,22 +351,25 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                       return RegExp(r'^(\+20|0020|0)?1[0125][0-9]{8}$')
                               .hasMatch(clean)
                           ? null
-                          : 'Enter a valid Egyptian phone number';
+                          : context.l10n.acctEgyptPhoneError;
                     },
                   ),
                   const SizedBox(height: 13),
                   DropdownButtonFormField<String>(
                     initialValue: _governorate,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Governorate',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.acctGovernorate,
                       prefixIcon: Icon(Icons.map_outlined),
                     ),
                     items: egyptianGovernoratesAndCities.keys
                         .map(
                           (value) => DropdownMenuItem(
                             value: value,
-                            child: Text(value, overflow: TextOverflow.ellipsis),
+                            child: Text(
+                              localizedPlaceName(context, value),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         )
                         .toList(),
@@ -357,15 +386,18 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                     key: ValueKey(_governorate),
                     initialValue: _city,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'City / District',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.acctCityDistrict,
                       prefixIcon: Icon(Icons.location_city_outlined),
                     ),
                     items: cities
                         .map(
                           (value) => DropdownMenuItem(
                             value: value,
-                            child: Text(value, overflow: TextOverflow.ellipsis),
+                            child: Text(
+                              localizedPlaceName(context, value),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         )
                         .toList(),
@@ -374,30 +406,38 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                     },
                   ),
                   const SizedBox(height: 13),
-                  TextFormField(
+                  DirectionalInput(
                     controller: _street,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.streetAddressLine1],
-                    decoration: const InputDecoration(
-                      labelText: 'Street and building',
-                      prefixIcon: Icon(Icons.route_outlined),
+                    builder: (direction) => TextFormField(
+                      controller: _street,
+                      textDirection: direction,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.streetAddressLine1],
+                      decoration: InputDecoration(
+                        labelText: context.l10n.acctStreetBuilding,
+                        prefixIcon: Icon(Icons.route_outlined),
+                      ),
+                      validator: (value) => _requiredValidator(context, value),
                     ),
-                    validator: _requiredValidator,
                   ),
                   const SizedBox(height: 13),
-                  TextFormField(
+                  DirectionalInput(
                     controller: _building,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.streetAddressLine2],
-                    decoration: const InputDecoration(
-                      labelText: 'Floor / Apartment (optional)',
-                      prefixIcon: Icon(Icons.apartment_outlined),
+                    builder: (direction) => TextFormField(
+                      controller: _building,
+                      textDirection: direction,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.streetAddressLine2],
+                      decoration: InputDecoration(
+                        labelText: context.l10n.acctFloorApartment,
+                        prefixIcon: Icon(Icons.apartment_outlined),
+                      ),
+                      onFieldSubmitted: (_) => _save(),
                     ),
-                    onFieldSubmitted: (_) => _save(),
                   ),
                   const SizedBox(height: 22),
                   GradientButton(
-                    label: 'Save Address',
+                    label: context.l10n.acctSaveAddress,
                     icon: Icons.check_rounded,
                     onPressed: _save,
                   ),
@@ -448,7 +488,7 @@ class _AddressCard extends StatelessWidget {
               ),
               if (item.isDefault)
                 GearixStatusChip(
-                  label: 'Default',
+                  label: context.l10n.acctDefault,
                   color: colors.success,
                   icon: Icons.check_rounded,
                 ),
@@ -474,10 +514,15 @@ class _AddressCard extends StatelessWidget {
           const SizedBox(height: 5),
           _AddressLine(
             icon: Icons.location_city_outlined,
-            text: '${item.city}, ${item.governorate}',
+            text:
+                '${localizedPlaceName(context, item.city)}, ${localizedPlaceName(context, item.governorate)}',
           ),
           const SizedBox(height: 5),
-          _AddressLine(icon: Icons.phone_outlined, text: item.phone),
+          _AddressLine(
+            icon: Icons.phone_outlined,
+            text: item.phone,
+            textDirection: TextDirection.ltr,
+          ),
           const SizedBox(height: 10),
           Divider(color: colors.border),
           Row(
@@ -490,10 +535,10 @@ class _AddressCard extends StatelessWidget {
                           Icons.check_circle_outline_rounded,
                           size: 18,
                         ),
-                        label: const Text('Make default'),
+                        label: Text(context.l10n.acctMakeDefault),
                       )
                     : Text(
-                        'Selected at checkout',
+                        context.l10n.acctSelectedAtCheckout,
                         style: TextStyle(
                           color: colors.textSecondary,
                           fontSize: 11.5,
@@ -501,7 +546,7 @@ class _AddressCard extends StatelessWidget {
                       ),
               ),
               IconButton(
-                tooltip: 'Delete ${item.label} address',
+                tooltip: context.l10n.acctDeleteAddress(item.label),
                 onPressed: onDelete,
                 color: colors.error,
                 icon: const Icon(Icons.delete_outline_rounded, size: 21),
@@ -515,10 +560,15 @@ class _AddressCard extends StatelessWidget {
 }
 
 class _AddressLine extends StatelessWidget {
-  const _AddressLine({required this.icon, required this.text});
+  const _AddressLine({
+    required this.icon,
+    required this.text,
+    this.textDirection,
+  });
 
   final IconData icon;
   final String text;
+  final TextDirection? textDirection;
 
   @override
   Widget build(BuildContext context) {
@@ -531,6 +581,7 @@ class _AddressLine extends StatelessWidget {
         Expanded(
           child: Text(
             text,
+            textDirection: textDirection ?? contentDirection(context, text),
             style: TextStyle(
               color: colors.textSecondary,
               fontSize: 12.5,
@@ -543,5 +594,5 @@ class _AddressLine extends StatelessWidget {
   }
 }
 
-String? _requiredValidator(String? value) =>
-    (value?.trim().isEmpty ?? true) ? 'This field is required' : null;
+String? _requiredValidator(BuildContext context, String? value) =>
+    (value?.trim().isEmpty ?? true) ? context.l10n.acctRequired : null;

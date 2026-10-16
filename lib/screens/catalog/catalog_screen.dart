@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../models/product.dart';
@@ -8,6 +11,7 @@ import '../../widgets/app_chrome.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/catalog/catalog_filter_sheet.dart';
 import '../../widgets/catalog/catalog_header.dart';
+import '../../widgets/catalog/catalog_formatters.dart';
 import '../../widgets/catalog/catalog_product_grid.dart';
 import '../../widgets/catalog/catalog_search_bar.dart';
 import 'product_details_screen.dart';
@@ -83,13 +87,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
           animation: widget.store,
           builder: (context, _) {
             final category = widget.store.selectedCategory;
-            final title = widget.title ?? category?.label ?? 'Hardware Catalog';
+            final title =
+                widget.title ??
+                (category == null
+                    ? context.l10n.catHardwareCatalog
+                    : productCategoryLabel(context, category));
             return Column(
               children: [
                 CatalogHeader(
                   title: title,
-                  subtitle:
-                      '${widget.store.filteredProducts.length} CONFIGURATIONS AVAILABLE',
+                  subtitle: context.l10n.catConfigurations(
+                    widget.store.filteredProducts.length,
+                  ),
                   trailing: widget.onCartRequested == null
                       ? null
                       : _CartButton(
@@ -164,11 +173,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${product.brand} added to your cart'),
+          content: Text(context.l10n.catAddedToCart(product.brand)),
           action: widget.onCartRequested == null
               ? null
               : SnackBarAction(
-                  label: 'VIEW',
+                  label: context.l10n.catView,
                   onPressed: widget.onCartRequested!,
                 ),
           behavior: SnackBarBehavior.floating,
@@ -213,7 +222,7 @@ class _CartButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final gearix = context.gearix;
     return IconButton(
-      tooltip: 'Cart, $itemCount items',
+      tooltip: context.l10n.catCartItems(itemCount),
       onPressed: onPressed,
       color: Colors.white,
       icon: Badge(
@@ -221,7 +230,9 @@ class _CartButton extends StatelessWidget {
         backgroundColor: gearix.accent,
         textColor: context.isDark ? Colors.black : Colors.white,
         label: Text(
-          itemCount > 99 ? '99+' : '$itemCount',
+          itemCount > 99
+              ? '${localizedNumber(context, 99)}+'
+              : localizedNumber(context, itemCount),
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         child: AnimatedSwitcher(
@@ -265,14 +276,14 @@ class _CatalogToolbar extends StatelessWidget {
           children: [
             Semantics(
               liveRegion: true,
-              label: '$productCount products found',
+              label: context.l10n.catProductsFound(productCount),
               child: AnimatedSwitcher(
                 duration:
                     MediaQuery.maybeOf(context)?.disableAnimations ?? false
                     ? Duration.zero
                     : const Duration(milliseconds: 180),
                 child: Text(
-                  '$productCount results',
+                  context.l10n.catResults(productCount),
                   key: ValueKey(productCount),
                   style: TextStyle(
                     color: gearix.textSecondary,
@@ -291,14 +302,14 @@ class _CatalogToolbar extends StatelessWidget {
                 child: Row(
                   children: [
                     _CategoryPill(
-                      label: 'All gear',
+                      label: context.l10n.catAllGear,
                       selected: store.selectedCategory == null,
                       onTap: () => store.selectCategory(null),
                     ),
                     for (final category in ProductCategory.values) ...[
                       const SizedBox(width: 7),
                       _CategoryPill(
-                        label: category.label,
+                        label: productCategoryLabel(context, category),
                         selected: store.selectedCategory == category,
                         onTap: () => store.selectCategory(category),
                       ),

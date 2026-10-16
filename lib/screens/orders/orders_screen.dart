@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show DateFormat;
+
+import '../../l10n/l10n.dart';
 
 import '../../data/mock_products.dart';
 import '../../models/product.dart';
@@ -9,6 +12,7 @@ import '../../widgets/app_chrome.dart';
 import '../../widgets/catalog/catalog_formatters.dart';
 import '../../widgets/catalog/product_artwork.dart';
 import '../../widgets/gearix_account_ui.dart';
+import '../checkout/checkout_models.dart';
 
 enum OrderStatus {
   processing('Processing', Color(0xFFF59E0B)),
@@ -21,12 +25,58 @@ enum OrderStatus {
   final String label;
   final Color color;
 
+  String localizedLabel(BuildContext context) => switch (this) {
+    processing => context.l10n.shopProcessing,
+    inTransit => context.l10n.shopInTransit,
+    delivered => context.l10n.shopDelivered,
+    cancelled => context.l10n.shopCancelled,
+  };
+
   IconData get icon => switch (this) {
     OrderStatus.processing => Icons.inventory_2_outlined,
     OrderStatus.inTransit => Icons.local_shipping_outlined,
     OrderStatus.delivered => Icons.check_circle_outline_rounded,
     OrderStatus.cancelled => Icons.cancel_outlined,
   };
+}
+
+String localizedOrderDate(BuildContext context, String value) {
+  final date = DateTime.tryParse(value) ?? _parseLegacyOrderDate(value);
+  return date == null
+      ? value
+      : DateFormat.yMMMd(context.l10n.localeName).format(date);
+}
+
+DateTime? _parseLegacyOrderDate(String value) {
+  try {
+    return DateFormat('MMM dd, yyyy', 'en').parseStrict(value);
+  } on FormatException {
+    return null;
+  }
+}
+
+/// Translate app-owned payment descriptions while keeping unknown/user data intact.
+String localizedOrderPayment(BuildContext context, String value) {
+  for (final method in CheckoutPaymentMethod.values) {
+    if (method.title.toLowerCase() == value.toLowerCase()) {
+      return method.localizedTitle(context);
+    }
+  }
+  final card = RegExp(r'^Credit card ending in (\d+)$').firstMatch(value);
+  return card == null ? value : context.l10n.shopCardEnding(card.group(1)!);
+}
+
+String localizedOrderAddress(BuildContext context, OrderModel order) {
+  final city = order.shippingCity;
+  final governorate = order.shippingGovernorate;
+  if (city == null || governorate == null) return order.shippingAddress;
+  final suffix = '$city, $governorate, Egypt';
+  if (!order.shippingAddress.endsWith(suffix)) return order.shippingAddress;
+  final street = order.shippingAddress.substring(
+    0,
+    order.shippingAddress.length - suffix.length,
+  );
+  return '$street${context.l10n.shopLocationEgypt(localizedPlaceName(context, city), localizedPlaceName(context, governorate))}';
 }
 
 class OrderModel {
@@ -39,6 +89,8 @@ class OrderModel {
     required this.total,
     required this.shippingAddress,
     required this.paymentMethod,
+    this.shippingCity,
+    this.shippingGovernorate,
   });
 
   final String id;
@@ -49,6 +101,8 @@ class OrderModel {
   final double total;
   final String shippingAddress;
   final String paymentMethod;
+  final String? shippingCity;
+  final String? shippingGovernorate;
 }
 
 final List<OrderModel> mockOrders = [
@@ -87,10 +141,10 @@ final List<OrderModel> mockOrders = [
 enum _OrderFilter { all, active, delivered }
 
 extension on _OrderFilter {
-  String get label => switch (this) {
-    _OrderFilter.all => 'All Orders',
-    _OrderFilter.active => 'Active',
-    _OrderFilter.delivered => 'Delivered',
+  String localizedLabel(BuildContext context) => switch (this) {
+    _OrderFilter.all => context.l10n.shopAllOrders,
+    _OrderFilter.active => context.l10n.shopActive,
+    _OrderFilter.delivered => context.l10n.shopDelivered,
   };
 
   IconData get icon => switch (this) {
@@ -142,7 +196,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       backgroundColor: colors.background,
       body: Column(
         children: [
-          const GradientHeader(title: 'My Orders', height: 74),
+          GradientHeader(title: context.l10n.shopMyOrders, height: 74),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -158,9 +212,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           child: _OrderSummary(orders: mockOrders),
                         ),
                         const SizedBox(height: 20),
-                        const GearixSectionLabel(
-                          title: 'Order history',
-                          subtitle: 'Track active shipments or revisit past purchases.',
+                        GearixSectionLabel(
+                          title: context.l10n.shopOrderHistory,
+                          subtitle: context.l10n.shopOrderHistoryBody,
                           icon: Icons.history_rounded,
                         ),
                         SingleChildScrollView(
@@ -169,9 +223,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             children: _OrderFilter.values
                                 .map(
                                   (filter) => Padding(
-                                    padding: const EdgeInsets.only(right: 8),
+                                    padding: const EdgeInsetsDirectional.only(
+                                      end: 8,
+                                    ),
                                     child: _FilterChip(
-                                      label: filter.label,
+                                      label: filter.localizedLabel(context),
                                       icon: filter.icon,
                                       count: _countFor(filter),
                                       selected: _filter == filter,
@@ -191,11 +247,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           switchInCurve: Curves.easeOutCubic,
                           switchOutCurve: Curves.easeInCubic,
                           child: filteredOrders.isEmpty
-                              ? const EmptyState(
+                              ? EmptyState(
                                   key: ValueKey('empty-orders'),
                                   icon: Icons.receipt_long_outlined,
-                                  title: 'No orders here yet',
-                                  message: 'Orders matching this status will appear here.',
+                                  title: context.l10n.shopNoOrders,
+                                  message: context.l10n.shopNoOrdersBody,
                                 )
                               : LayoutBuilder(
                                   key: ValueKey(_filter),
@@ -274,37 +330,59 @@ class _OrderSummary extends StatelessWidget {
           side: BorderSide(color: colors.primary.withValues(alpha: .38)),
         ),
       ),
-      child: Row(
-        children: [
-          const GearixIconPanel(
-            icon: Icons.inventory_2_outlined,
-            size: 52,
-            iconSize: 26,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${orders.length} orders',
-                  style: Theme.of(context).textTheme.titleLarge,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact =
+              constraints.maxWidth <
+              480 * MediaQuery.textScalerOf(context).scale(1);
+          final summary = Row(
+            children: [
+              const GearixIconPanel(
+                icon: Icons.inventory_2_outlined,
+                size: 52,
+                iconSize: 26,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.shopOrdersCount(orders.length),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      context.l10n.shopOrderStats(active, delivered),
+                      style: TextStyle(
+                        color: colors.textSecondary,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '$active active  •  $delivered delivered',
-                  style: TextStyle(color: colors.textSecondary, fontSize: 12.5),
-                ),
-              ],
-            ),
-          ),
-          if (active > 0)
-            GearixStatusChip(
-              label: '$active on the way',
-              color: colors.accent,
-              icon: Icons.local_shipping_outlined,
-            ),
-        ],
+              ),
+            ],
+          );
+          if (active == 0) return summary;
+          final status = GearixStatusChip(
+            label: context.l10n.shopOrdersOnWay(active),
+            color: colors.accent,
+            icon: Icons.local_shipping_outlined,
+          );
+          return compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [summary, const SizedBox(height: 12), status],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: summary),
+                    const SizedBox(width: 12),
+                    status,
+                  ],
+                );
+        },
       ),
     );
   }
@@ -333,7 +411,7 @@ class _FilterChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '$label orders, $count',
+      label: context.l10n.shopFilterCount(label, count),
       child: InkWell(
         onTap: onTap,
         customBorder: const GearixCutBorder(radius: 10, cut: 10),
@@ -414,7 +492,7 @@ class _OrderCard extends StatelessWidget {
     return Semantics(
       button: true,
       label:
-          '${order.orderNumber}, ${order.status.label}, ${formatEgp(order.total)}',
+          '${order.orderNumber}, ${order.status.localizedLabel(context)}, ${formatEgp(order.total, context: context)}',
       child: GearixSectionCard(
         onTap: () => _open(context),
         padding: const EdgeInsets.all(16),
@@ -430,6 +508,7 @@ class _OrderCard extends StatelessWidget {
                     children: [
                       Text(
                         order.orderNumber,
+                        textDirection: TextDirection.ltr,
                         style: TextStyle(
                           color: colors.textPrimary,
                           fontSize: 14.5,
@@ -438,7 +517,10 @@ class _OrderCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        '${order.date}  •  ${order.items.length} ${order.items.length == 1 ? 'item' : 'items'}',
+                        context.l10n.shopOrderDateItems(
+                          localizedOrderDate(context, order.date),
+                          order.items.length,
+                        ),
                         style: TextStyle(
                           color: colors.textSecondary,
                           fontSize: 11.5,
@@ -449,7 +531,7 @@ class _OrderCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 GearixStatusChip(
-                  label: order.status.label,
+                  label: order.status.localizedLabel(context),
                   color: order.status.color,
                   icon: order.status.icon,
                 ),
@@ -461,59 +543,76 @@ class _OrderCard extends StatelessWidget {
             ...visibleItems.map(
               (item) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
-                  children: [
-                    Hero(
-                      tag: 'order-${order.id}-${item.product.id}',
-                      child: SizedBox(
-                        width: 58,
-                        height: 58,
-                        child: ProductArtwork(product: item.product),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact =
+                        constraints.maxWidth <
+                        480 * MediaQuery.textScalerOf(context).scale(1);
+                    final amount = Text(
+                      formatEgp(
+                        item.product.price * item.quantity,
+                        context: context,
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.product.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colors.textPrimary,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12.5,
-                              height: 1.25,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Qty ${item.quantity}',
-                            style: TextStyle(
-                              color: colors.textSecondary,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      formatEgp(item.product.price * item.quantity),
                       style: TextStyle(
                         color: colors.textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 12.5,
                       ),
-                    ),
-                  ],
+                    );
+                    return Row(
+                      children: [
+                        Hero(
+                          tag: 'order-${order.id}-${item.product.id}',
+                          child: SizedBox(
+                            width: 58,
+                            height: 58,
+                            child: ProductArtwork(product: item.product),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.product.name,
+                                textDirection: TextDirection.ltr,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
+                                  height: 1.25,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                context.l10n.shopQuantity(item.quantity),
+                                style: TextStyle(
+                                  color: colors.textSecondary,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                              if (compact) ...[
+                                const SizedBox(height: 4),
+                                amount,
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (!compact) ...[const SizedBox(width: 8), amount],
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
             if (order.items.length > visibleItems.length)
               Text(
-                '+${order.items.length - visibleItems.length} more items',
+                context.l10n.shopMoreItems(
+                  order.items.length - visibleItems.length,
+                ),
                 style: TextStyle(color: colors.textSecondary, fontSize: 11.5),
               ),
             Divider(color: colors.border, height: 20),
@@ -524,7 +623,7 @@ class _OrderCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'ORDER TOTAL',
+                        context.l10n.shopOrderTotal,
                         style: TextStyle(
                           color: colors.textSecondary,
                           fontSize: 9.5,
@@ -533,7 +632,7 @@ class _OrderCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        formatEgp(order.total),
+                        formatEgp(order.total, context: context),
                         style: TextStyle(
                           color: colors.accent,
                           fontSize: 16,
@@ -543,12 +642,14 @@ class _OrderCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Text(
-                  'View details',
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                Flexible(
+                  child: Text(
+                    context.l10n.shopViewDetails,
+                    style: TextStyle(
+                      color: colors.primary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 3),

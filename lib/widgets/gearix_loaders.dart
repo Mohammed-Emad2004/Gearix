@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 
@@ -425,12 +427,12 @@ class _CartItemSkeleton extends StatelessWidget {
 class GearixErrorState extends StatelessWidget {
   const GearixErrorState({
     super.key,
-    this.message = 'Something went wrong.',
+    this.message,
     this.onRetry,
     this.icon = Icons.wifi_off_rounded,
   });
 
-  final String message;
+  final String? message;
   final VoidCallback? onRetry;
   final IconData icon;
 
@@ -446,7 +448,7 @@ class GearixErrorState extends StatelessWidget {
             Icon(icon, size: 52, color: gearix.textSecondary),
             const SizedBox(height: 16),
             Text(
-              message,
+              message ?? context.l10n.coreError,
               textAlign: TextAlign.center,
               style: TextStyle(color: gearix.textSecondary, fontSize: 15),
             ),
@@ -455,7 +457,7 @@ class GearixErrorState extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Try Again'),
+                label: Text(context.l10n.coreRetry),
               ),
             ],
           ],

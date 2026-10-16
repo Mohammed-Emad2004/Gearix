@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../models/product.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
@@ -106,15 +108,15 @@ class _ProductCardState extends State<ProductCard> {
                           ),
                         ),
                         if (widget.product.discountPercent > 0)
-                          Positioned(
-                            left: 0,
+                          PositionedDirectional(
+                            start: 0,
                             top: 0,
                             child: _DiscountBadge(
                               percent: widget.product.discountPercent,
                             ),
                           ),
-                        Positioned(
-                          right: -2,
+                        PositionedDirectional(
+                          end: -2,
                           top: -2,
                           child: _FavoriteButton(
                             selected: widget.isFavorite,
@@ -130,6 +132,7 @@ class _ProductCardState extends State<ProductCard> {
                       Expanded(
                         child: Text(
                           widget.product.brand.toUpperCase(),
+                          textDirection: TextDirection.ltr,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -150,6 +153,7 @@ class _ProductCardState extends State<ProductCard> {
                   const SizedBox(height: 5),
                   Text(
                     widget.product.name,
+                    textDirection: TextDirection.ltr,
                     maxLines: compactText ? 2 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -186,8 +190,10 @@ class _ProductCardState extends State<ProductCard> {
                       Expanded(
                         child: Text(
                           widget.product.isInStock
-                              ? '${widget.product.stockCount} ready to ship'
-                              : 'Currently unavailable',
+                              ? context.l10n.catReadyToShip(
+                                  widget.product.stockCount,
+                                )
+                              : context.l10n.catUnavailable,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -200,27 +206,30 @@ class _ProductCardState extends State<ProductCard> {
                     ],
                   ),
                   const SizedBox(height: 5),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.end,
                     children: [
-                      Expanded(
-                        child: Text(
-                          formatEgp(widget.product.price),
-                          maxLines: 1,
-                          overflow: TextOverflow.fade,
-                          softWrap: false,
-                          style: TextStyle(
-                            color: isDark ? gearix.accent : gearix.primary,
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.35,
-                          ),
+                      Text(
+                        formatEgp(widget.product.price, context: context),
+                        maxLines: 1,
+                        overflow: TextOverflow.fade,
+                        softWrap: false,
+                        style: TextStyle(
+                          color: isDark ? gearix.accent : gearix.primary,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.35,
                         ),
                       ),
                       if (widget.product.originalPrice != null &&
                           widget.product.originalPrice! > widget.product.price)
                         Text(
-                          formatEgp(widget.product.originalPrice!),
+                          formatEgp(
+                            widget.product.originalPrice!,
+                            context: context,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.fade,
                           softWrap: false,
@@ -266,10 +275,10 @@ class _ProductCardState extends State<ProductCard> {
                         children: [
                           Text(
                             !widget.product.isInStock
-                                ? 'UNAVAILABLE'
+                                ? context.l10n.catUnavailableButton
                                 : _showAdded
-                                ? 'ADDED'
-                                : 'ADD TO CART',
+                                ? context.l10n.catAdded
+                                : context.l10n.catAddToCartButton,
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w800,
@@ -358,7 +367,7 @@ class _DiscountBadge extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
       child: Text(
-        '-$percent%',
+        context.l10n.catDiscountPercent(percent),
         style: const TextStyle(
           color: Colors.white,
           fontSize: 9.5,
@@ -380,7 +389,9 @@ class _FavoriteButton extends StatelessWidget {
     final gearix = context.gearix;
     return Semantics(
       button: true,
-      label: selected ? 'Remove from favorites' : 'Add to favorites',
+      label: selected
+          ? context.l10n.catRemoveFavorite
+          : context.l10n.catAddFavorite,
       child: Material(
         color: gearix.subtleFill.withValues(alpha: 0.9),
         shape: const GearixCutBorder(radius: 8, cut: 8),

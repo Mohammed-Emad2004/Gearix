@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../models/product.dart';
 
 class ProductArtwork extends StatelessWidget {
@@ -20,7 +22,7 @@ class ProductArtwork extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       image: true,
-      label: '${product.name} product image view $angleIndex',
+      label: context.l10n.catArtworkSemantics(product.name, angleIndex + 1),
       child: FittedBox(
         fit: fit,
         child: SizedBox(

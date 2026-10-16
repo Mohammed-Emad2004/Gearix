@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import '../l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 
 import '../navigation/app_routes.dart';
@@ -21,13 +24,10 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen>
     with SingleTickerProviderStateMixin {
-  static const _messages = [
-    'Welcome to Gearix! Your destination for high-end gaming hardware and next-generation computing. '
-        'Discover top-tier laptops, workstations, high-speed components, and elite peripherals.',
-    'Engineered for peak performance. Explore RTX gaming rigs, ultrafast processors, and workstation towers '
-        'crafted for gamers, creators, and hardware enthusiasts.',
-    'Build and elevate your ultimate battlestation with Gearix. Direct manufacturer warranties, '
-        "fast reliable shipping, and 24/7 technical support. Let's power up your setup!",
+  List<String> get _messages => [
+    context.l10n.welcomeIntro,
+    context.l10n.welcomePerformance,
+    context.l10n.welcomeSupport,
   ];
 
   final _pageController = PageController();
@@ -125,7 +125,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   .map((message) {
                     final painter = TextPainter(
                       text: TextSpan(text: message, style: textStyle),
-                      textDirection: TextDirection.ltr,
+                      textDirection: Directionality.of(context),
                       textScaler: MediaQuery.textScalerOf(context),
                     )..layout(maxWidth: textWidth);
                     final height = painter.height;
@@ -162,13 +162,16 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   children: [
                     CurvedBrandHeader(height: headerHeight),
                     Align(
-                      alignment: Alignment.centerRight,
+                      alignment: AlignmentDirectional.centerEnd,
                       child: Padding(
-                        padding: const EdgeInsets.only(right: 18, top: 8),
+                        padding: const EdgeInsetsDirectional.only(
+                          end: 18,
+                          top: 8,
+                        ),
                         child: TextButton(
                           onPressed: _completing ? null : _finish,
                           child: Text(
-                            'Skip',
+                            context.l10n.welcomeSkip,
                             style: TextStyle(
                               color: gearix.primary,
                               fontWeight: FontWeight.w600,
@@ -221,8 +224,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     SizedBox(height: 14 * scale),
                     GradientActionButton(
                       label: _currentPage == _messages.length - 1
-                          ? 'Get Started'
-                          : 'Continue',
+                          ? context.l10n.welcomeStart
+                          : context.l10n.welcomeContinue,
                       onPressed: _next,
                     ),
                     SizedBox(
@@ -282,7 +285,7 @@ class _WelcomePage extends StatelessWidget {
             message,
             style: textStyle,
             textAlign: TextAlign.center,
-            textDirection: TextDirection.ltr,
+            textDirection: Directionality.of(context),
           ),
         ),
         SizedBox(height: 10 * scale),

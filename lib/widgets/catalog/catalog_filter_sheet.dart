@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 import '../../models/product.dart';
 import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
@@ -96,7 +98,7 @@ class CatalogFilterSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Filter Hardware',
+                            context.l10n.catFilterHardware,
                             style: TextStyle(
                               color: gearix.textPrimary,
                               fontSize: 20,
@@ -104,7 +106,7 @@ class CatalogFilterSheet extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '$resultCount matching configurations',
+                            context.l10n.catMatching(resultCount),
                             style: TextStyle(
                               color: gearix.textSecondary,
                               fontSize: 11,
@@ -120,25 +122,28 @@ class CatalogFilterSheet extends StatelessWidget {
                       style: TextButton.styleFrom(
                         foregroundColor: gearix.primary,
                       ),
-                      child: const Text('Reset'),
+                      child: Text(context.l10n.catReset),
                     ),
                   ],
                 ),
                 const SizedBox(height: 18),
-                _FilterLabel('Category', color: gearix.textPrimary),
+                _FilterLabel(
+                  context.l10n.catCategory,
+                  color: gearix.textPrimary,
+                ),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
                     _CategoryChip(
-                      label: 'All',
+                      label: context.l10n.catAll,
                       selected: store.selectedCategory == null,
                       onSelected: () => store.selectCategory(null),
                     ),
                     ...ProductCategory.values.map(
                       (category) => _CategoryChip(
-                        label: category.label,
+                        label: productCategoryLabel(context, category),
                         selected: store.selectedCategory == category,
                         onSelected: () => store.selectCategory(category),
                       ),
@@ -146,7 +151,7 @@ class CatalogFilterSheet extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 22),
-                _FilterLabel('Sort by', color: gearix.textPrimary),
+                _FilterLabel(context.l10n.catSortBy, color: gearix.textPrimary),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<ProductSort>(
                   initialValue: store.selectedSort,
@@ -175,7 +180,7 @@ class CatalogFilterSheet extends StatelessWidget {
                       .map(
                         (sort) => DropdownMenuItem(
                           value: sort,
-                          child: Text(sort.label),
+                          child: Text(productSortLabel(context, sort)),
                         ),
                       )
                       .toList(),
@@ -188,12 +193,15 @@ class CatalogFilterSheet extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _FilterLabel(
-                        'Price range',
+                        context.l10n.catPriceRange,
                         color: gearix.textPrimary,
                       ),
                     ),
                     Text(
-                      '${formatEgp(range.start)} – ${formatEgp(range.end)}',
+                      context.l10n.catPriceRangeValue(
+                        formatEgp(range.start, context: context),
+                        formatEgp(range.end, context: context),
+                      ),
                       style: TextStyle(
                         color: isDark ? gearix.accent : gearix.primary,
                         fontSize: 12.5,
@@ -210,15 +218,15 @@ class CatalogFilterSheet extends StatelessWidget {
                   activeColor: gearix.primary,
                   inactiveColor: gearix.border,
                   labels: RangeLabels(
-                    formatEgp(range.start),
-                    formatEgp(range.end),
+                    formatEgp(range.start, context: context),
+                    formatEgp(range.end, context: context),
                   ),
                   onChanged: store.setPriceRange,
                 ),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    'In-stock products only',
+                    context.l10n.catInStockOnly,
                     style: TextStyle(
                       color: gearix.textPrimary,
                       fontSize: 14.5,
@@ -267,7 +275,7 @@ class CatalogFilterSheet extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'SHOW $resultCount PRODUCTS',
+                                context.l10n.catShowProducts(resultCount),
                                 style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,

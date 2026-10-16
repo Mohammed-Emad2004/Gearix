@@ -10,6 +10,7 @@ import '../models/address.dart';
 import '../models/cart_line.dart';
 import '../models/product.dart';
 import '../models/review.dart';
+import '../l10n/generated/app_localizations_ar.dart';
 
 class AppStore extends ChangeNotifier {
   AppStore({
@@ -28,6 +29,7 @@ class AppStore extends ChangeNotifier {
   static const String _prefThemeKey = 'gearix_theme_mode_v1';
   static const String _prefOnboardingKey = 'gearix_onboarding_completed_v1';
   static const String _prefAddressesKey = 'gearix_addresses_v1';
+  static const String _prefLocaleKey = 'gearix_locale_v1';
 
   final List<Product> _products;
   final bool _enablePersistence;
@@ -58,6 +60,7 @@ class AppStore extends ChangeNotifier {
   late final Future<void> _hydration;
 
   ThemeMode _themeMode = ThemeMode.system;
+  Locale? _locale;
   bool _onboardingCompleted = false;
   bool _isHydrated = false;
   String _searchQuery = '';
@@ -70,6 +73,29 @@ class AppStore extends ChangeNotifier {
   double _promoDiscountAmount = 0.0;
 
   ThemeMode get themeMode => _themeMode;
+  Locale? get locale => _locale;
+
+  Future<void> setLocale(Locale? locale) async {
+    if (locale != null && !const ['ar', 'en'].contains(locale.languageCode)) {
+      return;
+    }
+    final selected = locale == null ? null : Locale(locale.languageCode);
+    if (_locale == selected) return;
+    _locale = selected;
+    notifyListeners();
+    if (!_enablePersistence) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (selected == null) {
+        await prefs.remove(_prefLocaleKey);
+      } else {
+        await prefs.setString(_prefLocaleKey, selected.languageCode);
+      }
+    } catch (_) {
+      // Keep the selected language for this session when storage is unavailable.
+    }
+  }
+
   bool get onboardingCompleted => _onboardingCompleted;
   bool get isHydrated => _isHydrated;
   UnmodifiableListView<AddressItem> get addresses =>
@@ -123,7 +149,8 @@ class AppStore extends ChangeNotifier {
         return false;
       }
       if (normalizedQuery.isNotEmpty &&
-          !product.searchableText.contains(normalizedQuery)) {
+          !product.searchableText.contains(normalizedQuery) &&
+          !_arabicCategory(product.category).contains(normalizedQuery)) {
         return false;
       }
       return true;
@@ -505,6 +532,10 @@ class AppStore extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
 
+      final language = prefs.getString(_prefLocaleKey);
+      _locale = const ['ar', 'en'].contains(language)
+          ? Locale(language!)
+          : null;
       _onboardingCompleted = prefs.getBool(_prefOnboardingKey) ?? false;
       final addressesRaw = prefs.getString(_prefAddressesKey);
       if (addressesRaw != null) {
@@ -567,5 +598,15 @@ class AppStore extends ChangeNotifier {
       if (product.id == id) return product;
     }
     return null;
+  }
+
+  String _arabicCategory(ProductCategory category) {
+    final labels = AppLocalizationsAr();
+    return switch (category) {
+      ProductCategory.laptops => labels.catLaptops,
+      ProductCategory.desktops => labels.catDesktops,
+      ProductCategory.components => labels.catComponents,
+      ProductCategory.accessories => labels.catAccessories,
+    };
   }
 }

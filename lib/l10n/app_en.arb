@@ -1,0 +1,1315 @@
+{
+  "@@locale": "en",
+  "acctSettings": "Settings",
+  "acctAppearance": "Appearance",
+  "acctAppearanceHint": "Choose how Gearix looks on this device.",
+  "acctThemeMode": "Theme mode",
+  "acctSystem": "System",
+  "acctDark": "Dark",
+  "acctLight": "Light",
+  "acctNotifications": "Notifications",
+  "acctNotificationsHint": "Control the alerts you receive.",
+  "acctPushNotifications": "Push notifications",
+  "acctPushHint": "Hardware deals and Gearix news",
+  "acctOrderAlerts": "Order status alerts",
+  "acctOrderAlertsHint": "Shipping and delivery updates",
+  "acctPromotionalEmails": "Promotional emails",
+  "acctPromotionalHint": "Special discounts and coupons",
+  "acctRegionDisplay": "Region & display",
+  "acctLanguage": "Language",
+  "acctCurrency": "Currency",
+  "acctCurrencyCode": "EGP",
+  "acctLegalApp": "Legal & app",
+  "acctTerms": "Terms of Service",
+  "acctTermsBody": "By using Gearix, you agree to our purchase terms, official manufacturer warranty process, and returns within 14 days of delivery.",
+  "acctPrivacy": "Privacy Policy",
+  "acctPrivacyBody": "Gearix collects only the information required to securely deliver orders and improve your hardware shopping experience.",
+  "acctVersion": "App version",
+  "acctDone": "Done",
+  "acctSignOutQuestion": "Sign out of Gearix?",
+  "acctSignOutHint": "Your cart stays on this device, and you can sign back in at any time.",
+  "acctStaySignedIn": "Stay signed in",
+  "acctSignOut": "Sign out",
+  "acctSignOutButton": "Sign Out",
+  "acctMyAccount": "My Account",
+  "acctOrders": "Orders",
+  "acctAddresses": "Addresses",
+  "acctWishlist": "Wishlist",
+  "acctYourGearix": "Your Gearix",
+  "acctYourGearixHint": "Orders, saved gear, and delivery details",
+  "acctMyOrders": "My Orders",
+  "acctMyOrdersHint": "History, tracking, and receipts",
+  "acctShippingAddresses": "Shipping Addresses",
+  "acctShippingAddressesHint": "Saved delivery locations",
+  "acctFavorites": "Favorites & Wishlist",
+  "acctFavoritesHint": "Hardware saved for later",
+  "acctSupportPreferences": "Support & preferences",
+  "acctSettingsHint": "Theme and notification preferences",
+  "acctAbout": "About Gearix",
+  "acctAboutHint": "Our promise and hardware guarantee",
+  "acctContact": "Contact Support",
+  "acctContactHint": "Talk to our hardware specialists",
+  "acctProfileInitials": "Profile initials G C",
+  "acctVerifiedMember": "Verified member",
+  "acctEditProfile": "Edit profile",
+  "acctEditProfileTitle": "Edit Profile",
+  "acctProtectedAccount": "Protected Gearix account",
+  "acctProtectedAccountHint": "Secure checkout and official warranty records",
+  "acctDefaultAddressUpdated": "Default delivery address updated",
+  "acctUndo": "Undo",
+  "acctNoAddresses": "No saved addresses",
+  "acctNoAddressesHint": "Add a delivery address now for a faster checkout later.",
+  "acctAddAddress": "Add Address",
+  "acctDeliveryDestinations": "Delivery destinations",
+  "acctDefaultCheckoutHint": "Your default address is preselected at checkout.",
+  "acctAddNewAddress": "Add New Address",
+  "acctAddDeliveryAddress": "Add delivery address",
+  "acctDeliveryCalculationHint": "Used to calculate delivery at checkout",
+  "acctAddressLabel": "Address label",
+  "acctAddressLabelHint": "Home, Office, or another label",
+  "acctRecipientName": "Recipient name",
+  "acctPhoneNumber": "Phone number",
+  "acctEgyptPhoneError": "Enter a valid Egyptian phone number",
+  "acctGovernorate": "Governorate",
+  "acctCityDistrict": "City / District",
+  "acctStreetBuilding": "Street and building",
+  "acctFloorApartment": "Floor / Apartment (optional)",
+  "acctSaveAddress": "Save Address",
+  "acctDefault": "Default",
+  "acctMakeDefault": "Make default",
+  "acctSelectedAtCheckout": "Selected at checkout",
+  "acctRequired": "This field is required",
+  "acctProfileSaved": "Profile information updated successfully",
+  "acctPersonalDetails": "Personal details",
+  "acctPersonalDetailsHint": "Keep your contact and delivery information current.",
+  "acctFullName": "Full name",
+  "acctFullNameError": "Enter your full name",
+  "acctEmailAddress": "Email address",
+  "acctEmailError": "Enter a valid email address",
+  "acctPhoneError": "Enter a valid phone number",
+  "acctCityRegion": "City / Region",
+  "acctCityRegionError": "Enter your city or region",
+  "acctSaveChanges": "Save Changes",
+  "acctChangePhoto": "Change profile photo",
+  "acctPhotoComingSoon": "Profile photo selection is coming soon.",
+  "acctVerifiedAccount": "Verified account",
+  "acctPersonalPrivacy": "Your personal details are used only for secure checkout and delivery.",
+  "acctGenuineProducts": "100% genuine products",
+  "acctGenuineProductsHint": "Sourced from authorized distributors with official manufacturer warranty.",
+  "acctFastDelivery": "Fast, secure delivery",
+  "acctFastDeliveryHint": "Reliable door-to-door delivery across Cairo, Giza, and every governorate.",
+  "acctExpertSupport": "Expert technical support",
+  "acctExpertSupportHint": "Hardware specialists help you choose compatible parts and the right setup.",
+  "acctReturnGuarantee": "14-day return guarantee",
+  "acctReturnGuaranteeHint": "Straightforward replacement or refund support for eligible defective items.",
+  "acctPromise": "The Gearix promise",
+  "acctPromiseHint": "Premium hardware backed by people who understand it.",
+  "acctBuiltForEnthusiasts": "Built for hardware enthusiasts",
+  "acctBuiltForEnthusiastsHint": "Every product page, checkout step, and support channel is designed to make complex hardware decisions feel clear.",
+  "acctAboutVersion": "Gearix  •  Version 1.0.0",
+  "acctCopyright": "© 2026 Gearix Technology Systems S.A.E.\nAll rights reserved.",
+  "acctHardwareTitle": "GEARIX HARDWARE",
+  "acctTrustedDestination": "Your trusted destination for premium computing and technology hardware in Egypt.",
+  "acctEgyptianSpecialists": "Egyptian hardware specialists",
+  "acctMessageSuccess": "Message sent. Our support team will contact you shortly.",
+  "acctRealExperts": "Hardware help from real experts",
+  "acctRealExpertsHint": "Tell us what you are building, buying, or troubleshooting. We usually reply within one business day.",
+  "acctDirectChannels": "Direct channels",
+  "acctCopyHint": "Tap a detail to copy it.",
+  "acctPhone": "Phone",
+  "acctEmail": "Email",
+  "acctSupportHours": "Support hours",
+  "acctSupportHoursValue": "Saturday – Thursday\n9:00 AM – 9:00 PM",
+  "acctSendMessageTitle": "Send a message",
+  "acctIncludeOrderNumber": "Include an order number when your question is order-related.",
+  "acctName": "Name",
+  "acctNameError": "Enter your name",
+  "acctTopic": "Topic",
+  "acctProductInquiry": "Product Inquiry",
+  "acctOrderStatus": "Order Status",
+  "acctWarrantyReturns": "Warranty & Returns",
+  "acctTechnicalSupport": "Technical Support",
+  "acctHowCanWeHelp": "How can we help?",
+  "acctMessageDetailError": "Please add a little more detail",
+  "acctMessageSent": "Message Sent",
+  "acctSendMessage": "Send Message",
+  "authWelcomeBack": "Welcome back",
+  "authSignInHint": "Sign in to continue shopping with Gearix",
+  "authPassword": "Password",
+  "authPasswordHint": "Enter your password",
+  "authShowPassword": "Show password",
+  "authHidePassword": "Hide password",
+  "authPasswordError": "Enter at least 6 characters",
+  "authForgotPasswordLink": "Forgot password?",
+  "authSignIn": "Sign in",
+  "authOrContinueWith": "or continue with",
+  "authNoAccount": "Don't have an account?",
+  "authSignUp": "Sign up",
+  "authGuest": "Continue as guest",
+  "authAcceptTermsError": "Please accept the terms to continue.",
+  "authCreateAccount": "Create account",
+  "authCreateAccountHint": "Join Gearix and find your next setup",
+  "authPasswordMinimum": "At least 6 characters",
+  "authTermsConsent": "I agree to the Terms of Service and Privacy Policy",
+  "authAlreadyHaveAccount": "Already have an account?",
+  "authForgotPassword": "Forgot password",
+  "authForgotPasswordHint": "We'll send a verification code to your email",
+  "authSendCode": "Send code",
+  "authVerification": "Verification",
+  "authCodeSemantics": "Four digit verification code",
+  "authVerify": "Verify",
+  "authCodeSent": "A new mock code was sent.",
+  "authResendCode": "Didn't receive a code? Resend",
+  "authNewPassword": "New password",
+  "authNewPasswordHint": "Choose a secure password for your account",
+  "authConfirmPassword": "Confirm password",
+  "authShowPasswordConfirmation": "Show password confirmation",
+  "authHidePasswordConfirmation": "Hide password confirmation",
+  "authPasswordMismatch": "Passwords do not match",
+  "authSavePassword": "Save password",
+  "authBack": "Back",
+  "authBuildTitle": "POWER YOUR NEXT BUILD",
+  "authBuildHint": "Premium hardware, expert support, and secure shopping in one place.",
+  "authGoogle": "Google",
+  "authFacebook": "Facebook",
+  "authEmailError": "Enter a valid email",
+  "authYourEmail": "your email",
+  "acctThemeSemantics": "{theme} theme",
+  "@acctThemeSemantics": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "acctAddressRemoved": "{label} address removed",
+  "@acctAddressRemoved": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "acctDeleteAddress": "Delete {label} address",
+  "@acctDeleteAddress": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "acctCopied": "{label} copied to clipboard",
+  "@acctCopied": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "authCodeDestination": "Enter the 4-digit code sent to {destination}",
+  "@authCodeDestination": {
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "acctEnglish": "English",
+  "acctArabic": "العربية",
+  "acctHomeLabel": "Home",
+  "catHardwareCatalog": "Hardware Catalog",
+  "catView": "VIEW",
+  "catViewCart": "VIEW CART",
+  "catAllGear": "All gear",
+  "catFilterHardware": "Filter Hardware",
+  "catReset": "Reset",
+  "catCategory": "Category",
+  "catAll": "All",
+  "catSortBy": "Sort by",
+  "catPriceRange": "Price range",
+  "catInStockOnly": "In-stock products only",
+  "catBack": "Back",
+  "catSearchHint": "Search hardware, laptops, GPUs...",
+  "catFilterActive": "Filter products, filters active",
+  "catFilterProducts": "Filter products",
+  "catClearSearch": "Clear search",
+  "catSubmitSearch": "Submit search",
+  "catNoProducts": "No products found",
+  "catNoProductsMessage": "Try another search or adjust your filters.",
+  "catFavorites": "Favorites",
+  "catNoFavorites": "No favorites yet",
+  "catNoFavoritesMessage": "Tap the heart on a product to keep it close at hand.",
+  "catRemoveFavorite": "Remove from favorites",
+  "catAddFavorite": "Add to favorites",
+  "catSavedFavorite": "Saved to your favorites",
+  "catRemovedFavorite": "Removed from favorites",
+  "catUnavailable": "Currently unavailable",
+  "catUnavailableButton": "UNAVAILABLE",
+  "catAdded": "ADDED",
+  "catAddToCart": "Add to Cart",
+  "catAddToCartButton": "ADD TO CART",
+  "catOutOfStock": "Out of Stock",
+  "catCartStockUpdated": "Cart updated with available stock",
+  "catOverview": "Hardware Overview",
+  "catQuantity": "Quantity",
+  "catFrontView": "Front View",
+  "catIsometric": "Isometric",
+  "catPorts": "Ports & I/O",
+  "catSpecifications": "Technical Specifications",
+  "catRelatedEquipment": "Related Equipment",
+  "catTotalPrice": "TOTAL PRICE",
+  "catSpecialDeals": "Special Deals",
+  "catNoDeals": "No deals in this category",
+  "catNoDealsMessage": "Try another category or check back for the next hardware drop.",
+  "catAllDeals": "All Deals",
+  "catCustomerReviews": "Customer Reviews",
+  "catWriteReview": "Write Review",
+  "catWriteAReview": "Write a Review",
+  "catTopRated": "Top Rated",
+  "catNewest": "Newest",
+  "catLowest": "Lowest",
+  "catReviewPublished": "Thank you! Your review has been published.",
+  "catVerifiedBuyer": "Verified Buyer",
+  "catOverallRating": "Overall Rating",
+  "catYourName": "Your Name",
+  "catNameRequired": "Name is required",
+  "catReviewHeadline": "Review Headline",
+  "catHeadlineHint": "e.g. Blazing fast performance & cool thermals",
+  "catHeadlineRequired": "Headline is required",
+  "catDetailedExperience": "Detailed Experience",
+  "catExperienceHint": "Share your experience with build quality, gaming FPS, thermals, or accessories...",
+  "catCommentRequired": "Review comment is required",
+  "catPublishReview": "Publish Review",
+  "catDefaultCustomer": "Gearix Customer",
+  "catLaptops": "Laptops",
+  "catDesktops": "Desktop PCs",
+  "catComponents": "Components",
+  "catAccessories": "Accessories",
+  "catFeatured": "Featured",
+  "catPriceLowToHigh": "Price: low to high",
+  "catPriceHighToLow": "Price: high to low",
+  "catSortRating": "Top rated",
+  "catAddedToCart": "{brand} added to your cart",
+  "@catAddedToCart": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "catQuantityAdded": "{quantity} × {brand} added to your cart",
+  "@catQuantityAdded": {
+    "placeholders": {
+      "quantity": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "catConfigurations": "{count, plural, =0{NO CONFIGURATIONS AVAILABLE} one{1 CONFIGURATION AVAILABLE} other{{count} CONFIGURATIONS AVAILABLE}}",
+  "@catConfigurations": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catCartItems": "Cart, {count, plural, one{1 item} other{{count} items}}",
+  "@catCartItems": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catProductsFound": "{count, plural, =0{No products found} one{1 product found} other{{count} products found}}",
+  "@catProductsFound": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catResults": "{count, plural, one{1 result} other{{count} results}}",
+  "@catResults": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catMatching": "{count, plural, one{1 matching configuration} other{{count} matching configurations}}",
+  "@catMatching": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catShowProducts": "SHOW {count} PRODUCTS",
+  "@catShowProducts": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catPriceRangeValue": "{min} – {max}",
+  "@catPriceRangeValue": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "catCurrencyAmount": "EGP {amount}",
+  "@catCurrencyAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "catSavedConfigurations": "{count} SAVED CONFIGURATIONS",
+  "@catSavedConfigurations": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catReadyToShip": "{count} ready to ship",
+  "@catReadyToShip": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catAvailableSaved": "{available} of {total} ready to ship",
+  "@catAvailableSaved": {
+    "placeholders": {
+      "available": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catSavedValue": "Saved collection value {amount}",
+  "@catSavedValue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "catOfficialBrand": "{brand} OFFICIAL",
+  "@catOfficialBrand": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "catSku": "SKU {sku}",
+  "@catSku": {
+    "placeholders": {
+      "sku": {
+        "type": "String"
+      }
+    }
+  },
+  "catAlreadyInCart": "{count} already in cart",
+  "@catAlreadyInCart": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catSavePercent": "SAVE {percent}%",
+  "@catSavePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catDiscountPercent": "-{percent}%",
+  "@catDiscountPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catLowStock": "Only {count} left in stock!",
+  "@catLowStock": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catInStock": "In Stock ({count} units)",
+  "@catInStock": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catInstallments": "Pay {amount} / month for 12 months with Gearix Installments or ValU.",
+  "@catInstallments": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "catProductImage": "Show {view} product image",
+  "@catProductImage": {
+    "placeholders": {
+      "view": {
+        "type": "String"
+      }
+    }
+  },
+  "catCartCount": "Cart ({count})",
+  "@catCartCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catAddQuantity": "Add {count}",
+  "@catAddQuantity": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catAddMore": "Add More ({count})",
+  "@catAddMore": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catLimitedDrops": "{count} LIMITED HARDWARE DROPS",
+  "@catLimitedDrops": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catSaveUpTo": "Save up to {percent}%",
+  "@catSaveUpTo": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catHandPickedDeals": "{count} hand-picked upgrades at drop pricing",
+  "@catHandPickedDeals": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catNoStarReviews": "No {stars}-star reviews yet for this product.",
+  "@catNoStarReviews": {
+    "placeholders": {
+      "stars": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catNoReviews": "No reviews yet for this product.",
+  "catVerifiedReviews": "{count, plural, one{1 verified review} other{{count} verified reviews}}",
+  "@catVerifiedReviews": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catAllReviews": "All ({count})",
+  "@catAllReviews": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catPurchasedSpec": "Purchased Spec: {spec}",
+  "@catPurchasedSpec": {
+    "placeholders": {
+      "spec": {
+        "type": "String"
+      }
+    }
+  },
+  "catHelpful": "Helpful ({count})",
+  "@catHelpful": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catStarsOfFive": "{stars} / 5 Stars",
+  "@catStarsOfFive": {
+    "placeholders": {
+      "stars": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "catRatingSemantics": "{rating} out of 5 stars",
+  "@catRatingSemantics": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "catSpecProcessor": "Processor",
+  "catSpecGraphics": "Graphics",
+  "catSpecMemory": "Memory",
+  "catSpecStorage": "Storage",
+  "catSpecDisplay": "Display",
+  "catSpecRefreshRate": "Refresh Rate",
+  "catSpecWarranty": "Warranty",
+  "catSpecConnectivity": "Connectivity",
+  "catSpecPorts": "Ports",
+  "catSpecCooling": "Cooling",
+  "catSpecMotherboard": "Motherboard",
+  "catSpecPowerSupply": "Power Supply",
+  "catSpecCase": "Case",
+  "catSpecChipset": "Chipset",
+  "catSpecVram": "VRAM",
+  "catSpecBoostClock": "Boost Clock",
+  "catSpecInterface": "Interface",
+  "catSpecCudaCores": "CUDA Cores",
+  "catSpecPower": "Power",
+  "catSpecCoresThreads": "Cores / Threads",
+  "catSpecBaseBoost": "Base / Boost",
+  "catSpecSocket": "Socket",
+  "catSpecCache": "Cache",
+  "catSpecTdp": "TDP",
+  "catSpecSwitches": "Switches",
+  "catSpecLayout": "Layout",
+  "catSpecLighting": "Lighting",
+  "catSpecConnection": "Connection",
+  "catSpecSensor": "Sensor",
+  "catSpecDpi": "DPI",
+  "catSpecWeight": "Weight",
+  "catSpecBattery": "Battery",
+  "catSpecDrivers": "Drivers",
+  "catSpecFrequency": "Frequency",
+  "catSpecMicrophone": "Microphone",
+  "catSpecCompatibility": "Compatibility",
+  "catSpecOperatingSystem": "Operating System",
+  "catSpecGraphicsCard": "Graphics Card",
+  "catSpecRam": "RAM",
+  "catSpecCoolingInformation": "Cooling information",
+  "catArtworkSemantics": "{product} product image view {view}",
+  "catIncreaseQuantity": "Increase quantity",
+  "catDecreaseQuantity": "Decrease quantity",
+  "@catArtworkSemantics": {
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "view": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "coreBack": "Back",
+  "coreAccount": "Account",
+  "coreDeals": "Deals",
+  "coreHome": "Home",
+  "coreCart": "Cart",
+  "coreCatalog": "Catalog",
+  "coreStatus": "Status: {status}",
+  "@coreStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "corePage": "Page {page} of {total}",
+  "@corePage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "coreError": "Something went wrong.",
+  "coreRetry": "Try Again",
+  "coreBrandLogo": "Gearix brand logo",
+  "coreLogo": "Gearix logo",
+  "coreLaptop": "Laptop computer",
+  "coreDesktop": "Desktop computer tower",
+  "splashTagline": "POWERING YOUR SETUP",
+  "welcomeIntro": "Welcome to Gearix! Your destination for high-end gaming hardware and next-generation computing. Discover top-tier laptops, workstations, high-speed components, and elite peripherals.",
+  "welcomePerformance": "Engineered for peak performance. Explore RTX gaming rigs, ultrafast processors, and workstation towers crafted for gamers, creators, and hardware enthusiasts.",
+  "welcomeSupport": "Build and elevate your ultimate battlestation with Gearix. Direct manufacturer warranties, fast reliable shipping, and 24/7 technical support. Let's power up your setup!",
+  "welcomeSkip": "Skip",
+  "welcomeContinue": "Continue",
+  "welcomeStart": "Get Started",
+  "homeSuperDeals": "SUPER DEALS",
+  "homeSuperDealsSubtitle": "Up to 35% OFF on RTX 40-Series Laptops",
+  "homeLimited": "Limited Time",
+  "homePerformance": "HIGH PERFORMANCE",
+  "homePerformanceSubtitle": "Custom Gaming Rigs & Workstation Towers",
+  "homeNew": "New Arrivals",
+  "homeUpgrade": "UPGRADE YOUR SETUP",
+  "homeUpgradeSubtitle": "Next-Gen GPUs, High-Speed RAM & SSDs",
+  "homeStock": "In Stock",
+  "homeLaptops": "Laptops",
+  "homeDesktops": "Desktop PCs",
+  "homeComponents": "Components",
+  "homeAccessories": "Accessories",
+  "homeCategories": "Categories",
+  "homeSeeAll": "See all",
+  "homeHotDeals": "Hot Deals",
+  "homeViewAll": "View all",
+  "homeFeatured": "Featured Hardware",
+  "homeExplore": "Explore",
+  "homeAdded": "{brand} added to cart",
+  "@homeAdded": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "homeViewCart": "VIEW CART",
+  "homeTagline": "Next-Gen Hardware & Gaming",
+  "homeLight": "Switch to Light Mode",
+  "homeDark": "Switch to Dark Mode",
+  "homeFavorites": "Favorites",
+  "homeSearchLabel": "Search the Gearix catalog",
+  "homeSearchHint": "Search laptops, PCs, components...",
+  "collectionBuild": "BUILD YOUR RIG",
+  "collectionExplore": "Explore Gearix",
+  "collectionDescription": "Performance hardware, curated for every kind of setup.",
+  "collectionLaptop": "Portable power for gaming, creating, and work.",
+  "collectionDesktop": "High-performance towers built to go further.",
+  "collectionComponents": "Next-gen upgrades for a faster, sharper build.",
+  "collectionEnter": "Enter Gearix Store",
+  "geoCairo": "Cairo",
+  "geoNewCairo": "New Cairo",
+  "geoNasrCity": "Nasr City",
+  "geoMaadi": "Maadi",
+  "geoHeliopolis": "Heliopolis",
+  "geoZamalek": "Zamalek",
+  "geoDowntown": "Downtown",
+  "geoShubra": "Shubra",
+  "geoMokattam": "Mokattam",
+  "geoElShorouk": "El Shorouk",
+  "geoMadinaty": "Madinaty",
+  "geoGiza": "Giza",
+  "geo6thOfOctober": "6th of October",
+  "geoSheikhZayed": "Sheikh Zayed",
+  "geoDokki": "Dokki",
+  "geoMohandessin": "Mohandessin",
+  "geoHaram": "Haram",
+  "geoFaisal": "Faisal",
+  "geoAgouza": "Agouza",
+  "geoAlexandria": "Alexandria",
+  "geoSmouha": "Smouha",
+  "geoStanley": "Stanley",
+  "geoGleem": "Gleem",
+  "geoSidiGaber": "Sidi Gaber",
+  "geoMiami": "Miami",
+  "geoMontaza": "Montaza",
+  "geoRoushdy": "Roushdy",
+  "geoCampCesar": "Camp Cesar",
+  "geoQalyubia": "Qalyubia",
+  "geoBanha": "Banha",
+  "geoShubraElKheima": "Shubra El Kheima",
+  "geoQalyub": "Qalyub",
+  "geoKhanka": "Khanka",
+  "geoObourCity": "Obour City",
+  "geoSharqia": "Sharqia",
+  "geoZagazig": "Zagazig",
+  "geo10thOfRamadan": "10th of Ramadan",
+  "geoBelbeis": "Belbeis",
+  "geoFaqous": "Faqous",
+  "geoMinyaElQamh": "Minya El Qamh",
+  "geoDakahlia": "Dakahlia",
+  "geoMansoura": "Mansoura",
+  "geoTalkha": "Talkha",
+  "geoMitGhamr": "Mit Ghamr",
+  "geoSinbillawin": "Sinbillawin",
+  "geoDikirnis": "Dikirnis",
+  "geoGharbia": "Gharbia",
+  "geoTanta": "Tanta",
+  "geoElMahallaElKubra": "El Mahalla El Kubra",
+  "geoZifta": "Zifta",
+  "geoKafrElZayat": "Kafr El Zayat",
+  "geoMenofia": "Menofia",
+  "geoShibinElKom": "Shibin El Kom",
+  "geoMenouf": "Menouf",
+  "geoAshmoun": "Ashmoun",
+  "geoSadatCity": "Sadat City",
+  "geoQuesna": "Quesna",
+  "geoBeheira": "Beheira",
+  "geoDamanhour": "Damanhour",
+  "geoKafrElDawwar": "Kafr El Dawwar",
+  "geoEdku": "Edku",
+  "geoKomHamada": "Kom Hamada",
+  "geoPortSaid": "Port Said",
+  "geoPortFouad": "Port Fouad",
+  "geoSuez": "Suez",
+  "geoArbaeen": "Arbaeen",
+  "geoAttaka": "Attaka",
+  "geoIsmailia": "Ismailia",
+  "geoFayed": "Fayed",
+  "geoQantara": "Qantara",
+  "geoRedSea": "Red Sea",
+  "geoHurghada": "Hurghada",
+  "geoElGouna": "El Gouna",
+  "geoSafaga": "Safaga",
+  "geoMarsaAlam": "Marsa Alam",
+  "geoAssiut": "Assiut",
+  "geoDairut": "Dairut",
+  "geoManfalut": "Manfalut",
+  "geoAbnoub": "Abnoub",
+  "geoSohag": "Sohag",
+  "geoAkhmim": "Akhmim",
+  "geoGirga": "Girga",
+  "geoTahta": "Tahta",
+  "geoLuxor": "Luxor",
+  "geoArmant": "Armant",
+  "geoEsna": "Esna",
+  "geoAswan": "Aswan",
+  "geoKomOmbo": "Kom Ombo",
+  "geoEdfu": "Edfu",
+  "geoEgypt": "Egypt",
+  "geoCenter": "Center",
+  "shopClearCart": "Clear Cart",
+  "shopClearCartTitle": "Clear Shopping Cart?",
+  "shopClearCartBody": "This removes every item and your applied promo code. This action cannot be undone.",
+  "shopCancel": "Cancel",
+  "shopClearAll": "Clear All",
+  "shopEmptyCartTitle": "Your build starts here",
+  "shopEmptyCartBody": "Your cart is ready for high-performance hardware. Explore curated gear and assemble your ideal setup.",
+  "shopExploreCatalog": "Explore Catalog",
+  "shopPopularHardware": "Popular hardware",
+  "shopCuratedForYou": "CURATED FOR YOU",
+  "shopAdded": "Added",
+  "shopAddToCart": "Add to Cart",
+  "shopFreeDeliveryUnlocked": "Free delivery unlocked",
+  "shopFreeDeliveryBody": "Secure delivery across Egypt on this order",
+  "shopUndo": "UNDO",
+  "shopRemove": "Remove",
+  "shopDecreaseQuantity": "Decrease quantity",
+  "shopIncreaseQuantity": "Increase quantity",
+  "shopSubtotal": "Subtotal",
+  "shopOrderSummary": "Order summary",
+  "shopPromoHint": "Promo code (e.g. GEARIX10)",
+  "shopApply": "Apply",
+  "shopDeliveryFee": "Delivery Fee",
+  "shopFree": "FREE",
+  "shopPromoDiscount": "Promo Discount",
+  "shopTotalEgp": "Total in EGP",
+  "shopProceedCheckout": "Proceed to Checkout",
+  "shopSecureCheckout": "Encrypted checkout · Buyer protection",
+  "shopInvalidPromo": "Invalid promo code. Try \"GEARIX10\" or \"TECH15\".",
+  "shopCartEmpty": "Your cart is empty.",
+  "shopCheckout": "Checkout",
+  "shopEmptyCheckoutTitle": "Cart is empty",
+  "shopEmptyCheckoutBody": "Please add products to your cart before proceeding to checkout.",
+  "shopBrowseCatalog": "Browse Catalog",
+  "shopBack": "Back",
+  "shopContactDelivery": "Contact & Delivery Address",
+  "shopContactDeliveryBody": "Provide your Egyptian shipping details for prompt dispatch",
+  "shopPersonalInformation": "Personal Information",
+  "shopFirstName": "First name",
+  "shopLastName": "Last name",
+  "shopPhoneNumber": "Phone number (+20)",
+  "shopEmailAddress": "Email address",
+  "shopDeliveryLocation": "Delivery Location (Egypt)",
+  "shopGovernorate": "Governorate",
+  "shopCityDistrict": "City / District",
+  "shopStreetAddress": "Street address",
+  "shopStreetHint": "Street name, landmark, area",
+  "shopBuilding": "Building, Floor & Apartment (optional)",
+  "shopBuildingHint": "e.g. Building 12, Floor 3, Apt 302",
+  "shopSaveAddress": "Save this address for future hardware orders",
+  "shopShippingMethod": "Shipping Method",
+  "shopContinuePayment": "Continue to Payment",
+  "shopPaymentMethod": "Payment Method",
+  "shopPaymentMethodBody": "Choose your preferred payment or installment option",
+  "shopDemoMode": "DEMO MODE ACTIVE — No real card charges will occur. Safe checkout preview.",
+  "shopReviewOrder": "Review Order",
+  "shopCardDetails": "Card Details · Visa, Mastercard or Meeza",
+  "shopCardNumber": "Card Number",
+  "shopCardholderName": "Cardholder Name",
+  "shopCardExpiry": "Expires (MM/YY)",
+  "shopCardCvv": "CVV",
+  "shopSelectWallet": "Select Mobile Wallet Provider",
+  "shopWalletProvider": "Wallet Provider",
+  "shopVodafoneCash": "Vodafone Cash (فودافون كاش)",
+  "shopOrangeMoney": "Orange Money (أورنج كاش)",
+  "shopEtisalatCash": "Etisalat Cash (اتصالات كاش)",
+  "shopWePay": "WE Pay (وي باي)",
+  "shopWalletOtp": "You will receive an OTP request on your wallet upon order placement.",
+  "shopInstapayTransfer": "InstaPay Egypt National Transfer",
+  "shopInstapayHandle": "InstaPay IPA Handle or Mobile",
+  "shopInstapayHint": "username@instapay",
+  "shopInstapayBody": "Instant bank-to-bank settlement backed by the Central Bank of Egypt.",
+  "shopNbeInstallments": "National Bank of Egypt Installments",
+  "shopInstallmentDuration": "Choose installment duration:",
+  "shopZeroInterest": "0% Int",
+  "shopLowInterest": "Low Int",
+  "shopEstimatedMonthly": "Estimated monthly",
+  "shopFlexiblePayments": "Flexible payments · ValU / BNPL",
+  "shopThreePayments": "3 Payments · 90 Days",
+  "shopFourPayments": "4 Payments · 120 Days",
+  "shopCashReminder": "Please have the exact cash amount ready upon delivery for fastest handover.",
+  "shopOrderReview": "Order Review",
+  "shopOrderReviewBody": "Verify your order details before final confirmation",
+  "shopShippingAddress": "Shipping Address",
+  "shopEdit": "Edit",
+  "shopPayUponDelivery": "Pay upon delivery in Egyptian Pounds",
+  "shopItemsSubtotal": "Items Subtotal",
+  "shopPlacingOrder": "Placing Order...",
+  "shopPlaceOrder": "Place Order (Demo)",
+  "shopRequired": "This field is required",
+  "shopPhoneRequired": "Phone number is required",
+  "shopPhoneInvalid": "Enter a valid Egyptian phone number (e.g. 01012345678)",
+  "shopEmailRequired": "Email is required",
+  "shopEmailInvalid": "Enter a valid email address",
+  "shopShippingStep": "Shipping",
+  "shopPaymentStep": "Payment",
+  "shopReviewStep": "Review",
+  "shopOrderConfirmed": "Order Confirmed",
+  "shopGearSecured": "Your gear is secured",
+  "shopGearSecuredBody": "We’ll test and securely pack your hardware before handing it to our verified courier.",
+  "shopConfirmed": "Confirmed",
+  "shopQualityCheck": "Quality check",
+  "shopDispatch": "Dispatch",
+  "shopOrderOverview": "Order overview",
+  "shopTotalAmount": "Total amount",
+  "shopStatus": "Status",
+  "shopProcessing": "Processing",
+  "shopEstimatedDelivery": "Estimated delivery",
+  "shopDeliveryEstimate": "2–3 business days",
+  "shopDeliveryAddress": "DELIVERY ADDRESS",
+  "shopPurchasedHardware": "Purchased hardware",
+  "shopEmailConfirmation": "Confirmation sent to your email",
+  "shopTrackOrder": "Track Order",
+  "shopContinueShopping": "Continue Shopping",
+  "shopMyOrders": "My Orders",
+  "shopOrderHistory": "Order history",
+  "shopOrderHistoryBody": "Track active shipments or revisit past purchases.",
+  "shopNoOrders": "No orders here yet",
+  "shopNoOrdersBody": "Orders matching this status will appear here.",
+  "shopAllOrders": "All Orders",
+  "shopActive": "Active",
+  "shopDelivered": "Delivered",
+  "shopInTransit": "In Transit",
+  "shopCancelled": "Cancelled",
+  "shopOrderTotal": "ORDER TOTAL",
+  "shopViewDetails": "View details",
+  "shopOrderDetails": "Order Details",
+  "shopCopyOrderNumber": "Copy order number",
+  "shopOrderNumberCopied": "Order number copied",
+  "shopTrackingTimeline": "Tracking timeline",
+  "shopTrackingTimelineBody": "The latest order milestones appear here.",
+  "shopItemsInOrder": "Items in this order",
+  "shopDeliveryPayment": "Delivery & payment",
+  "shopOrderHelp": "Need help with this order?",
+  "shopOrderPlaced": "Order placed",
+  "shopOrderCancelled": "Order cancelled",
+  "shopOrderCancelledBody": "This order will not be fulfilled",
+  "shopPaymentConfirmed": "Payment confirmed",
+  "shopPaymentVerified": "Payment details verified",
+  "shopPreparedShipment": "Prepared for shipment",
+  "shopItemsPreparing": "Your items are being prepared",
+  "shopPackedGearix": "Packed by Gearix",
+  "shopTransit": "In transit",
+  "shopPackageMoving": "Your package is moving through the delivery network",
+  "shopCompleted": "Completed",
+  "shopWaitingCourier": "Waiting for courier pickup",
+  "shopPackageDelivered": "Package delivered successfully",
+  "shopArrivalNotification": "We will notify you when it arrives",
+  "shopPaymentMethodLower": "Payment method",
+  "shopShippingAddressLower": "Shipping address",
+  "shopTotalPaid": "Total paid",
+  "shopCashDelivery": "Cash on Delivery",
+  "shopCashDeliveryBody": "Pay in cash when your order arrives",
+  "shopCreditDebit": "Credit / Debit Card",
+  "shopCreditDebitBody": "Visa, MasterCard, or Meeza (Demo Mode)",
+  "shopPhoneWallet": "Phone Wallet",
+  "shopPhoneWalletBody": "Vodafone Cash, Orange Money, Etisalat, WE",
+  "shopInstapay": "InstaPay Egypt",
+  "shopInstapaySubtitle": "Instant national transfer via IPA handle",
+  "shopNbe": "NBE Installments",
+  "shopNbeBody": "Up to 24 months via National Bank of Egypt",
+  "shopDivideDays": "Divide by Days",
+  "shopDivideDaysBody": "Split into 3 or 4 flexible payments",
+  "shopStandardDelivery": "Standard Delivery",
+  "shopStandardDeliveryBody": "2–4 business days",
+  "shopExpressDelivery": "Express Delivery",
+  "shopExpressDeliveryBody": "Next business day",
+  "shopCartTitle": "Cart ({count})",
+  "@shopCartTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopPromoApplied": "Promo code \"{code}\" applied successfully!",
+  "@shopPromoApplied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "shopAddedToCart": "{name} added to your cart",
+  "@shopAddedToCart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shopRemoved": "{name} removed",
+  "@shopRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shopStockLimit": "Max available stock reached ({count})",
+  "@shopStockLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopReadyCheckout": "{count, plural, =1{1 item ready for checkout} other{{count} items ready for checkout}}",
+  "@shopReadyCheckout": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopPromoCode": "Promo: {code}",
+  "@shopPromoCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "shopSubtotalItems": "Subtotal ({count} items)",
+  "@shopSubtotalItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopWalletMobile": "{provider} Mobile Number",
+  "@shopWalletMobile": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "shopMonths": "{count, plural, =1{1 month} other{{count} months}}",
+  "@shopMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopMonthlyAmount": "{amount} / month",
+  "@shopMonthlyAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shopSplitPayment": "Pay today {amount}, remaining {count} parts every 30 days without interest.",
+  "@shopSplitPayment": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopLocationEgypt": "{city}, {governorate}, Egypt",
+  "@shopLocationEgypt": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      },
+      "governorate": {
+        "type": "String"
+      }
+    }
+  },
+  "shopPhoneDelivery": "Phone: {phone} • {delivery}",
+  "@shopPhoneDelivery": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      },
+      "delivery": {
+        "type": "String"
+      }
+    }
+  },
+  "shopCardEndingDemo": "Card ending in {digits} (Demo)",
+  "@shopCardEndingDemo": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "shopInstallmentMonths": "{count} months installment plan",
+  "@shopInstallmentMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopInstallmentPayments": "{count} installment payments",
+  "@shopInstallmentPayments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopOrderItems": "Order Items ({count})",
+  "@shopOrderItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopQuantityPrice": "Qty: {count} × {price}",
+  "@shopQuantityPrice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "shopDeliveryType": "Delivery ({type})",
+  "@shopDeliveryType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "shopDiscountCode": "Promo Discount ({code})",
+  "@shopDiscountCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "shopStepTitle": "Step {number}, {title}",
+  "@shopStepTitle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "shopStepOfThree": "STEP {number} OF 3",
+  "@shopStepOfThree": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "shopOrderConfirmedSemantic": "Order {number} confirmed successfully",
+  "@shopOrderConfirmedSemantic": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "shopOrderLines": "{count, plural, =1{1 line} other{{count} lines}}",
+  "@shopOrderLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopKeepOrder": "Keep {number} for support and tracking.",
+  "@shopKeepOrder": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "shopOrdersCount": "{count, plural, =1{1 order} other{{count} orders}}",
+  "@shopOrdersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopOrderStats": "{active} active • {delivered} delivered",
+  "@shopOrderStats": {
+    "placeholders": {
+      "active": {
+        "type": "int"
+      },
+      "delivered": {
+        "type": "int"
+      }
+    }
+  },
+  "shopOrdersOnWay": "{count} on the way",
+  "@shopOrdersOnWay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopFilterCount": "{label} orders, {count}",
+  "@shopFilterCount": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopOrderDateItems": "{date} • {count, plural, =1{1 item} other{{count} items}}",
+  "@shopOrderDateItems": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopQuantity": "Quantity {count}",
+  "@shopQuantity": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopMoreItems": "+{count} more items",
+  "@shopMoreItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopPlacedDateItems": "Placed {date} • {count, plural, =1{1 item} other{{count} items}}",
+  "@shopPlacedDateItems": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopCardEnding": "Credit card ending in {digits}",
+  "@shopCardEnding": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  }
+}

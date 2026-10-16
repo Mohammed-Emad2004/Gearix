@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../models/product.dart';
@@ -67,13 +70,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         SnackBar(
           content: Text(
             added
-                ? '$_selectedQty × ${widget.product.brand} added to your cart'
-                : 'Cart updated with available stock',
+                ? context.l10n.catQuantityAdded(
+                    _selectedQty,
+                    widget.product.brand,
+                  )
+                : context.l10n.catCartStockUpdated,
           ),
           action: widget.onCartRequested == null
               ? null
               : SnackBarAction(
-                  label: 'VIEW CART',
+                  label: context.l10n.catViewCart,
                   textColor: context.gearix.accent,
                   onPressed: widget.onCartRequested!,
                 ),
@@ -122,6 +128,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   ),
                   title: Text(
                     widget.product.brand.toUpperCase(),
+                    textDirection: TextDirection.ltr,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
@@ -132,8 +139,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   actions: [
                     IconButton(
                       tooltip: isFavorite
-                          ? 'Remove from favorites'
-                          : 'Add to favorites',
+                          ? context.l10n.catRemoveFavorite
+                          : context.l10n.catAddFavorite,
                       onPressed: () {
                         widget.store.toggleFavorite(widget.product);
                         ScaffoldMessenger.of(context)
@@ -142,8 +149,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                             SnackBar(
                               content: Text(
                                 !isFavorite
-                                    ? 'Saved to your favorites'
-                                    : 'Removed from favorites',
+                                    ? context.l10n.catSavedFavorite
+                                    : context.l10n.catRemovedFavorite,
                               ),
                               behavior: SnackBarBehavior.floating,
                               duration: const Duration(seconds: 1),
@@ -171,12 +178,19 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     ),
                     if (widget.onCartRequested != null)
                       IconButton(
-                        tooltip: 'Cart, ${widget.store.cartItemCount} items',
+                        tooltip: context.l10n.catCartItems(
+                          widget.store.cartItemCount,
+                        ),
                         onPressed: widget.onCartRequested,
                         icon: Badge(
                           isLabelVisible: widget.store.cartItemCount > 0,
                           backgroundColor: context.gearix.error,
-                          label: Text('${widget.store.cartItemCount}'),
+                          label: Text(
+                            localizedNumber(
+                              context,
+                              widget.store.cartItemCount,
+                            ),
+                          ),
                           child: const Icon(Icons.shopping_cart_outlined),
                         ),
                       ),
@@ -263,7 +277,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Hardware Overview',
+                      context.l10n.catOverview,
                       style: TextStyle(
                         color: gearix.textPrimary,
                         fontSize: 18,
@@ -273,6 +287,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     const SizedBox(height: 8),
                     Text(
                       widget.product.description,
+                      textDirection: TextDirection.ltr,
                       style: TextStyle(
                         color: gearix.textSecondary,
                         fontSize: 14,
@@ -325,7 +340,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   Icon(Icons.verified_rounded, size: 14, color: gearix.accent),
                   const SizedBox(width: 4),
                   Text(
-                    '${widget.product.brand} OFFICIAL',
+                    context.l10n.catOfficialBrand(
+                      isolateLtr(widget.product.brand),
+                    ),
                     style: TextStyle(
                       color: gearix.accent,
                       fontSize: 10.5,
@@ -337,7 +354,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               ),
             ),
             Text(
-              'SKU ${widget.product.id}',
+              context.l10n.catSku(isolateLtr(widget.product.id)),
               style: TextStyle(
                 fontSize: 10.5,
                 color: gearix.textSecondary,
@@ -349,6 +366,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         const SizedBox(height: 11),
         Text(
           widget.product.name,
+          textDirection: TextDirection.ltr,
           style: TextStyle(
             color: gearix.textPrimary,
             fontSize: 24,
@@ -402,7 +420,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                'Quantity',
+                context.l10n.catQuantity,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -421,7 +439,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    '$cartQuantity already in cart',
+                    context.l10n.catAlreadyInCart(cartQuantity),
                     style: TextStyle(
                       color: gearix.accent,
                       fontSize: 11,
@@ -515,8 +533,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   ),
                 ),
                 if (widget.product.discountPercent > 0)
-                  Positioned(
-                    left: 14,
+                  PositionedDirectional(
+                    start: 14,
                     top: 14,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -528,7 +546,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         shape: const GearixCutBorder(radius: 10, cut: 10),
                       ),
                       child: Text(
-                        'SAVE ${widget.product.discountPercent}%',
+                        context.l10n.catSavePercent(
+                          widget.product.discountPercent,
+                        ),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 11,
@@ -543,23 +563,24 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           // Angle thumbnails
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              runSpacing: 8,
               children: [
                 _GalleryThumb(
-                  label: 'Front View',
+                  label: context.l10n.catFrontView,
                   isSelected: _activeGalleryIndex == 0,
                   onTap: () => setState(() => _activeGalleryIndex = 0),
                 ),
                 const SizedBox(width: 8),
                 _GalleryThumb(
-                  label: 'Isometric',
+                  label: context.l10n.catIsometric,
                   isSelected: _activeGalleryIndex == 1,
                   onTap: () => setState(() => _activeGalleryIndex = 1),
                 ),
                 const SizedBox(width: 8),
                 _GalleryThumb(
-                  label: 'Ports & I/O',
+                  label: context.l10n.catPorts,
                   isSelected: _activeGalleryIndex == 2,
                   onTap: () => setState(() => _activeGalleryIndex = 2),
                 ),
@@ -616,10 +637,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           const SizedBox(width: 4),
           Text(
             !inStock
-                ? 'Out of Stock'
+                ? context.l10n.catOutOfStock
                 : isLowStock
-                ? 'Only $stock left in stock!'
-                : 'In Stock ($stock units)',
+                ? context.l10n.catLowStock(stock)
+                : context.l10n.catInStock(stock),
             style: TextStyle(
               color: !inStock
                   ? gearix.error
@@ -637,12 +658,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   Widget _buildPricingSection() {
     final gearix = context.gearix;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      runSpacing: 6,
       children: [
         Text(
-          formatEgp(widget.product.price),
+          formatEgp(widget.product.price, context: context),
           style: TextStyle(
             color: context.isDark ? gearix.accent : gearix.primary,
             fontSize: 27,
@@ -653,7 +674,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         if (widget.product.originalPrice != null) ...[
           const SizedBox(width: 10),
           Text(
-            formatEgp(widget.product.originalPrice!),
+            formatEgp(widget.product.originalPrice!, context: context),
             style: TextStyle(
               color: gearix.textSecondary,
               fontSize: 15,
@@ -684,7 +705,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Pay ${formatEgp(monthly.toDouble())} / month for 12 months with Gearix Installments or ValU.',
+              context.l10n.catInstallments(
+                formatEgp(monthly.toDouble(), context: context),
+              ),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -712,6 +735,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       child: Row(
         children: [
           IconButton(
+            tooltip: context.l10n.catDecreaseQuantity,
             icon: Icon(Icons.remove, size: 16, color: gearix.textPrimary),
             onPressed: _selectedQty > 1
                 ? () => setState(() => _selectedQty -= 1)
@@ -720,7 +744,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           SizedBox(
             width: 32,
             child: Text(
-              '$_selectedQty',
+              localizedNumber(context, _selectedQty),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontWeight: FontWeight.w800,
@@ -730,6 +754,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             ),
           ),
           IconButton(
+            tooltip: context.l10n.catIncreaseQuantity,
             icon: Icon(Icons.add, size: 16, color: gearix.textPrimary),
             onPressed: _selectedQty < maxStock
                 ? () => setState(() => _selectedQty += 1)
@@ -814,7 +839,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    entry.key.toUpperCase(),
+                    productSpecificationLabel(context, entry.key).toUpperCase(),
                     style: TextStyle(
                       color: gearix.textSecondary,
                       fontSize: 9.5,
@@ -825,6 +850,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   const SizedBox(height: 3),
                   Text(
                     entry.value,
+                    textDirection: TextDirection.ltr,
                     style: TextStyle(
                       color: gearix.textPrimary,
                       fontSize: 13,
@@ -844,7 +870,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Technical Specifications',
+          context.l10n.catSpecifications,
           style: TextStyle(
             color: context.gearix.textPrimary,
             fontSize: 17,
@@ -892,7 +918,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Related Equipment',
+          context.l10n.catRelatedEquipment,
           style: TextStyle(
             color: context.gearix.textPrimary,
             fontSize: 17,
@@ -942,6 +968,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       const SizedBox(height: 8),
                       Text(
                         rel.brand.toUpperCase(),
+                        textDirection: TextDirection.ltr,
                         style: TextStyle(
                           color: context.gearix.accent,
                           fontSize: 10,
@@ -950,6 +977,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ),
                       Text(
                         rel.name,
+                        textDirection: TextDirection.ltr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -959,7 +987,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        formatEgp(rel.price),
+                        formatEgp(rel.price, context: context),
                         style: TextStyle(
                           color: context.gearix.textPrimary,
                           fontSize: 12,
@@ -997,7 +1025,7 @@ class _GalleryThumb extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isSelected,
-      label: 'Show $label product image',
+      label: context.l10n.catProductImage(label),
       child: InkWell(
         onTap: onTap,
         customBorder: const GearixCutBorder(radius: 10, cut: 10),
@@ -1084,7 +1112,7 @@ class _StickyPurchaseBar extends StatelessWidget {
                       children: [
                         if (!compact)
                           Text(
-                            'TOTAL PRICE',
+                            context.l10n.catTotalPrice,
                             style: TextStyle(
                               fontSize: 9.5,
                               letterSpacing: .7,
@@ -1093,7 +1121,7 @@ class _StickyPurchaseBar extends StatelessWidget {
                             ),
                           ),
                         Text(
-                          formatEgp(product.price),
+                          formatEgp(product.price, context: context),
                           maxLines: 1,
                           overflow: TextOverflow.fade,
                           softWrap: false,
@@ -1118,7 +1146,7 @@ class _StickyPurchaseBar extends StatelessWidget {
                         shape: const GearixCutBorder(radius: 12, cut: 12),
                       ),
                       icon: const Icon(Icons.shopping_bag_outlined, size: 17),
-                      label: Text('Cart ($cartQuantity)'),
+                      label: Text(context.l10n.catCartCount(cartQuantity)),
                     ),
                     const SizedBox(width: 9),
                   ],
@@ -1163,17 +1191,24 @@ class _StickyPurchaseBar extends StatelessWidget {
                                           size: 19,
                                         ),
                                         const SizedBox(width: 7),
-                                        Text(
-                                          compact
-                                              ? 'Add $selectedQuantity'
-                                              : cartQuantity > 0
-                                              ? 'Add More ($selectedQuantity)'
-                                              : 'Add to Cart',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 14.5,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 0.3,
+                                        Flexible(
+                                          child: Text(
+                                            compact
+                                                ? context.l10n.catAddQuantity(
+                                                    selectedQuantity,
+                                                  )
+                                                : cartQuantity > 0
+                                                ? context.l10n.catAddMore(
+                                                    selectedQuantity,
+                                                  )
+                                                : context.l10n.catAddToCart,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 14.5,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 0.3,
+                                            ),
+                                            textAlign: TextAlign.center,
                                           ),
                                         ),
                                       ],
@@ -1194,7 +1229,7 @@ class _StickyPurchaseBar extends StatelessWidget {
                               ),
                             ),
                             child: Text(
-                              'Out of Stock',
+                              context.l10n.catOutOfStock,
                               style: TextStyle(
                                 color: gearix.textSecondary,
                                 fontWeight: FontWeight.w700,

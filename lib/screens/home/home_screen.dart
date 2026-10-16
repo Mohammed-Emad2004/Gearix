@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../models/product.dart';
@@ -30,35 +33,44 @@ class _HomeScreenState extends State<HomeScreen>
   late final AnimationController _entranceCtrl;
   bool _entranceStarted = false;
 
-  static const _banners = [
+  List<
+    ({
+      String title,
+      String subtitle,
+      String tag,
+      ProductCategory category,
+      LinearGradient gradient,
+    })
+  >
+  get _banners => [
     (
-      title: 'SUPER DEALS',
-      subtitle: 'Up to 35% OFF on RTX 40-Series Laptops',
-      tag: 'Limited Time',
+      title: context.l10n.homeSuperDeals,
+      subtitle: context.l10n.homeSuperDealsSubtitle,
+      tag: context.l10n.homeLimited,
       category: ProductCategory.laptops,
-      gradient: LinearGradient(
+      gradient: const LinearGradient(
         colors: [Color(0xFF0A1428), Color(0xFF0F3E7A), Color(0xFF15B8FF)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
     ),
     (
-      title: 'HIGH PERFORMANCE',
-      subtitle: 'Custom Gaming Rigs & Workstation Towers',
-      tag: 'New Arrivals',
+      title: context.l10n.homePerformance,
+      subtitle: context.l10n.homePerformanceSubtitle,
+      tag: context.l10n.homeNew,
       category: ProductCategory.desktops,
-      gradient: LinearGradient(
+      gradient: const LinearGradient(
         colors: [Color(0xFF070B14), Color(0xFF132A4A), Color(0xFF00D8FF)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
     ),
     (
-      title: 'UPGRADE YOUR SETUP',
-      subtitle: 'Next-Gen GPUs, High-Speed RAM & SSDs',
-      tag: 'In Stock',
+      title: context.l10n.homeUpgrade,
+      subtitle: context.l10n.homeUpgradeSubtitle,
+      tag: context.l10n.homeStock,
       category: ProductCategory.components,
-      gradient: LinearGradient(
+      gradient: const LinearGradient(
         colors: [Color(0xFF0D172A), Color(0xFF1E3A8A), Color(0xFF3B82F6)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -133,22 +145,22 @@ class _HomeScreenState extends State<HomeScreen>
   List<Widget> _categoryCards() => [
     _CategoryCard(
       icon: Icons.laptop_mac_rounded,
-      title: 'Laptops',
+      title: context.l10n.homeLaptops,
       onTap: () => _onCategorySelected(ProductCategory.laptops),
     ),
     _CategoryCard(
       icon: Icons.computer_rounded,
-      title: 'Desktop PCs',
+      title: context.l10n.homeDesktops,
       onTap: () => _onCategorySelected(ProductCategory.desktops),
     ),
     _CategoryCard(
       icon: Icons.memory_rounded,
-      title: 'Components',
+      title: context.l10n.homeComponents,
       onTap: () => _onCategorySelected(ProductCategory.components),
     ),
     _CategoryCard(
       icon: Icons.keyboard_outlined,
-      title: 'Accessories',
+      title: context.l10n.homeAccessories,
       onTap: () => _onCategorySelected(ProductCategory.accessories),
     ),
   ];
@@ -158,6 +170,7 @@ class _HomeScreenState extends State<HomeScreen>
     final gearix = context.gearix;
     final isDark = context.isDark;
     final viewportWidth = MediaQuery.sizeOf(context).width;
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.15;
     final contentSide = viewportWidth > GearixBreakpoints.maxContent
         ? (viewportWidth - GearixBreakpoints.maxContent) / 2 + GearixSpacing.lg
         : GearixBreakpoints.pagePadding(viewportWidth);
@@ -214,8 +227,8 @@ class _HomeScreenState extends State<HomeScreen>
                       10,
                     ),
                     child: _SectionHeader(
-                      title: 'Categories',
-                      actionLabel: 'See all',
+                      title: context.l10n.homeCategories,
+                      actionLabel: context.l10n.homeSeeAll,
                       onAction: () {
                         widget.store.resetFilters();
                         Navigator.pushNamed(context, AppRoutes.products);
@@ -225,7 +238,13 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: 104,
+                    height:
+                        120.0 +
+                        (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(
+                              0,
+                              double.infinity,
+                            ) *
+                            40,
                     child: viewportWidth >= GearixBreakpoints.compact
                         ? Center(
                             child: ConstrainedBox(
@@ -256,8 +275,8 @@ class _HomeScreenState extends State<HomeScreen>
                         10,
                       ),
                       child: _SectionHeader(
-                        title: 'Hot Deals',
-                        actionLabel: 'View all',
+                        title: context.l10n.homeHotDeals,
+                        actionLabel: context.l10n.homeViewAll,
                         onAction: () =>
                             Navigator.pushNamed(context, AppRoutes.deals),
                       ),
@@ -291,8 +310,8 @@ class _HomeScreenState extends State<HomeScreen>
                       12,
                     ),
                     child: _SectionHeader(
-                      title: 'Featured Hardware',
-                      actionLabel: 'Explore',
+                      title: context.l10n.homeFeatured,
+                      actionLabel: context.l10n.homeExplore,
                       onAction: () {
                         widget.store.resetFilters();
                         Navigator.pushNamed(context, AppRoutes.products);
@@ -303,12 +322,22 @@ class _HomeScreenState extends State<HomeScreen>
                 SliverPadding(
                   padding: EdgeInsets.symmetric(horizontal: contentSide),
                   sliver: SliverGrid(
-                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 230,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: viewportWidth < 360 ? 0.59 : 0.65,
-                    ),
+                    gridDelegate: largeText
+                        ? SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount:
+                                ((viewportWidth - contentSide * 2) / 240)
+                                    .floor()
+                                    .clamp(1, 6),
+                            mainAxisExtent: 350,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                          )
+                        : SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 230,
+                            mainAxisExtent: 320,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                          ),
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final product = featuredProducts[index];
                       final isFav = widget.store.isFavorite(product);
@@ -323,9 +352,11 @@ class _HomeScreenState extends State<HomeScreen>
                             ..hideCurrentSnackBar()
                             ..showSnackBar(
                               SnackBar(
-                                content: Text('${product.brand} added to cart'),
+                                content: Text(
+                                  context.l10n.homeAdded(product.brand),
+                                ),
                                 action: SnackBarAction(
-                                  label: 'VIEW CART',
+                                  label: context.l10n.homeViewCart,
                                   textColor: gearix.accent,
                                   onPressed: () => Navigator.pushNamed(
                                     context,
@@ -413,7 +444,7 @@ class _HomeHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -427,7 +458,7 @@ class _HomeHeader extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'Next-Gen Hardware & Gaming',
+                            context.l10n.homeTagline,
                             style: TextStyle(
                               color: Colors.white70,
                               fontSize: 11.5,
@@ -439,8 +470,8 @@ class _HomeHeader extends StatelessWidget {
                     ),
                     IconButton(
                       tooltip: isDark
-                          ? 'Switch to Light Mode'
-                          : 'Switch to Dark Mode',
+                          ? context.l10n.homeLight
+                          : context.l10n.homeDark,
                       icon: Icon(
                         isDark
                             ? Icons.light_mode_rounded
@@ -451,7 +482,7 @@ class _HomeHeader extends StatelessWidget {
                       onPressed: () => store.toggleTheme(),
                     ),
                     IconButton(
-                      tooltip: 'Favorites',
+                      tooltip: context.l10n.homeFavorites,
                       icon: const Icon(
                         Icons.favorite_border_rounded,
                         color: Colors.white,
@@ -461,7 +492,7 @@ class _HomeHeader extends StatelessWidget {
                           Navigator.pushNamed(context, AppRoutes.favorites),
                     ),
                     IconButton(
-                      tooltip: 'Cart',
+                      tooltip: context.l10n.coreCart,
                       icon: Badge(
                         isLabelVisible: store.cartItemCount > 0,
                         label: Text('${store.cartItemCount}'),
@@ -481,7 +512,7 @@ class _HomeHeader extends StatelessWidget {
                 const SizedBox(height: 14),
                 Semantics(
                   button: true,
-                  label: 'Search the Gearix catalog',
+                  label: context.l10n.homeSearchLabel,
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
@@ -523,7 +554,7 @@ class _HomeHeader extends StatelessWidget {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Search laptops, PCs, components...',
+                                context.l10n.homeSearchHint,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -575,7 +606,9 @@ class _BannerCarousel extends StatelessWidget {
     return Column(
       children: [
         SizedBox(
-          height: 154,
+          height: MediaQuery.textScalerOf(context)
+              .scale(154)
+              .clamp(154, double.infinity),
           child: PageView.builder(
             itemCount: banners.length,
             onPageChanged: onPageChanged,
@@ -586,7 +619,7 @@ class _BannerCarousel extends StatelessWidget {
                 onTap: () => onBannerTap(banner.category),
                 child: Container(
                   margin: const EdgeInsets.symmetric(horizontal: 2),
-                  padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
+                  padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 16, 18),
                   decoration: ShapeDecoration(
                     gradient: banner.gradient,
                     shape: GearixCutBorder(
@@ -751,7 +784,7 @@ class _CategoryCard extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 11.5,
@@ -810,9 +843,9 @@ class _DealPreviewCard extends StatelessWidget {
                     width: double.infinity,
                     child: ProductArtwork(product: product),
                   ),
-                  Positioned(
+                  PositionedDirectional(
                     top: 0,
-                    left: 0,
+                    start: 0,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 5,
@@ -837,6 +870,7 @@ class _DealPreviewCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 product.name,
+                textDirection: TextDirection.ltr,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -851,7 +885,7 @@ class _DealPreviewCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      formatEgp(product.price),
+                      formatEgp(product.price, context: context),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -888,13 +922,15 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: gearix.textPrimary,
-            letterSpacing: -0.2,
+        Flexible(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: gearix.textPrimary,
+              letterSpacing: -0.2,
+            ),
           ),
         ),
         TextButton(
