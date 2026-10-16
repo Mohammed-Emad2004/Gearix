@@ -1,0 +1,429 @@
+import 'dart:collection';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/mock_products.dart';
+import '../data/mock_reviews.dart';
+import '../models/cart_line.dart';
+import '../models/product.dart';
+import '../models/review.dart';
+
+class AppStore extends ChangeNotifier {
+  AppStore({
+    List<Product> products = mockProducts,
+    ProductCategory? initialCategory,
+    this._enablePersistence = true,
+  }) : _products = List.unmodifiable(products),
+       _selectedCategory = initialCategory {
+    _reviews.addAll(getInitialMockReviews());
+    _hydration = _enablePersistence ? _loadPersistedData() : Future.value();
+  }
+
+  static const String _prefCartKey = 'gearix_cart_v1';
+  static const String _prefFavoritesKey = 'gearix_favorites_v1';
+  static const String _prefThemeKey = 'gearix_theme_mode_v1';
+
+  final List<Product> _products;
+  final bool _enablePersistence;
+  final Set<String> _favoriteIds = <String>{};
+  final Map<String, int> _cartQuantities = <String, int>{};
+  final List<Review> _reviews = <Review>[];
+  late final Future<void> _hydration;
+
+  ThemeMode _themeMode = ThemeMode.system;
+  String _searchQuery = '';
+  ProductCategory? _selectedCategory;
+  ProductSort _selectedSort = ProductSort.featured;
+  RangeValues? _priceRange;
+  bool _onlyInStock = false;
+
+  String? _appliedPromoCode;
+  double _promoDiscountAmount = 0.0;
+
+  ThemeMode get themeMode => _themeMode;
+  Future<void> get hydrated => _hydration;
+  UnmodifiableListView<Product> get products => UnmodifiableListView(_products);
+  String get searchQuery => _searchQuery;
+  ProductCategory? get selectedCategory => _selectedCategory;
+  ProductSort get selectedSort => _selectedSort;
+  bool get onlyInStock => _onlyInStock;
+  String? get appliedPromoCode => _appliedPromoCode;
+  double get promoDiscountAmount => _promoDiscountAmount;
+
+  double get catalogMinPrice => _products.isEmpty
+      ? 0
+      : _products
+            .map((product) => product.price)
+            .reduce((a, b) => a < b ? a : b);
+
+  double get catalogMaxPrice => _products.isEmpty
+      ? 0
+      : _products
+            .map((product) => product.price)
+            .reduce((a, b) => a > b ? a : b);
+
+  RangeValues get priceRange =>
+      _priceRange ?? RangeValues(catalogMinPrice, catalogMaxPrice);
+
+  bool get hasActiveFilters {
+    final range = priceRange;
+    return _selectedCategory != null ||
+        _onlyInStock ||
+        range.start > catalogMinPrice ||
+        range.end < catalogMaxPrice ||
+        _selectedSort != ProductSort.featured;
+  }
+
+  List<Product> get filteredProducts {
+    final normalizedQuery = _searchQuery.trim().toLowerCase();
+    final range = priceRange;
+    final result = _products.where((product) {
+      if (_selectedCategory != null && product.category != _selectedCategory) {
+        return false;
+      }
+      if (_onlyInStock && !product.isInStock) {
+        return false;
+      }
+      if (product.price < range.start || product.price > range.end) {
+        return false;
+      }
+      if (normalizedQuery.isNotEmpty &&
+          !product.searchableText.contains(normalizedQuery)) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    switch (_selectedSort) {
+      case ProductSort.featured:
+        result.sort((a, b) {
+          final featured = (b.featured ? 1 : 0).compareTo(a.featured ? 1 : 0);
+          if (featured != 0) return featured;
+          return b.rating.compareTo(a.rating);
+        });
+      case ProductSort.priceLowToHigh:
+        result.sort((a, b) => a.price.compareTo(b.price));
+      case ProductSort.priceHighToLow:
+        result.sort((a, b) => b.price.compareTo(a.price));
+      case ProductSort.rating:
+        result.sort((a, b) => b.rating.compareTo(a.rating));
+    }
+    return result;
+  }
+
+  List<Product> get favoriteProducts =>
+      _products.where((product) => isFavorite(product)).toList(growable: false);
+
+  List<CartLine> get cartItems => _cartQuantities.entries
+      .map((entry) {
+        final product = _productById(entry.key);
+        return product == null
+            ? null
+            : CartLine(product: product, quantity: entry.value);
+      })
+      .whereType<CartLine>()
+      .toList(growable: false);
+
+  int get cartItemCount =>
+      _cartQuantities.values.fold(0, (total, quantity) => total + quantity);
+
+  double get cartSubtotal =>
+      cartItems.fold(0, (total, line) => total + line.subtotal);
+
+  double get finalTotal =>
+      (cartSubtotal - _promoDiscountAmount).clamp(0.0, double.infinity);
+
+  void setSearchQuery(String value) {
+    if (_searchQuery == value) return;
+    _searchQuery = value;
+    notifyListeners();
+  }
+
+  void selectCategory(ProductCategory? category) {
+    if (_selectedCategory == category) return;
+    _selectedCategory = category;
+    notifyListeners();
+  }
+
+  void setSort(ProductSort sort) {
+    if (_selectedSort == sort) return;
+    _selectedSort = sort;
+    notifyListeners();
+  }
+
+  void setPriceRange(RangeValues range) {
+    final start = range.start
+        .clamp(catalogMinPrice, catalogMaxPrice)
+        .toDouble();
+    final end = range.end.clamp(catalogMinPrice, catalogMaxPrice).toDouble();
+    final nextRange = RangeValues(
+      start < end ? start : end,
+      end > start ? end : start,
+    );
+    if (_priceRange == nextRange) return;
+    _priceRange = nextRange;
+    notifyListeners();
+  }
+
+  void setOnlyInStock(bool value) {
+    if (_onlyInStock == value) return;
+    _onlyInStock = value;
+    notifyListeners();
+  }
+
+  void resetFilters({bool keepCategory = false}) {
+    _selectedSort = ProductSort.featured;
+    _onlyInStock = false;
+    _priceRange = null;
+    if (!keepCategory) _selectedCategory = null;
+    notifyListeners();
+  }
+
+  bool isFavorite(Product product) => _favoriteIds.contains(product.id);
+
+  void toggleFavorite(Product product) {
+    if (!_favoriteIds.add(product.id)) {
+      _favoriteIds.remove(product.id);
+    }
+    _persistFavorites();
+    notifyListeners();
+  }
+
+  int quantityFor(Product product) => _cartQuantities[product.id] ?? 0;
+
+  bool addToCart(Product product, {int quantity = 1}) {
+    if (!product.isInStock || quantity <= 0) return false;
+    final current = quantityFor(product);
+    final nextQuantity = (current + quantity).clamp(0, product.stockCount);
+    if (nextQuantity == current) return false;
+    _cartQuantities[product.id] = nextQuantity;
+    _persistCart();
+    notifyListeners();
+    return true;
+  }
+
+  void incrementCartItem(Product product) => addToCart(product, quantity: 1);
+
+  void decrementCartItem(Product product) {
+    final current = quantityFor(product);
+    if (current <= 1) {
+      removeFromCart(product);
+      return;
+    }
+    _cartQuantities[product.id] = current - 1;
+    _persistCart();
+    notifyListeners();
+  }
+
+  void updateQuantity(Product product, int quantity) {
+    if (quantity <= 0) {
+      removeFromCart(product);
+      return;
+    }
+    if (!product.isInStock) return;
+    final clamped = quantity.clamp(1, product.stockCount);
+    _cartQuantities[product.id] = clamped;
+    _persistCart();
+    notifyListeners();
+  }
+
+  void removeFromCart(Product product) {
+    if (_cartQuantities.remove(product.id) != null) {
+      _persistCart();
+      notifyListeners();
+    }
+  }
+
+  void clearCart() {
+    if (_cartQuantities.isEmpty) return;
+    _cartQuantities.clear();
+    _appliedPromoCode = null;
+    _promoDiscountAmount = 0.0;
+    _persistCart();
+    notifyListeners();
+  }
+
+  bool applyPromoCode(String rawCode) {
+    final code = rawCode.trim().toUpperCase();
+    if (cartSubtotal <= 0) return false;
+
+    if (code == 'GEARIX10') {
+      _appliedPromoCode = '$code (10% OFF)';
+      _promoDiscountAmount = (cartSubtotal * 0.10).roundToDouble();
+      notifyListeners();
+      return true;
+    } else if (code == 'GEARIX15' || code == 'HARDWARE' || code == 'TECH15') {
+      _appliedPromoCode = '$code (15% OFF)';
+      _promoDiscountAmount = (cartSubtotal * 0.15).roundToDouble();
+      notifyListeners();
+      return true;
+    } else if (code == 'SAVE1000') {
+      _appliedPromoCode = 'SAVE1000 (-EGP 1,000)';
+      _promoDiscountAmount = (cartSubtotal > 1000)
+          ? 1000.0
+          : cartSubtotal * 0.5;
+      notifyListeners();
+      return true;
+    }
+    return false;
+  }
+
+  void removePromoCode() {
+    if (_appliedPromoCode == null) return;
+    _appliedPromoCode = null;
+    _promoDiscountAmount = 0.0;
+    notifyListeners();
+  }
+
+  // --- REVIEWS SYSTEM ---
+  List<Review> getReviewsForProduct(String productId) {
+    return _reviews.where((r) => r.productId == productId).toList();
+  }
+
+  double getAverageRatingFor(Product product) {
+    final list = getReviewsForProduct(product.id);
+    if (list.isEmpty) return product.rating;
+    final sum = list.fold<double>(0.0, (acc, r) => acc + r.rating);
+    return double.parse((sum / list.length).toStringAsFixed(1));
+  }
+
+  int getReviewCountFor(Product product) {
+    final list = getReviewsForProduct(product.id);
+    if (list.isEmpty) return product.reviewCount;
+    return list.length;
+  }
+
+  Map<int, int> getRatingDistributionFor(Product product) {
+    final list = getReviewsForProduct(product.id);
+    final distribution = <int, int>{5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
+    if (list.isEmpty) {
+      final whole = product.rating.round().clamp(1, 5);
+      distribution[whole] = product.reviewCount;
+      return distribution;
+    }
+    for (final r in list) {
+      final star = r.rating.round().clamp(1, 5);
+      distribution[star] = (distribution[star] ?? 0) + 1;
+    }
+    return distribution;
+  }
+
+  void addReview(Review review) {
+    _reviews.insert(0, review);
+    notifyListeners();
+  }
+
+  void toggleHelpfulVote(String reviewId) {
+    final index = _reviews.indexWhere((r) => r.id == reviewId);
+    if (index != -1) {
+      final current = _reviews[index];
+      if (current.userVotedHelpful) {
+        current.helpfulCount = (current.helpfulCount - 1).clamp(0, 99999);
+        current.userVotedHelpful = false;
+      } else {
+        current.helpfulCount += 1;
+        current.userVotedHelpful = true;
+      }
+      notifyListeners();
+    }
+  }
+
+  void setThemeMode(ThemeMode mode) {
+    if (_themeMode == mode) return;
+    _themeMode = mode;
+    _persistTheme();
+    notifyListeners();
+  }
+
+  void toggleTheme() {
+    if (_themeMode == ThemeMode.dark) {
+      setThemeMode(ThemeMode.light);
+    } else {
+      setThemeMode(ThemeMode.dark);
+    }
+  }
+
+  // --- PERSISTENCE ---
+  Future<void> _persistTheme() async {
+    if (!_enablePersistence) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final modeStr = switch (_themeMode) {
+        ThemeMode.dark => 'dark',
+        ThemeMode.light => 'light',
+        ThemeMode.system => 'system',
+      };
+      await prefs.setString(_prefThemeKey, modeStr);
+    } catch (_) {
+      // Local storage fallback
+    }
+  }
+
+  Future<void> _persistCart() async {
+    if (!_enablePersistence) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonString = jsonEncode(_cartQuantities);
+      await prefs.setString(_prefCartKey, jsonString);
+    } catch (_) {
+      // Local storage fallback
+    }
+  }
+
+  Future<void> _persistFavorites() async {
+    if (!_enablePersistence) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_prefFavoritesKey, _favoriteIds.toList());
+    } catch (_) {
+      // Local storage fallback
+    }
+  }
+
+  Future<void> _loadPersistedData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      final themeRaw = prefs.getString(_prefThemeKey);
+      if (themeRaw == 'dark') {
+        _themeMode = ThemeMode.dark;
+      } else if (themeRaw == 'light') {
+        _themeMode = ThemeMode.light;
+      } else {
+        _themeMode = ThemeMode.system;
+      }
+
+      final cartRaw = prefs.getString(_prefCartKey);
+      if (cartRaw != null && cartRaw.isNotEmpty) {
+        final decoded = jsonDecode(cartRaw) as Map<String, dynamic>;
+        _cartQuantities.clear();
+        decoded.forEach((key, value) {
+          final qty = value is int ? value : int.tryParse('$value') ?? 0;
+          final product = _productById(key);
+          if (product != null && product.isInStock && qty > 0) {
+            _cartQuantities[key] = qty.clamp(1, product.stockCount);
+          }
+        });
+      }
+
+      final favs = prefs.getStringList(_prefFavoritesKey);
+      if (favs != null) {
+        _favoriteIds.clear();
+        _favoriteIds.addAll(favs);
+      }
+
+      notifyListeners();
+    } catch (_) {
+      // Fallback
+    }
+  }
+
+  Product? _productById(String id) {
+    for (final product in _products) {
+      if (product.id == id) return product;
+    }
+    return null;
+  }
+}

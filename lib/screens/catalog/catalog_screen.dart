@@ -1,0 +1,365 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../models/product.dart';
+import '../../state/app_store.dart';
+import '../../navigation/main_navigation.dart';
+import '../../widgets/app_chrome.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/catalog/catalog_filter_sheet.dart';
+import '../../widgets/catalog/catalog_header.dart';
+import '../../widgets/catalog/catalog_product_grid.dart';
+import '../../widgets/catalog/catalog_search_bar.dart';
+import 'product_details_screen.dart';
+
+class CatalogScreen extends StatefulWidget {
+  const CatalogScreen({
+    required this.store,
+    super.key,
+    this.initialCategory,
+    this.title,
+    this.onProductSelected,
+    this.onCartRequested,
+    this.showBottomBar = true,
+  });
+
+  final AppStore store;
+  final ProductCategory? initialCategory;
+  final String? title;
+  final ValueChanged<Product>? onProductSelected;
+  final VoidCallback? onCartRequested;
+  final bool showBottomBar;
+
+  @override
+  State<CatalogScreen> createState() => _CatalogScreenState();
+}
+
+class _CatalogScreenState extends State<CatalogScreen> {
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController(text: widget.store.searchQuery);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.initialCategory != null) {
+        widget.store.selectCategory(widget.initialCategory);
+      } else {
+        // No specific category requested — show all products.
+        widget.store.selectCategory(null);
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant CatalogScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.store != widget.store) {
+      _searchController.text = widget.store.searchQuery;
+    }
+    if (oldWidget.initialCategory != widget.initialCategory &&
+        widget.initialCategory != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.store.selectCategory(widget.initialCategory);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gearix = context.gearix;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: gearix.background,
+        body: AnimatedBuilder(
+          animation: widget.store,
+          builder: (context, _) {
+            final category = widget.store.selectedCategory;
+            final title = widget.title ?? category?.label ?? 'Hardware Catalog';
+            return Column(
+              children: [
+                CatalogHeader(
+                  title: title,
+                  subtitle:
+                      '${widget.store.filteredProducts.length} CONFIGURATIONS AVAILABLE',
+                  trailing: widget.onCartRequested == null
+                      ? null
+                      : _CartButton(
+                          itemCount: widget.store.cartItemCount,
+                          onPressed: widget.onCartRequested!,
+                        ),
+                ),
+                AdaptiveContent(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: CatalogSearchBar(
+                    controller: _searchController,
+                    hasActiveFilters: widget.store.hasActiveFilters,
+                    onChanged: widget.store.setSearchQuery,
+                    onSubmitted: (_) {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                    },
+                    onFilterPressed: () =>
+                        showCatalogFilterSheet(context, store: widget.store),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _CatalogToolbar(
+                  store: widget.store,
+                  productCount: widget.store.filteredProducts.length,
+                ),
+                Expanded(
+                  child: CatalogProductGrid(
+                    products: widget.store.filteredProducts,
+                    topPadding: 18,
+                    isFavorite: widget.store.isFavorite,
+                    onFavoritePressed: widget.store.toggleFavorite,
+                    onAddToCart: _addToCart,
+                    onProductPressed: _openProduct,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        bottomNavigationBar: widget.showBottomBar
+            ? GearixBottomBar(
+                current: MainDestination.products,
+                cartCount: widget.store.cartItemCount,
+                onSelected: (destination) =>
+                    openMainDestination(context, destination),
+              )
+            : null,
+      ),
+    );
+  }
+
+  void _openProduct(Product product) {
+    final callback = widget.onProductSelected;
+    if (callback != null) {
+      callback(product);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProductDetailsScreen(
+          product: product,
+          store: widget.store,
+          onCartRequested: widget.onCartRequested,
+        ),
+      ),
+    );
+  }
+
+  void _addToCart(Product product) {
+    widget.store.addToCart(product);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${product.brand} added to your cart'),
+          action: widget.onCartRequested == null
+              ? null
+              : SnackBarAction(
+                  label: 'VIEW',
+                  onPressed: widget.onCartRequested!,
+                ),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+}
+
+class CategoryProductsScreen extends StatelessWidget {
+  const CategoryProductsScreen({
+    required this.store,
+    required this.category,
+    super.key,
+    this.onProductSelected,
+    this.onCartRequested,
+  });
+
+  final AppStore store;
+  final ProductCategory category;
+  final ValueChanged<Product>? onProductSelected;
+  final VoidCallback? onCartRequested;
+
+  @override
+  Widget build(BuildContext context) {
+    return CatalogScreen(
+      store: store,
+      initialCategory: category,
+      onProductSelected: onProductSelected,
+      onCartRequested: onCartRequested,
+    );
+  }
+}
+
+class _CartButton extends StatelessWidget {
+  const _CartButton({required this.itemCount, required this.onPressed});
+
+  final int itemCount;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final gearix = context.gearix;
+    return IconButton(
+      tooltip: 'Cart, $itemCount items',
+      onPressed: onPressed,
+      color: Colors.white,
+      icon: Badge(
+        isLabelVisible: itemCount > 0,
+        backgroundColor: gearix.accent,
+        textColor: context.isDark ? Colors.black : Colors.white,
+        label: Text(
+          itemCount > 99 ? '99+' : '$itemCount',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        child: AnimatedSwitcher(
+          duration: MediaQuery.maybeOf(context)?.disableAnimations ?? false
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
+          transitionBuilder: (child, animation) =>
+              ScaleTransition(scale: animation, child: child),
+          child: Icon(
+            itemCount > 0
+                ? Icons.shopping_bag_rounded
+                : Icons.shopping_bag_outlined,
+            key: ValueKey(itemCount > 0),
+            size: 26,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CatalogToolbar extends StatelessWidget {
+  const _CatalogToolbar({required this.store, required this.productCount});
+
+  final AppStore store;
+  final int productCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final gearix = context.gearix;
+    return Container(
+      decoration: BoxDecoration(
+        color: gearix.surface.withValues(alpha: .72),
+        border: Border.symmetric(
+          horizontal: BorderSide(color: gearix.border.withValues(alpha: .7)),
+        ),
+      ),
+      child: AdaptiveContent(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            Semantics(
+              liveRegion: true,
+              label: '$productCount products found',
+              child: AnimatedSwitcher(
+                duration:
+                    MediaQuery.maybeOf(context)?.disableAnimations ?? false
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                child: Text(
+                  '$productCount results',
+                  key: ValueKey(productCount),
+                  style: TextStyle(
+                    color: gearix.textSecondary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(width: 1, height: 22, color: gearix.border),
+            const SizedBox(width: 10),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _CategoryPill(
+                      label: 'All gear',
+                      selected: store.selectedCategory == null,
+                      onTap: () => store.selectCategory(null),
+                    ),
+                    for (final category in ProductCategory.values) ...[
+                      const SizedBox(width: 7),
+                      _CategoryPill(
+                        label: category.label,
+                        selected: store.selectedCategory == category,
+                        onTap: () => store.selectCategory(category),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryPill extends StatelessWidget {
+  const _CategoryPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final gearix = context.gearix;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: AnimatedContainer(
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected
+                ? gearix.primary.withValues(alpha: context.isDark ? .2 : .1)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? gearix.primary : gearix.border,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? gearix.primary : gearix.textSecondary,
+              fontSize: 11,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
