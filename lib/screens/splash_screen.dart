@@ -5,14 +5,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../navigation/app_routes.dart';
+import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 
 /// Cinematic Gearix splash screen.
 /// Runs once on cold startup, then navigates to [nextRoute].
+/// Fully styled for both Dark Mode and Light Mode.
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key, this.nextRoute = AppRoutes.onboarding});
+  const SplashScreen({
+    super.key,
+    this.nextRoute = AppRoutes.onboarding,
+    this.themeMode,
+  });
 
   final String nextRoute;
+  final ThemeMode? themeMode;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -35,15 +42,28 @@ class _SplashScreenState extends State<SplashScreen>
 
   bool _started = false;
 
+  bool _resolveIsDark(BuildContext context) {
+    if (widget.themeMode == ThemeMode.dark) return true;
+    if (widget.themeMode == ThemeMode.light) return false;
+    return context.isDark;
+  }
+
   @override
   void initState() {
     super.initState();
+    final initialDark = widget.themeMode != ThemeMode.light;
     SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
+      SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: Color(0xFF070B14),
-        systemNavigationBarIconBrightness: Brightness.light,
+        statusBarIconBrightness: initialDark
+            ? Brightness.light
+            : Brightness.dark,
+        systemNavigationBarColor: initialDark
+            ? const Color(0xFF070B14)
+            : const Color(0xFFF8FAFD),
+        systemNavigationBarIconBrightness: initialDark
+            ? Brightness.light
+            : Brightness.dark,
       ),
     );
 
@@ -101,6 +121,19 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final isDark = _resolveIsDark(context);
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        systemNavigationBarColor: isDark
+            ? const Color(0xFF070B14)
+            : const Color(0xFFF8FAFD),
+        systemNavigationBarIconBrightness: isDark
+            ? Brightness.light
+            : Brightness.dark,
+      ),
+    );
     if (!_started) {
       _started = true;
       _runSequence();
@@ -153,9 +186,10 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = _resolveIsDark(context);
     final reduceMotion = context.reduceMotion;
     if (reduceMotion) {
-      return _StaticSplash(nextRoute: widget.nextRoute);
+      return _StaticSplash(nextRoute: widget.nextRoute, isDark: isDark);
     }
 
     final size = MediaQuery.sizeOf(context);
@@ -175,6 +209,7 @@ class _SplashScreenState extends State<SplashScreen>
             opacity: _exitFade,
             child: _SplashContent(
               size: size,
+              isDark: isDark,
               bgFade: _bgFade.value,
               circuitLeft: _circuitLeft.value,
               circuitRight: _circuitRight.value,
@@ -193,13 +228,14 @@ class _SplashScreenState extends State<SplashScreen>
 }
 
 class _StaticSplash extends StatelessWidget {
-  const _StaticSplash({required this.nextRoute});
+  const _StaticSplash({required this.nextRoute, this.isDark = true});
   final String nextRoute;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFF070B14),
+      color: isDark ? const Color(0xFF070B14) : const Color(0xFFF8FAFD),
       alignment: Alignment.center,
       child: Image.asset(
         'assets/images/gearix_logo.png',
@@ -214,6 +250,7 @@ class _StaticSplash extends StatelessWidget {
 class _SplashContent extends StatelessWidget {
   const _SplashContent({
     required this.size,
+    required this.isDark,
     required this.bgFade,
     required this.circuitLeft,
     required this.circuitRight,
@@ -226,6 +263,7 @@ class _SplashContent extends StatelessWidget {
   });
 
   final Size size;
+  final bool isDark;
   final double bgFade;
   final double circuitLeft;
   final double circuitRight;
@@ -239,23 +277,31 @@ class _SplashContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: isDark
+          ? const Color(0xFF070B14)
+          : const Color(0xFFF8FAFD),
       body: Stack(
         children: [
           // Radial glow background
           Positioned.fill(
             child: Opacity(
               opacity: bgFade.clamp(0.0, 1.0),
-              child: const DecoratedBox(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
-                    center: Alignment(0.0, -0.12),
+                    center: const Alignment(0.0, -0.12),
                     radius: 1.1,
-                    colors: [
-                      Color(0xFF0D2A4F),
-                      Color(0xFF0A1428),
-                      Color(0xFF070B14),
-                    ],
+                    colors: isDark
+                        ? const [
+                            Color(0xFF0D2A4F),
+                            Color(0xFF0A1428),
+                            Color(0xFF070B14),
+                          ]
+                        : const [
+                            Color(0xFFE0F2FE),
+                            Color(0xFFEDF5FF),
+                            Color(0xFFF8FAFD),
+                          ],
                   ),
                 ),
               ),
@@ -270,6 +316,7 @@ class _SplashContent extends StatelessWidget {
                 rightProgress: circuitRight,
                 width: size.width,
                 height: size.height,
+                isDark: isDark,
               ),
             ),
           ),
@@ -287,7 +334,9 @@ class _SplashContent extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: const Color(0xFF00D8FF),
+                        color: isDark
+                            ? const Color(0xFF00D8FF)
+                            : const Color(0xFF0284C7).withValues(alpha: 0.65),
                         width: 1.4,
                       ),
                     ),
@@ -296,26 +345,71 @@ class _SplashContent extends StatelessWidget {
               ),
             ),
 
-          // Electric-blue subtle glow
+          // Refined glow effect behind logo
           if (logoFade > 0.05)
             Center(
               child: Opacity(
-                opacity: (logoFade * 0.7).clamp(0.0, 0.7),
+                opacity: (logoFade * (isDark ? 0.7 : 0.85)).clamp(0.0, 0.85),
                 child: Container(
                   width: 140,
                   height: 140,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
+                    boxShadow: isDark
+                        ? [
+                            BoxShadow(
+                              color: const Color(0xFF00D8FF)
+                                  .withValues(alpha: 0.38),
+                              blurRadius: 46,
+                              spreadRadius: 6,
+                            ),
+                            BoxShadow(
+                              color: const Color(0xFF15B8FF)
+                                  .withValues(alpha: 0.22),
+                              blurRadius: 90,
+                              spreadRadius: 18,
+                            ),
+                          ]
+                        : [
+                            BoxShadow(
+                              color: const Color(0xFF38BDF8)
+                                  .withValues(alpha: 0.35),
+                              blurRadius: 42,
+                              spreadRadius: 4,
+                            ),
+                            BoxShadow(
+                              color: const Color(0xFF0284C7)
+                                  .withValues(alpha: 0.15),
+                              blurRadius: 70,
+                              spreadRadius: 10,
+                            ),
+                            BoxShadow(
+                              color: const Color(0xFF0F172A)
+                                  .withValues(alpha: 0.06),
+                              blurRadius: 20,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                  ),
+                ),
+              ),
+            ),
+
+          // Subtle protective backing in Light Mode to ensure exceptional contrast
+          if (!isDark && logoFade > 0.05)
+            Center(
+              child: Opacity(
+                opacity: (logoFade * 0.9).clamp(0.0, 0.9),
+                child: Container(
+                  width: 122,
+                  height: 122,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.75),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF00D8FF).withValues(alpha: 0.38),
-                        blurRadius: 46,
-                        spreadRadius: 6,
-                      ),
-                      BoxShadow(
-                        color: const Color(0xFF15B8FF).withValues(alpha: 0.22),
-                        blurRadius: 90,
-                        spreadRadius: 18,
+                        color: const Color(0xFF0284C7).withValues(alpha: 0.08),
+                        blurRadius: 24,
                       ),
                     ],
                   ),
@@ -347,11 +441,11 @@ class _SplashContent extends StatelessWidget {
               children: [
                 Opacity(
                   opacity: wordmarkFade.clamp(0.0, 1.0),
-                  child: const Text(
+                  child: Text(
                     'GEARIX',
                     style: TextStyle(
                       fontFamily: 'GearixSans',
-                      color: Colors.white,
+                      color: isDark ? Colors.white : const Color(0xFF0A1428),
                       fontSize: 28,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 7,
@@ -362,8 +456,10 @@ class _SplashContent extends StatelessWidget {
                 Opacity(
                   opacity: taglineFade.clamp(0.0, 1.0),
                   child: ShaderMask(
-                    shaderCallback: (bounds) => const LinearGradient(
-                      colors: [Color(0xFF15B8FF), Color(0xFF00D8FF)],
+                    shaderCallback: (bounds) => LinearGradient(
+                      colors: isDark
+                          ? const [Color(0xFF15B8FF), Color(0xFF00D8FF)]
+                          : const [Color(0xFF0F6DFF), Color(0xFF0284C7)],
                     ).createShader(bounds),
                     child: const Text(
                       'POWERING YOUR SETUP',
@@ -392,12 +488,14 @@ class _CircuitPainter extends CustomPainter {
     required this.rightProgress,
     required this.width,
     required this.height,
+    this.isDark = true,
   });
 
   final double leftProgress;
   final double rightProgress;
   final double width;
   final double height;
+  final bool isDark;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -405,13 +503,13 @@ class _CircuitPainter extends CustomPainter {
     final cy = size.height / 2;
 
     final paint = Paint()
-      ..color = const Color(0xFF15B8FF)
+      ..color = isDark ? const Color(0xFF15B8FF) : const Color(0xFF0284C7)
       ..strokeWidth = 1.2
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
     final dotPaint = Paint()
-      ..color = const Color(0xFF00D8FF)
+      ..color = isDark ? const Color(0xFF00D8FF) : const Color(0xFF0EA5E9)
       ..style = PaintingStyle.fill;
 
     // Left arm: horizontal line from left edge to near-center
@@ -440,7 +538,8 @@ class _CircuitPainter extends CustomPainter {
     if (leftProgress > 0.55) {
       final t = ((leftProgress - 0.55) / 0.45).clamp(0.0, 1.0);
       final accentPaint = Paint()
-        ..color = const Color(0xFF15B8FF).withValues(alpha: 0.3)
+        ..color = (isDark ? const Color(0xFF15B8FF) : const Color(0xFF0284C7))
+            .withValues(alpha: isDark ? 0.3 : 0.4)
         ..strokeWidth = 0.9
         ..style = PaintingStyle.stroke;
       canvas.drawLine(
@@ -480,5 +579,7 @@ class _CircuitPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CircuitPainter old) =>
-      old.leftProgress != leftProgress || old.rightProgress != rightProgress;
+      old.leftProgress != leftProgress ||
+      old.rightProgress != rightProgress ||
+      old.isDark != isDark;
 }

@@ -68,7 +68,10 @@ class _GearixAppState extends State<GearixApp> {
 
       switch (settings.name) {
         case AppRoutes.splash:
-          return const SplashScreen(nextRoute: AppRoutes.onboarding);
+          return SplashScreen(
+            nextRoute: AppRoutes.onboarding,
+            themeMode: _store.themeMode,
+          );
         case AppRoutes.onboarding:
           return const WelcomeScreen();
         case AppRoutes.signIn:

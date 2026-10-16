@@ -16,6 +16,7 @@ void main() {
   });
 
   final routes = <String>[
+    AppRoutes.splash,
     AppRoutes.onboarding,
     AppRoutes.signIn,
     AppRoutes.signUp,
