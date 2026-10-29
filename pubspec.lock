@@ -93,6 +93,7 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+<<<<<<< HEAD
   google_generative_ai:
     dependency: "direct main"
     description:
@@ -117,6 +118,8 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.2"
+=======
+>>>>>>> b63610aed2c8c9b52ebbf0b6d6ae26e1eb18d83d
   intl:
     dependency: "direct main"
     description:
@@ -338,6 +341,7 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.12"
+<<<<<<< HEAD
   typed_data:
     dependency: transitive
     description:
@@ -346,6 +350,8 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.0"
+=======
+>>>>>>> b63610aed2c8c9b52ebbf0b6d6ae26e1eb18d83d
   vector_math:
     dependency: transitive
     description:
