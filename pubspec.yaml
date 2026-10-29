@@ -1,0 +1,34 @@
+name: hardware_app
+description: "Gearix — Next-gen computing and hardware shopping experience."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  google_generative_ai: ^0.4.6
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.3
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  generate: true
+  uses-material-design: true
+  assets:
+    - assets/images/
+  fonts:
+    - family: GearixArabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic.ttf
+    - family: GearixSans
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf

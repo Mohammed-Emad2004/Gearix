@@ -1,0 +1,612 @@
+import 'dart:collection';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/mock_products.dart';
+import '../data/mock_reviews.dart';
+import '../models/address.dart';
+import '../models/cart_line.dart';
+import '../models/product.dart';
+import '../models/review.dart';
+import '../l10n/generated/app_localizations_ar.dart';
+
+class AppStore extends ChangeNotifier {
+  AppStore({
+    List<Product> products = mockProducts,
+    ProductCategory? initialCategory,
+    this._enablePersistence = true,
+  }) : _products = List.unmodifiable(products),
+       _selectedCategory = initialCategory {
+    _reviews.addAll(getInitialMockReviews());
+    _isHydrated = !_enablePersistence;
+    _hydration = _enablePersistence ? _loadPersistedData() : Future.value();
+  }
+
+  static const String _prefCartKey = 'gearix_cart_v1';
+  static const String _prefFavoritesKey = 'gearix_favorites_v1';
+  static const String _prefThemeKey = 'gearix_theme_mode_v1';
+  static const String _prefOnboardingKey = 'gearix_onboarding_completed_v1';
+  static const String _prefAddressesKey = 'gearix_addresses_v1';
+  static const String _prefLocaleKey = 'gearix_locale_v1';
+
+  final List<Product> _products;
+  final bool _enablePersistence;
+  final Set<String> _favoriteIds = <String>{};
+  final Map<String, int> _cartQuantities = <String, int>{};
+  final List<Review> _reviews = <Review>[];
+  final List<AddressItem> _addresses = [
+    AddressItem(
+      id: 'addr-1',
+      label: 'Home',
+      recipientName: 'Gearix Customer',
+      phone: '+20 100 000 0000',
+      street: '12 Technology Street, Apt 4B',
+      city: 'New Cairo',
+      governorate: 'Cairo',
+      isDefault: true,
+    ),
+    AddressItem(
+      id: 'addr-2',
+      label: 'Office',
+      recipientName: 'Gearix Customer (Work)',
+      phone: '+20 102 333 4444',
+      street: 'Building 4, Smart Village',
+      city: '6th of October',
+      governorate: 'Giza',
+    ),
+  ];
+  late final Future<void> _hydration;
+
+  ThemeMode _themeMode = ThemeMode.system;
+  Locale? _locale;
+  bool _onboardingCompleted = false;
+  bool _isHydrated = false;
+  String _searchQuery = '';
+  ProductCategory? _selectedCategory;
+  ProductSort _selectedSort = ProductSort.featured;
+  RangeValues? _priceRange;
+  bool _onlyInStock = false;
+
+  String? _appliedPromoCode;
+  double _promoDiscountAmount = 0.0;
+
+  ThemeMode get themeMode => _themeMode;
+  Locale? get locale => _locale;
+
+  Future<void> setLocale(Locale? locale) async {
+    if (locale != null && !const ['ar', 'en'].contains(locale.languageCode)) {
+      return;
+    }
+    final selected = locale == null ? null : Locale(locale.languageCode);
+    if (_locale == selected) return;
+    _locale = selected;
+    notifyListeners();
+    if (!_enablePersistence) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (selected == null) {
+        await prefs.remove(_prefLocaleKey);
+      } else {
+        await prefs.setString(_prefLocaleKey, selected.languageCode);
+      }
+    } catch (_) {
+      // Keep the selected language for this session when storage is unavailable.
+    }
+  }
+
+  bool get onboardingCompleted => _onboardingCompleted;
+  bool get isHydrated => _isHydrated;
+  UnmodifiableListView<AddressItem> get addresses =>
+      UnmodifiableListView(_addresses);
+  AddressItem? get defaultAddress =>
+      _addresses.where((address) => address.isDefault).firstOrNull;
+  Future<void> get hydrated => _hydration;
+  UnmodifiableListView<Product> get products => UnmodifiableListView(_products);
+  String get searchQuery => _searchQuery;
+  ProductCategory? get selectedCategory => _selectedCategory;
+  ProductSort get selectedSort => _selectedSort;
+  bool get onlyInStock => _onlyInStock;
+  String? get appliedPromoCode => _appliedPromoCode;
+  double get promoDiscountAmount => _promoDiscountAmount;
+
+  double get catalogMinPrice => _products.isEmpty
+      ? 0
+      : _products
+            .map((product) => product.price)
+            .reduce((a, b) => a < b ? a : b);
+
+  double get catalogMaxPrice => _products.isEmpty
+      ? 0
+      : _products
+            .map((product) => product.price)
+            .reduce((a, b) => a > b ? a : b);
+
+  RangeValues get priceRange =>
+      _priceRange ?? RangeValues(catalogMinPrice, catalogMaxPrice);
+
+  bool get hasActiveFilters {
+    final range = priceRange;
+    return _selectedCategory != null ||
+        _onlyInStock ||
+        range.start > catalogMinPrice ||
+        range.end < catalogMaxPrice ||
+        _selectedSort != ProductSort.featured;
+  }
+
+  List<Product> get filteredProducts {
+    final normalizedQuery = _searchQuery.trim().toLowerCase();
+    final range = priceRange;
+    final result = _products.where((product) {
+      if (_selectedCategory != null && product.category != _selectedCategory) {
+        return false;
+      }
+      if (_onlyInStock && !product.isInStock) {
+        return false;
+      }
+      if (product.price < range.start || product.price > range.end) {
+        return false;
+      }
+      if (normalizedQuery.isNotEmpty &&
+          !product.searchableText.contains(normalizedQuery) &&
+          !_arabicCategory(product.category).contains(normalizedQuery)) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    switch (_selectedSort) {
+      case ProductSort.featured:
+        result.sort((a, b) {
+          final featured = (b.featured ? 1 : 0).compareTo(a.featured ? 1 : 0);
+          if (featured != 0) return featured;
+          return b.rating.compareTo(a.rating);
+        });
+      case ProductSort.priceLowToHigh:
+        result.sort((a, b) => a.price.compareTo(b.price));
+      case ProductSort.priceHighToLow:
+        result.sort((a, b) => b.price.compareTo(a.price));
+      case ProductSort.rating:
+        result.sort((a, b) => b.rating.compareTo(a.rating));
+    }
+    return result;
+  }
+
+  List<Product> get favoriteProducts =>
+      _products.where((product) => isFavorite(product)).toList(growable: false);
+
+  List<CartLine> get cartItems => _cartQuantities.entries
+      .map((entry) {
+        final product = _productById(entry.key);
+        return product == null
+            ? null
+            : CartLine(product: product, quantity: entry.value);
+      })
+      .whereType<CartLine>()
+      .toList(growable: false);
+
+  int get cartItemCount =>
+      _cartQuantities.values.fold(0, (total, quantity) => total + quantity);
+
+  double get cartSubtotal =>
+      cartItems.fold(0, (total, line) => total + line.subtotal);
+
+  double get finalTotal =>
+      (cartSubtotal - _promoDiscountAmount).clamp(0.0, double.infinity);
+
+  void setSearchQuery(String value) {
+    if (_searchQuery == value) return;
+    _searchQuery = value;
+    notifyListeners();
+  }
+
+  void selectCategory(ProductCategory? category) {
+    if (_selectedCategory == category) return;
+    _selectedCategory = category;
+    notifyListeners();
+  }
+
+  void setSort(ProductSort sort) {
+    if (_selectedSort == sort) return;
+    _selectedSort = sort;
+    notifyListeners();
+  }
+
+  void setPriceRange(RangeValues range) {
+    final start = range.start
+        .clamp(catalogMinPrice, catalogMaxPrice)
+        .toDouble();
+    final end = range.end.clamp(catalogMinPrice, catalogMaxPrice).toDouble();
+    final nextRange = RangeValues(
+      start < end ? start : end,
+      end > start ? end : start,
+    );
+    if (_priceRange == nextRange) return;
+    _priceRange = nextRange;
+    notifyListeners();
+  }
+
+  void setOnlyInStock(bool value) {
+    if (_onlyInStock == value) return;
+    _onlyInStock = value;
+    notifyListeners();
+  }
+
+  void resetFilters({bool keepCategory = false}) {
+    _selectedSort = ProductSort.featured;
+    _onlyInStock = false;
+    _priceRange = null;
+    if (!keepCategory) _selectedCategory = null;
+    notifyListeners();
+  }
+
+  bool isFavorite(Product product) => _favoriteIds.contains(product.id);
+
+  void toggleFavorite(Product product) {
+    if (!_favoriteIds.add(product.id)) {
+      _favoriteIds.remove(product.id);
+    }
+    _persistFavorites();
+    notifyListeners();
+  }
+
+  int quantityFor(Product product) => _cartQuantities[product.id] ?? 0;
+
+  bool addToCart(Product product, {int quantity = 1}) {
+    if (!product.isInStock || quantity <= 0) return false;
+    final current = quantityFor(product);
+    final nextQuantity = (current + quantity).clamp(0, product.stockCount);
+    if (nextQuantity == current) return false;
+    _cartQuantities[product.id] = nextQuantity;
+    _persistCart();
+    notifyListeners();
+    return true;
+  }
+
+  void incrementCartItem(Product product) => addToCart(product, quantity: 1);
+
+  void decrementCartItem(Product product) {
+    final current = quantityFor(product);
+    if (current <= 1) {
+      removeFromCart(product);
+      return;
+    }
+    _cartQuantities[product.id] = current - 1;
+    _persistCart();
+    notifyListeners();
+  }
+
+  void updateQuantity(Product product, int quantity) {
+    if (quantity <= 0) {
+      removeFromCart(product);
+      return;
+    }
+    if (!product.isInStock) return;
+    final clamped = quantity.clamp(1, product.stockCount);
+    _cartQuantities[product.id] = clamped;
+    _persistCart();
+    notifyListeners();
+  }
+
+  void removeFromCart(Product product) {
+    if (_cartQuantities.remove(product.id) != null) {
+      _persistCart();
+      notifyListeners();
+    }
+  }
+
+  void clearCart() {
+    if (_cartQuantities.isEmpty) return;
+    _cartQuantities.clear();
+    _appliedPromoCode = null;
+    _promoDiscountAmount = 0.0;
+    _persistCart();
+    notifyListeners();
+  }
+
+  bool applyPromoCode(String rawCode) {
+    final code = rawCode.trim().toUpperCase();
+    if (cartSubtotal <= 0) return false;
+
+    if (code == 'GEARIX10') {
+      _appliedPromoCode = '$code (10% OFF)';
+      _promoDiscountAmount = (cartSubtotal * 0.10).roundToDouble();
+      notifyListeners();
+      return true;
+    } else if (code == 'GEARIX15' || code == 'HARDWARE' || code == 'TECH15') {
+      _appliedPromoCode = '$code (15% OFF)';
+      _promoDiscountAmount = (cartSubtotal * 0.15).roundToDouble();
+      notifyListeners();
+      return true;
+    } else if (code == 'SAVE1000') {
+      _appliedPromoCode = 'SAVE1000 (-EGP 1,000)';
+      _promoDiscountAmount = (cartSubtotal > 1000)
+          ? 1000.0
+          : cartSubtotal * 0.5;
+      notifyListeners();
+      return true;
+    }
+    return false;
+  }
+
+  void removePromoCode() {
+    if (_appliedPromoCode == null) return;
+    _appliedPromoCode = null;
+    _promoDiscountAmount = 0.0;
+    notifyListeners();
+  }
+
+  // --- REVIEWS SYSTEM ---
+  List<Review> getReviewsForProduct(String productId) {
+    return _reviews.where((r) => r.productId == productId).toList();
+  }
+
+  double getAverageRatingFor(Product product) {
+    final list = getReviewsForProduct(product.id);
+    if (list.isEmpty) return product.rating;
+    final sum = list.fold<double>(0.0, (acc, r) => acc + r.rating);
+    return double.parse((sum / list.length).toStringAsFixed(1));
+  }
+
+  int getReviewCountFor(Product product) {
+    final list = getReviewsForProduct(product.id);
+    if (list.isEmpty) return product.reviewCount;
+    return list.length;
+  }
+
+  Map<int, int> getRatingDistributionFor(Product product) {
+    final list = getReviewsForProduct(product.id);
+    final distribution = <int, int>{5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
+    if (list.isEmpty) {
+      final whole = product.rating.round().clamp(1, 5);
+      distribution[whole] = product.reviewCount;
+      return distribution;
+    }
+    for (final r in list) {
+      final star = r.rating.round().clamp(1, 5);
+      distribution[star] = (distribution[star] ?? 0) + 1;
+    }
+    return distribution;
+  }
+
+  void addReview(Review review) {
+    _reviews.insert(0, review);
+    notifyListeners();
+  }
+
+  void toggleHelpfulVote(String reviewId) {
+    final index = _reviews.indexWhere((r) => r.id == reviewId);
+    if (index != -1) {
+      final current = _reviews[index];
+      if (current.userVotedHelpful) {
+        current.helpfulCount = (current.helpfulCount - 1).clamp(0, 99999);
+        current.userVotedHelpful = false;
+      } else {
+        current.helpfulCount += 1;
+        current.userVotedHelpful = true;
+      }
+      notifyListeners();
+    }
+  }
+
+  void setThemeMode(ThemeMode mode) {
+    if (_themeMode == mode) return;
+    _themeMode = mode;
+    _persistTheme();
+    notifyListeners();
+  }
+
+  void toggleTheme() {
+    if (_themeMode == ThemeMode.dark) {
+      setThemeMode(ThemeMode.light);
+    } else {
+      setThemeMode(ThemeMode.dark);
+    }
+  }
+
+  Future<void> completeOnboarding() async {
+    await hydrated;
+    if (_onboardingCompleted) return;
+    _onboardingCompleted = true;
+    if (_enablePersistence) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(_prefOnboardingKey, true);
+      } catch (_) {
+        // Keep the completed state for this session if local storage is unavailable.
+      }
+    }
+    notifyListeners();
+  }
+
+  void saveAddress(AddressItem address) {
+    final index = _addresses.indexWhere((item) => item.id == address.id);
+    final makeDefault =
+        address.isDefault ||
+        _addresses.isEmpty ||
+        (index >= 0 && _addresses[index].isDefault);
+    if (makeDefault) {
+      for (var i = 0; i < _addresses.length; i++) {
+        _addresses[i] = _addresses[i].copyWith(isDefault: false);
+      }
+    }
+    final saved = address.copyWith(isDefault: makeDefault);
+    if (index < 0) {
+      _addresses.add(saved);
+    } else {
+      _addresses[index] = saved;
+    }
+    _persistAddresses();
+    notifyListeners();
+  }
+
+  void setDefaultAddress(String id) {
+    if (!_addresses.any((address) => address.id == id)) return;
+    for (var i = 0; i < _addresses.length; i++) {
+      _addresses[i] = _addresses[i].copyWith(isDefault: _addresses[i].id == id);
+    }
+    _persistAddresses();
+    notifyListeners();
+  }
+
+  void removeAddress(String id) {
+    final index = _addresses.indexWhere((address) => address.id == id);
+    if (index < 0) return;
+    final deleted = _addresses.removeAt(index);
+    if (deleted.isDefault && _addresses.isNotEmpty) {
+      _addresses[0] = _addresses.first.copyWith(isDefault: true);
+    }
+    _persistAddresses();
+    notifyListeners();
+  }
+
+  void restoreAddress(
+    AddressItem address,
+    int index, {
+    String? defaultAddressId,
+  }) {
+    if (_addresses.any((item) => item.id == address.id)) return;
+    _addresses.insert(index.clamp(0, _addresses.length), address);
+    final selectedId = defaultAddressId ?? defaultAddress?.id ?? address.id;
+    for (var i = 0; i < _addresses.length; i++) {
+      _addresses[i] = _addresses[i].copyWith(
+        isDefault: _addresses[i].id == selectedId,
+      );
+    }
+    _persistAddresses();
+    notifyListeners();
+  }
+
+  // --- PERSISTENCE ---
+  Future<void> _persistAddresses() async {
+    if (!_enablePersistence) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _prefAddressesKey,
+        jsonEncode(_addresses.map((address) => address.toJson()).toList()),
+      );
+    } catch (_) {
+      // Keep addresses available in memory if local storage is unavailable.
+    }
+  }
+
+  Future<void> _persistTheme() async {
+    if (!_enablePersistence) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final modeStr = switch (_themeMode) {
+        ThemeMode.dark => 'dark',
+        ThemeMode.light => 'light',
+        ThemeMode.system => 'system',
+      };
+      await prefs.setString(_prefThemeKey, modeStr);
+    } catch (_) {
+      // Local storage fallback
+    }
+  }
+
+  Future<void> _persistCart() async {
+    if (!_enablePersistence) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonString = jsonEncode(_cartQuantities);
+      await prefs.setString(_prefCartKey, jsonString);
+    } catch (_) {
+      // Local storage fallback
+    }
+  }
+
+  Future<void> _persistFavorites() async {
+    if (!_enablePersistence) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_prefFavoritesKey, _favoriteIds.toList());
+    } catch (_) {
+      // Local storage fallback
+    }
+  }
+
+  Future<void> _loadPersistedData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      final language = prefs.getString(_prefLocaleKey);
+      _locale = const ['ar', 'en'].contains(language)
+          ? Locale(language!)
+          : null;
+      _onboardingCompleted = prefs.getBool(_prefOnboardingKey) ?? false;
+      final addressesRaw = prefs.getString(_prefAddressesKey);
+      if (addressesRaw != null) {
+        try {
+          final decoded = jsonDecode(addressesRaw) as List<dynamic>;
+          final saved = decoded
+              .map((item) => AddressItem.fromJson(item as Map<String, dynamic>))
+              .toList();
+          _addresses
+            ..clear()
+            ..addAll(saved);
+          final selectedId = defaultAddress?.id ?? _addresses.firstOrNull?.id;
+          for (var i = 0; i < _addresses.length; i++) {
+            _addresses[i] = _addresses[i].copyWith(
+              isDefault: _addresses[i].id == selectedId,
+            );
+          }
+        } catch (_) {
+          // An invalid address entry must not prevent cart/theme hydration.
+        }
+      }
+
+      final themeRaw = prefs.getString(_prefThemeKey);
+      if (themeRaw == 'dark') {
+        _themeMode = ThemeMode.dark;
+      } else if (themeRaw == 'light') {
+        _themeMode = ThemeMode.light;
+      } else {
+        _themeMode = ThemeMode.system;
+      }
+
+      final cartRaw = prefs.getString(_prefCartKey);
+      if (cartRaw != null && cartRaw.isNotEmpty) {
+        final decoded = jsonDecode(cartRaw) as Map<String, dynamic>;
+        _cartQuantities.clear();
+        decoded.forEach((key, value) {
+          final qty = value is int ? value : int.tryParse('$value') ?? 0;
+          final product = _productById(key);
+          if (product != null && product.isInStock && qty > 0) {
+            _cartQuantities[key] = qty.clamp(1, product.stockCount);
+          }
+        });
+      }
+
+      final favs = prefs.getStringList(_prefFavoritesKey);
+      if (favs != null) {
+        _favoriteIds.clear();
+        _favoriteIds.addAll(favs);
+      }
+    } catch (_) {
+      // Fallback
+    } finally {
+      _isHydrated = true;
+      notifyListeners();
+    }
+  }
+
+  Product? _productById(String id) {
+    for (final product in _products) {
+      if (product.id == id) return product;
+    }
+    return null;
+  }
+
+  String _arabicCategory(ProductCategory category) {
+    final labels = AppLocalizationsAr();
+    return switch (category) {
+      ProductCategory.laptops => labels.catLaptops,
+      ProductCategory.desktops => labels.catDesktops,
+      ProductCategory.components => labels.catComponents,
+      ProductCategory.accessories => labels.catAccessories,
+    };
+  }
+}

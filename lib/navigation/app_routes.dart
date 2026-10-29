@@ -1,0 +1,25 @@
+abstract final class AppRoutes {
+  static const splash = '/splash';
+  static const onboarding = '/';
+  static const signIn = '/sign-in';
+  static const signUp = '/sign-up';
+  static const forgotPassword = '/forgot-password';
+  static const verifyCode = '/verify-code';
+  static const resetPassword = '/reset-password';
+  static const home = '/home';
+  static const products = '/products';
+  static const favorites = '/favorites';
+  static const productDetails = '/product-details';
+  static const cart = '/cart';
+  static const checkout = '/checkout';
+  static const orderSuccess = '/order-success';
+  static const deals = '/deals';
+  static const account = '/account';
+  static const profile = '/profile';
+  static const orders = '/orders';
+  static const orderDetails = '/order-details';
+  static const addresses = '/addresses';
+  static const settings = '/settings';
+  static const about = '/about';
+  static const contact = '/contact';
+}
