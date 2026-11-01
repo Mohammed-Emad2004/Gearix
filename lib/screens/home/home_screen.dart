@@ -4,6 +4,8 @@ import '../../l10n/l10n.dart';
 
 import 'package:flutter/services.dart';
 
+import '../../features/chat/chat_screen.dart';
+
 import '../../models/product.dart';
 import '../../navigation/app_routes.dart';
 import '../../navigation/main_navigation.dart';
@@ -375,6 +377,16 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
                 const SliverToBoxAdapter(child: SizedBox(height: 28)),
               ],
+            );
+          },
+        ),
+        floatingActionButton: FloatingActionButton(
+          backgroundColor: Colors.deepPurple,
+          child: const Icon(Icons.chat_bubble_outline, color: Colors.white),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const ChatScreen()),
             );
           },
         ),
