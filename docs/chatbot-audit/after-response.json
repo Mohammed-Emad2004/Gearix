@@ -1,0 +1,47 @@
+{
+  "validation": "Actual deterministic fixture replay; no live AI call or factual-quality claim.",
+  "requests": [
+    [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "What is a GPU?"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "What is a GPU?"
+          }
+        ]
+      },
+      {
+        "role": "model",
+        "parts": [
+          {
+            "text": "A GPU renders graphics."
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "What does it connect to?"
+          }
+        ]
+      }
+    ]
+  ],
+  "firstReply": "A GPU renders graphics.",
+  "followupReply": "A GPU usually connects through PCIe. Exact compatibility needs verified component models.",
+  "configurationError": {
+    "code": "notConfigured",
+    "message": "AI chat is not configured for this app. Please try again later."
+  }
+}
