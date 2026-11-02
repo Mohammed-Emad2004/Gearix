@@ -1,0 +1,441 @@
+{
+  "audit_version": "1.1.3",
+  "dataset_version": "1.1.3",
+  "evaluation_design_revision": "1.1.3",
+  "audit_timestamp": "2026-10-31T15:30:00Z",
+  "reviewer_A_summary": {
+    "file_name": "annotation_form_completed_reviewer_ِ A.json",
+    "file_path": "evaluation/annotation/reviewer_A\\annotation_form_completed_reviewer_ِ A.json",
+    "reviewer_id": "reviewer_A",
+    "reviewer_role": "reviewer_1",
+    "total_pairs": 139,
+    "completed_pairs": 139,
+    "symmetric_scalar_count": 103,
+    "asymmetric_directed_count": 36,
+    "grade_minus_1_count": 1,
+    "grade_distribution": {
+      "scalar": {
+        "3": 19,
+        "2": 31,
+        "0": 53,
+        "-1": 0
+      },
+      "directed_a_to_b": {
+        "3": 7,
+        "2": 22,
+        "0": 7,
+        "-1": 0
+      },
+      "directed_b_to_a": {
+        "3": 7,
+        "2": 13,
+        "0": 15,
+        "-1": 1
+      }
+    },
+    "rationale_metrics": {
+      "scalar_count": 103,
+      "scalar_min_length": 67,
+      "scalar_avg_length": 124.1,
+      "directed_count": 72,
+      "directed_min_length": 62,
+      "directed_avg_length": 99.8
+    },
+    "progress_file_synced": false,
+    "progress_file_status": "not_started"
+  },
+  "reviewer_B_summary": {
+    "file_name": "annotation_form_completed_reviewer_B.json",
+    "file_path": "evaluation/annotation/reviewer_B\\annotation_form_completed_reviewer_B.json",
+    "reviewer_id": "reviewer_B",
+    "reviewer_role": "reviewer_2",
+    "total_pairs": 139,
+    "completed_pairs": 139,
+    "symmetric_scalar_count": 82,
+    "asymmetric_directed_count": 57,
+    "grade_minus_1_count": 6,
+    "grade_distribution": {
+      "scalar": {
+        "3": 14,
+        "2": 34,
+        "0": 28,
+        "-1": 6
+      },
+      "directed_a_to_b": {
+        "3": 0,
+        "2": 43,
+        "0": 14,
+        "-1": 0
+      },
+      "directed_b_to_a": {
+        "3": 0,
+        "2": 14,
+        "0": 43,
+        "-1": 0
+      }
+    },
+    "rationale_metrics": {
+      "scalar_count": 82,
+      "scalar_min_length": 156,
+      "scalar_avg_length": 204.2,
+      "directed_count": 114,
+      "directed_min_length": 86,
+      "directed_avg_length": 167.4
+    },
+    "progress_file_synced": false,
+    "progress_file_status": "not_started"
+  },
+  "package_integrity": {
+    "valid_json": true,
+    "canonical_pair_count_matches": true,
+    "canonical_product_data_matches": true,
+    "canonical_category_distribution_matches": true,
+    "allowed_grades_strictly_enforced": true,
+    "flow_exclusivity_strictly_enforced": true,
+    "progress_file_matches_form": false,
+    "notes": "Completed forms contain 139 annotated pairs, but companion annotation_progress.json files remain in not_started state."
+  },
+  "independence_checks": {
+    "reviewer_field_isolation": true,
+    "no_partner_fields_present": true,
+    "no_adjudicated_or_consensus_fields_present": true,
+    "exact_rationale_matches": 0,
+    "physical_filesystem_isolation": false,
+    "notes": "Forms have zero cross-contamination. Physical colocation in the workspace constitutes an organizational limitation."
+  },
+  "grade_minus_1_cases": {
+    "total_occurrences": 7,
+    "quarantined_count": 7,
+    "resolved_count": 0,
+    "cases": [
+      {
+        "pair_id": "CAT4_P024_P028",
+        "category_id": 4,
+        "category_name": "Motherboards",
+        "reviewer": "Reviewer A",
+        "reviewer_role": "reviewer_1",
+        "flow": "asymmetric_directed",
+        "direction": "b_to_a",
+        "original_grade": -1,
+        "original_rationale": "B650 ATX buyer cannot be told whether the X670E-E fits their case: the catalog does not state the board's form factor (only 'premium connectivity'), so fit cannot be judged without guessing.",
+        "clarification_exists": false,
+        "clarification_complete": false,
+        "reassessment_recorded": false,
+        "quarantine_status": "QUARANTINED / NOT READY FOR KAPPA",
+        "partner_evaluation": {
+          "reviewer": "Reviewer B",
+          "flow": "symmetric_scalar",
+          "grade": 2,
+          "rationale": "Both are AM5 socket ATX motherboards with DDR5 support and PCIe 5.0 graphics/storage connectivity..."
+        }
+      },
+      {
+        "pair_id": "CAT8_P047_P048",
+        "category_id": 8,
+        "category_name": "Laptops",
+        "reviewer": "Reviewer B",
+        "reviewer_role": "reviewer_2",
+        "flow": "symmetric_scalar",
+        "direction": "scalar",
+        "original_grade": -1,
+        "original_rationale": "The catalog identifies both as gaming laptops but omits the CPU, exact GPU model, RAM, storage, and display specifications. Those details are essential to determine whether their performance tiers are comparable; assigning a relevance grade would require guessing, so the pair is quarantined.",
+        "clarification_exists": false,
+        "clarification_complete": false,
+        "reassessment_recorded": false,
+        "quarantine_status": "QUARANTINED / NOT READY FOR KAPPA",
+        "partner_evaluation": {
+          "reviewer": "Reviewer A",
+          "flow": "symmetric_scalar",
+          "grade": 2,
+          "rationale": "Both gaming laptops with dedicated graphics at similar price (42,000 vs 45,000). Viable alternative, but not physically interchangeable. Catalog gives no CPU/GPU/RAM models, so judged at role and price tier only."
+        }
+      },
+      {
+        "pair_id": "CAT8_P047_P049",
+        "category_id": 8,
+        "category_name": "Laptops",
+        "reviewer": "Reviewer B",
+        "reviewer_role": "reviewer_2",
+        "flow": "symmetric_scalar",
+        "direction": "scalar",
+        "original_grade": -1,
+        "original_rationale": "The catalog identifies both as gaming laptops but omits the CPU, exact GPU model, RAM, storage, and display specifications. Those details are essential to determine whether their performance tiers are comparable; assigning a relevance grade would require guessing, so the pair is quarantined.",
+        "clarification_exists": false,
+        "clarification_complete": false,
+        "reassessment_recorded": false,
+        "quarantine_status": "QUARANTINED / NOT READY FOR KAPPA",
+        "partner_evaluation": {
+          "reviewer": "Reviewer A",
+          "flow": "symmetric_scalar",
+          "grade": 2,
+          "rationale": "Both gaming laptops with dedicated graphics (42,000 vs 35,000); viable alternative in the same role. Catalog gives no CPU/GPU/RAM models, so judged at role and price tier only."
+        }
+      },
+      {
+        "pair_id": "CAT8_P047_P050",
+        "category_id": 8,
+        "category_name": "Laptops",
+        "reviewer": "Reviewer B",
+        "reviewer_role": "reviewer_2",
+        "flow": "symmetric_scalar",
+        "direction": "scalar",
+        "original_grade": -1,
+        "original_rationale": "The catalog identifies both as gaming laptops but omits the CPU, exact GPU model, RAM, storage, and display specifications. Those details are essential to determine whether their performance tiers are comparable; assigning a relevance grade would require guessing, so the pair is quarantined.",
+        "clarification_exists": false,
+        "clarification_complete": false,
+        "reassessment_recorded": false,
+        "quarantine_status": "QUARANTINED / NOT READY FOR KAPPA",
+        "partner_evaluation": {
+          "reviewer": "Reviewer A",
+          "flow": "symmetric_scalar",
+          "grade": 2,
+          "rationale": "Both gaming laptops with dedicated graphics (42,000 vs 28,000, 1.5x price gap); viable lower-cost alternative. Catalog gives no CPU/GPU/RAM models, so judged at role and price tier only."
+        }
+      },
+      {
+        "pair_id": "CAT8_P048_P049",
+        "category_id": 8,
+        "category_name": "Laptops",
+        "reviewer": "Reviewer B",
+        "reviewer_role": "reviewer_2",
+        "flow": "symmetric_scalar",
+        "direction": "scalar",
+        "original_grade": -1,
+        "original_rationale": "The catalog identifies both as gaming laptops but omits the CPU, exact GPU model, RAM, storage, and display specifications. Those details are essential to determine whether their performance tiers are comparable; assigning a relevance grade would require guessing, so the pair is quarantined.",
+        "clarification_exists": false,
+        "clarification_complete": false,
+        "reassessment_recorded": false,
+        "quarantine_status": "QUARANTINED / NOT READY FOR KAPPA",
+        "partner_evaluation": {
+          "reviewer": "Reviewer A",
+          "flow": "symmetric_scalar",
+          "grade": 2,
+          "rationale": "Both gaming laptops with dedicated graphics (45,000 vs 35,000); viable alternative in the same role. Catalog gives no CPU/GPU/RAM models, so judged at role and price tier only."
+        }
+      },
+      {
+        "pair_id": "CAT8_P048_P050",
+        "category_id": 8,
+        "category_name": "Laptops",
+        "reviewer": "Reviewer B",
+        "reviewer_role": "reviewer_2",
+        "flow": "symmetric_scalar",
+        "direction": "scalar",
+        "original_grade": -1,
+        "original_rationale": "The catalog identifies both as gaming laptops but omits the CPU, exact GPU model, RAM, storage, and display specifications. Those details are essential to determine whether their performance tiers are comparable; assigning a relevance grade would require guessing, so the pair is quarantined.",
+        "clarification_exists": false,
+        "clarification_complete": false,
+        "reassessment_recorded": false,
+        "quarantine_status": "QUARANTINED / NOT READY FOR KAPPA",
+        "partner_evaluation": {
+          "reviewer": "Reviewer A",
+          "flow": "symmetric_scalar",
+          "grade": 2,
+          "rationale": "Both gaming laptops with dedicated graphics (45,000 vs 28,000, 1.6x price gap); viable lower-cost alternative. Catalog gives no CPU/GPU/RAM models, so judged at role and price tier only."
+        }
+      },
+      {
+        "pair_id": "CAT8_P049_P050",
+        "category_id": 8,
+        "category_name": "Laptops",
+        "reviewer": "Reviewer B",
+        "reviewer_role": "reviewer_2",
+        "flow": "symmetric_scalar",
+        "direction": "scalar",
+        "original_grade": -1,
+        "original_rationale": "The catalog identifies both as gaming laptops but omits the CPU, exact GPU model, RAM, storage, and display specifications. Those details are essential to determine whether their performance tiers are comparable; assigning a relevance grade would require guessing, so the pair is quarantined.",
+        "clarification_exists": false,
+        "clarification_complete": false,
+        "reassessment_recorded": false,
+        "quarantine_status": "QUARANTINED / NOT READY FOR KAPPA",
+        "partner_evaluation": {
+          "reviewer": "Reviewer A",
+          "flow": "symmetric_scalar",
+          "grade": 2,
+          "rationale": "Both gaming laptops with dedicated graphics (35,000 vs 28,000); viable alternative in the same role. Catalog gives no CPU/GPU/RAM models, so judged at role and price tier only."
+        }
+      }
+    ]
+  },
+  "consistency_findings": {
+    "flow_errors": 0,
+    "grade_errors": 0,
+    "missing_rationales": 0,
+    "flag_disagreement_count": 45,
+    "flag_disagreement_pct": 32.37,
+    "notable_discrepancies": [
+      "Category 8 (Laptops): Reviewer A assigned Grade 2 on role/price, while Reviewer B quarantined all 6 pairs as Grade -1 due to omitted hardware specs.",
+      "Category 2 (GPUs): 60.7% flag disagreement (17/28 pairs) where Reviewer B marked directional asymmetry for tier upgrade/downgrades while Reviewer A marked symmetric alternative.",
+      "Category 6 (PSUs): 70.0% flag disagreement (7/10 pairs) where Reviewer B marked wattage step-ups as asymmetric."
+    ]
+  },
+  "inter_rater_agreement": {
+    "binary_asymmetry_flag_agreement": {
+      "metric": "cohens_unweighted_kappa_binary",
+      "total_pairs": 139,
+      "both_symmetric": 70,
+      "both_asymmetric": 24,
+      "r1_sym_r2_asym": 33,
+      "r1_asym_r2_sym": 12,
+      "observed_agreement_pct": 67.63,
+      "expected_agreement_pct": 54.33,
+      "kappa_bin": 0.2911,
+      "interpretation": "Fair to poor agreement on asymmetry classification (kappa_bin = 0.2911)"
+    },
+    "strata": {
+      "S_sym": {
+        "description": "Symmetric Scalar Stratum (both original flags False)",
+        "total_candidate_pairs": 70,
+        "quarantined_pairs_count": 6,
+        "quarantined_pair_ids": [
+          "CAT8_P047_P048",
+          "CAT8_P047_P049",
+          "CAT8_P047_P050",
+          "CAT8_P048_P049",
+          "CAT8_P048_P050",
+          "CAT8_P049_P050"
+        ],
+        "eligible_sample_size_n": 64,
+        "confusion_matrix_r1_row_r2_col": [
+          [
+            28,
+            6,
+            0
+          ],
+          [
+            0,
+            15,
+            1
+          ],
+          [
+            0,
+            5,
+            9
+          ]
+        ],
+        "exact_agreement_count": 52,
+        "exact_agreement_pct": 81.25,
+        "quadratic_weighted_kappa": 0.8395,
+        "sample_size_gate_met": true,
+        "kappa_threshold_met": true,
+        "stratum_verdict": "PASS (on unflagged units; pending Grade -1 resolution for full stratum)"
+      },
+      "S_atb": {
+        "description": "Directional Stratum Query A -> Candidate B (both original flags True)",
+        "total_candidate_pairs": 24,
+        "quarantined_pairs_count": 0,
+        "eligible_sample_size_n": 24,
+        "confusion_matrix_r1_row_r2_col": [
+          [
+            5,
+            1,
+            0
+          ],
+          [
+            3,
+            13,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ]
+        ],
+        "exact_agreement_count": 18,
+        "exact_agreement_pct": 75.0,
+        "quadratic_weighted_kappa": 0.55,
+        "sample_size_gate_met": true,
+        "kappa_threshold_met": false,
+        "stratum_verdict": "FAIL (kw = 0.5500 < 0.80 threshold)"
+      },
+      "S_bta": {
+        "description": "Directional Stratum Query B -> Candidate A (both original flags True)",
+        "total_candidate_pairs": 24,
+        "quarantined_pairs_count": 0,
+        "eligible_sample_size_n": 24,
+        "confusion_matrix_r1_row_r2_col": [
+          [
+            14,
+            0,
+            0
+          ],
+          [
+            2,
+            5,
+            0
+          ],
+          [
+            0,
+            3,
+            0
+          ]
+        ],
+        "exact_agreement_count": 19,
+        "exact_agreement_pct": 79.17,
+        "quadratic_weighted_kappa": 0.7273,
+        "sample_size_gate_met": true,
+        "kappa_threshold_met": false,
+        "stratum_verdict": "FAIL (kw = 0.7273 < 0.80 threshold)"
+      },
+      "pooled_descriptive": {
+        "description": "Pooled across S_sym, S_atb, S_bta (Correlated units - Headline only)",
+        "total_units_n": 112,
+        "confusion_matrix": [
+          [
+            47,
+            7,
+            0
+          ],
+          [
+            5,
+            33,
+            1
+          ],
+          [
+            0,
+            10,
+            9
+          ]
+        ],
+        "exact_agreement_count": 89,
+        "exact_agreement_pct": 79.46,
+        "quadratic_weighted_kappa": 0.7885
+      }
+    }
+  },
+  "excluded_cases": {
+    "asymmetry_flag_disagreement": {
+      "count": 45,
+      "pct_of_total_pairs": 32.37,
+      "policy": "Excluded from ordinal Kappa strata (S_sym, S_atb, S_bta); counted in kappa_bin only; routed to adjudication"
+    },
+    "unresolved_grade_minus_1_quarantine": {
+      "count": 6,
+      "pairs": [
+        "CAT8_P047_P048",
+        "CAT8_P047_P049",
+        "CAT8_P047_P050",
+        "CAT8_P048_P049",
+        "CAT8_P048_P050",
+        "CAT8_P049_P050"
+      ],
+      "policy": "Excluded from Kappa calculation until specification clarification completes"
+    }
+  },
+  "readiness_decisions": {
+    "package_integrity": "PASS WITH WARNINGS",
+    "reviewer_independence": "PASS WITH WARNINGS",
+    "grade_minus_1_resolution": "BLOCKED",
+    "inter_rater_agreement": "BLOCKED / FAIL",
+    "consensus_adjudication_readiness": "BLOCKED"
+  },
+  "recommended_actions": [
+    "1. Execute Phase 2 Grade -1 Specification Clarification for all 7 quarantined cases (6 laptop pairs in Cat 8, 1 motherboard pair in Cat 4).",
+    "2. Record manufacturer/OEM evidence (source_name, source_url, checked_specification, clarification_outcome) and have both reviewers independently derive resolved_pre_kappa.",
+    "3. Synchronize companion annotation_progress.json files with completed annotation forms in both reviewer directories.",
+    "4. Re-calculate S_sym Kappa with resolved_pre_kappa values once Category 8 clarification completes.",
+    "5. Conduct guideline realignment / adjudication on directional asymmetry definitions (especially in GPUs and PSUs where kappa_bin = 0.2911 and S_atb = 0.5500 failed the 0.80 threshold).",
+    "6. Do not compile ground_truth_v1.json until clarification and adjudication order-of-operations are fully complete."
+  ]
+}

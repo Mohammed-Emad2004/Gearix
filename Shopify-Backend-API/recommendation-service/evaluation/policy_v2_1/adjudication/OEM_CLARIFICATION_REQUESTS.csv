@@ -1,0 +1,4 @@
+category,target_products,decision_critical_specifications_to_request,priority,impacted_tracks
+CAT8 Laptops,"ASUS TUF F15, Dell G15, HP Victus 15, Lenovo IdeaPad 3","CPU tier, exact GPU model/VRAM, installed RAM, display refresh/resolution, internal SSD type",P1 (Highest),DR & PA (all 24 judgments)
+CAT4 Motherboards,ASUS ROG STRIX X670E-E GAMING WIFI (P024),Official physical form factor specification (ATX / E-ATX),P1 (High),DR case-fit directions
+CAT7 CPU Coolers,"Cooler Master ML240L, Corsair H150i, DeepCool AG400, Noctua NH-D15, Thermalright PA120 SE","Supported socket brackets (AM4, AM5, LGA1700), TDP rating, RAM clearance height, case radiator clearance",P2 (Medium),DR in-place fit

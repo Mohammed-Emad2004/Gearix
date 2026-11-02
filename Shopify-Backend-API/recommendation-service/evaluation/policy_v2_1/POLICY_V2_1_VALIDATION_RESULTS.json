@@ -1,0 +1,171 @@
+{
+  "validation_run_at": "2026-10-31T21:04:49.832495+00:00",
+  "policy_version": "2.1-draft",
+  "schema_version": "2.1",
+  "checks": [
+    {
+      "id": "C16",
+      "name": "All JSON files parse successfully",
+      "result": "PASS",
+      "detail": "All 6 JSON artifacts parsed and round-tripped byte-for-byte equal.",
+      "metrics": {
+        "files": [
+          "ANNOTATION_SCHEMA_V2_1.json",
+          "ANNOTATION_FORM_V2_1_TEMPLATE.json",
+          "ANNOTATION_FORM_V2_1_REVIEWER_A.json",
+          "ANNOTATION_FORM_V2_1_REVIEWER_B.json",
+          "ADJUDICATION_SCHEMA_V2_1.json",
+          "ADJUDICATION_RECORD_V2_1_EMPTY.json"
+        ]
+      }
+    },
+    {
+      "id": "C1",
+      "name": "Exactly 139 unique Pair IDs",
+      "result": "PASS",
+      "detail": "count=139 unique=139",
+      "metrics": {}
+    },
+    {
+      "id": "C2",
+      "name": "All Pair IDs match the canonical dataset",
+      "result": "PASS",
+      "detail": "same_set=True",
+      "metrics": {
+        "canonical": 139,
+        "form": 139
+      }
+    },
+    {
+      "id": "C3",
+      "name": "Product IDs and names match the frozen snapshot",
+      "result": "PASS",
+      "detail": "mismatches=0",
+      "metrics": {}
+    },
+    {
+      "id": "C4",
+      "name": "Reviewer A and Reviewer B forms share the same 139 Pair IDs",
+      "result": "PASS",
+      "detail": "A=139 B=139",
+      "metrics": {}
+    },
+    {
+      "id": "C9",
+      "name": "No new track grade is pre-filled; all statuses NOT_REVIEWED",
+      "result": "PASS",
+      "detail": "judgment_slots_checked=556",
+      "metrics": {
+        "slots_per_form": 556
+      }
+    },
+    {
+      "id": "C10",
+      "name": "No historical grade-field name or value appears in any V2.1 artifact",
+      "result": "PASS",
+      "detail": "hits=[]",
+      "metrics": {}
+    },
+    {
+      "id": "C5",
+      "name": "No Reviewer A content in Reviewer B's new fields",
+      "result": "PASS",
+      "detail": "contamination_pairs=0",
+      "metrics": {}
+    },
+    {
+      "id": "C6",
+      "name": "No Reviewer B content in Reviewer A's new fields",
+      "result": "PASS",
+      "detail": "contamination_pairs=0",
+      "metrics": {}
+    },
+    {
+      "id": "C7",
+      "name": "Direct Replacement fields separate from Purchase Alternative fields",
+      "result": "PASS",
+      "detail": "",
+      "metrics": {}
+    },
+    {
+      "id": "C8",
+      "name": "Both directions exist for every track (and every reviewer form is structurally identical)",
+      "result": "PASS",
+      "detail": "pairs=139 tracks_per_pair=2 directions_per_track=2",
+      "metrics": {
+        "direction_slots_per_form": 556
+      }
+    },
+    {
+      "id": "C11",
+      "name": "Grade -1 distinct from 0 and from pending/status domains",
+      "result": "PASS",
+      "detail": "",
+      "metrics": {}
+    },
+    {
+      "id": "C12",
+      "name": "Asymmetry flags follow the documented derivation rule (synthetic matrix)",
+      "result": "PASS",
+      "detail": "(2, 'GRADED')/(2, 'GRADED')->SYMMETRIC got SYMMETRIC; (2, 'GRADED')/(0, 'GRADED')->ASYMMETRIC got ASYMMETRIC; (None, 'NOT_REVIEWED')/(2, 'GRADED')->PENDING got PENDING ...",
+      "metrics": {}
+    },
+    {
+      "id": "C13",
+      "name": "Kappa inputs extractable independently per track (exercised on blank forms)",
+      "result": "PASS",
+      "detail": "DR units=0, PA units=0, 139 unresolved-flag exclusions each; tracks never mixed",
+      "metrics": {}
+    },
+    {
+      "id": "C14",
+      "name": "Historical original flags not used as new track strata",
+      "result": "PASS",
+      "detail": "V2.1 strata derive only from per-track per-reviewer flags under the documented rule",
+      "metrics": {}
+    },
+    {
+      "id": "C13b",
+      "name": "Kappa pipeline + kappa math exercised on SYNTHETIC_TEST labels",
+      "result": "PASS",
+      "detail": "synthetic extraction: sym=1, atb=2, bta=2 ordinal units (flag-disagreement pair CAT1_P001_P005 excluded from ordinal strata, counted in kappa_bin); synthetic kw(atb)=1.0000, kw(bta)=1.0000, demo kappa_bin=0.5 (n=4, raw agreement 75.0%, confusion matrix [[1, 0], [1, 2]]). No project data graded.",
+      "metrics": {
+        "synthetic_metric_labels": [
+          "kw_atb",
+          "kw_bta",
+          "kappa_bin"
+        ],
+        "excluded_flag_disagreement": 1
+      }
+    },
+    {
+      "id": "C15",
+      "name": "Adjudication values isolated from reviewer annotation values",
+      "result": "PASS",
+      "detail": "no adjudication field-name exists in the annotation schema; no reviewer field-name exists in the adjudication schema (only read-only clarification_id pointers allowed)",
+      "metrics": {}
+    },
+    {
+      "id": "C17",
+      "name": "JSON Schema validates reviewer form and adjudication examples",
+      "result": "PASS",
+      "detail": "schema-validation errors: form_b=0, template=0, empty_adjudication=0, example=0; meta-schema self-check passed=True",
+      "metrics": {}
+    },
+    {
+      "id": "C17b",
+      "name": "Filled ADJUDICATED structure validated with SYNTHETIC_TEST labels",
+      "result": "PASS",
+      "detail": "errors=0",
+      "metrics": {}
+    }
+  ],
+  "totals": {
+    "pairs": 139,
+    "judgment_slots_per_form": 556,
+    "directional_slots_per_track_per_form": 278,
+    "flag_slots_per_form_per_track": 139,
+    "checks_total": 19,
+    "checks_passed": 19
+  }
+}

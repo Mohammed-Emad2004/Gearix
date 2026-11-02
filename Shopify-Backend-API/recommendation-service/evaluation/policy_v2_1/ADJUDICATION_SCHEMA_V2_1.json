@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gearix.example/schemas/policy_v2_1/adjudication-record.schema.json",
+  "title": "Gearix Similar Products  -  Policy V2.1 Adjudication Record",
+  "description": "SEPARATE adjudication data model. Independent reviewer annotations are NEVER overwritten and adjudicated grades are NEVER written into reviewer annotation fields; adjudicated values are never inputs to Cohen's Kappa. -1 is not a valid adjudication output: quarantined directions remain PENDING/DEFERRED. This registry resides apart from reviewer forms and is referenced, not embedded.",
+  "type": "object",
+  "required": [
+    "schema",
+    "schema_version",
+    "policy_version",
+    "record_kind",
+    "adjudications"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "gearix-similar-products-adjudication-record-v2_1"
+    },
+    "schema_version": {
+      "const": "2.1"
+    },
+    "policy_version": {
+      "const": "2.1-draft"
+    },
+    "record_kind": {
+      "enum": [
+        "EMPTY_REGISTRY",
+        "EXAMPLE",
+        "WORKING"
+      ]
+    },
+    "isolation_rules": {
+      "type": "object",
+      "description": "Structural isolation contract between the two data models.",
+      "required": [
+        "reviewer_annotations_immutable",
+        "no_adjudication_fields_in_reviewer_forms",
+        "no_reviewer_writeback",
+        "kappa_never_uses_adjudicated_values"
+      ],
+      "properties": {
+        "reviewer_annotations_immutable": {
+          "const": true
+        },
+        "no_adjudication_fields_in_reviewer_forms": {
+          "const": true
+        },
+        "no_reviewer_writeback": {
+          "const": true
+        },
+        "kappa_never_uses_adjudicated_values": {
+          "const": true
+        }
+      }
+    },
+    "generation_metadata": {
+      "type": "object",
+      "description": "Provenance of this adjudication registry (informational)."
+    },
+    "adjudications": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "$ref": "#/$defs/adjudication_pair"
+      },
+      "description": "One record per pair and track, or an EMPTY_REGISTRY while no adjudication has been performed."
+    }
+  },
+  "$defs": {
+    "evidence_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_name",
+        "source_url",
+        "checked_specification",
+        "evidence_class"
+      ],
+      "properties": {
+        "source_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        },
+        "checked_specification": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_class": {
+          "enum": [
+            "catalog_snapshot_v1",
+            "external_oem_clarification",
+            "external_advisory_non_ground_truth"
+          ]
+        },
+        "accessed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "adjudication_track": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "adjudicated_a_to_b",
+        "adjudicated_b_to_a",
+        "adjudicated_asymmetry_classification",
+        "adjudicator",
+        "adjudication_timestamp",
+        "evidence_references",
+        "decision_rationale",
+        "status"
+      ],
+      "properties": {
+        "adjudicated_a_to_b": {
+          "description": "Adjudicated grade; -1 is NOT a valid adjudication output (quarantined directions stay PENDING/DEFERRED).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "enum": [
+            3,
+            2,
+            0,
+            null
+          ]
+        },
+        "adjudicated_b_to_a": {
+          "description": "Adjudicated grade; -1 is NOT a valid adjudication output.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "enum": [
+            3,
+            2,
+            0,
+            null
+          ]
+        },
+        "adjudicated_asymmetry_classification": {
+          "description": "Track-level classification derived from the two adjudicated grades; PENDING until both are decided.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "SYMMETRIC",
+            "ASYMMETRIC",
+            "PENDING",
+            null
+          ]
+        },
+        "adjudicator": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 0
+        },
+        "adjudication_timestamp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "evidence_references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence_reference"
+          }
+        },
+        "decision_rationale": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "PENDING_ADJUDICATION",
+            "IN_PROGRESS",
+            "ADJUDICATED",
+            "DEFERRED_QUARANTINE"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "PENDING_ADJUDICATION"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "adjudicated_a_to_b": {
+                "type": "null"
+              },
+              "adjudicated_b_to_a": {
+                "type": "null"
+              },
+              "adjudicated_asymmetry_classification": {
+                "enum": [
+                  null,
+                  "PENDING"
+                ]
+              },
+              "adjudicator": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "maxLength": 0
+              },
+              "adjudication_timestamp": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "ADJUDICATED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "adjudicated_a_to_b": {
+                "enum": [
+                  3,
+                  2,
+                  0
+                ]
+              },
+              "adjudicated_b_to_a": {
+                "enum": [
+                  3,
+                  2,
+                  0
+                ]
+              },
+              "adjudicated_asymmetry_classification": {
+                "enum": [
+                  "SYMMETRIC",
+                  "ASYMMETRIC"
+                ]
+              },
+              "adjudicator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "adjudication_timestamp": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "decision_rationale": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "adjudicated_a_to_b",
+              "adjudicated_b_to_a",
+              "adjudicated_asymmetry_classification",
+              "adjudicator",
+              "adjudication_timestamp",
+              "decision_rationale"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "DEFERRED_QUARANTINE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "adjudicated_a_to_b": {
+                "type": "null",
+                "description": "Grade -1 unresolved for a decision-critical direction; deferred, never graded."
+              },
+              "adjudicated_b_to_a": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "adjudication_pair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_id",
+        "policy_version",
+        "direct_replacement",
+        "purchase_alternative"
+      ],
+      "properties": {
+        "pair_id": {
+          "type": "string",
+          "pattern": "^CAT[1-8]_P\\d{3}_P\\d{3}$"
+        },
+        "policy_version": {
+          "const": "2.1-draft"
+        },
+        "direct_replacement": {
+          "$ref": "#/$defs/adjudication_track"
+        },
+        "purchase_alternative": {
+          "$ref": "#/$defs/adjudication_track"
+        },
+        "clarification_record_references": {
+          "description": "Pointers (clarification_id list) into reviewer forms' clarification records supporting the adjudication; no grade values duplicated here.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

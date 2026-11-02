@@ -1,0 +1,3507 @@
+{
+  "package_version": "1.1.3",
+  "dataset_version": "1.1.3",
+  "reviewer_id": "reviewer_B",
+  "reviewer_role": "reviewer_2",
+  "display_name": "Reviewer B",
+  "generated_at": "2026-10-30T22:03:20.531316+00:00",
+  "source_dataset": "annotation_pairs_v1.json",
+  "catalog_snapshot_source": "catalog_snapshot_v1.json",
+  "total_pairs": 139,
+  "pairs_by_category": {
+    "1": 28,
+    "2": 28,
+    "3": 15,
+    "4": 21,
+    "5": 21,
+    "6": 10,
+    "7": 10,
+    "8": 6
+  },
+  "annotation_legend": {
+    "grade_3": "Highly Relevant (Drop-In Replacement: same platform/interface, physically interchangeable)",
+    "grade_2": "Relevant (Purchase Alternative: same hardware role, may require a platform/family move)",
+    "grade_0": "Not Relevant (Incompatible platform / extreme tier mismatch)",
+    "grade_-1": "Insufficient Information (Requires specification clarification before adjudication)",
+    "asymmetry_flag": "Set reviewer_2_is_asymmetric to false if substitutability is symmetric; true if directional",
+    "flow_exclusivity": "If reviewer_2_is_asymmetric is false: fill reviewer_2_grade and reviewer_2_rationale; leave reviewer_2_directed_grades null. If true: leave scalar fields null; fill reviewer_2_directed_grades with a_to_b and b_to_a.",
+    "grade_-1_policy": "Quarantine flag; use only when catalog evidence is insufficient to evaluate without guessing; external evidence allowed ONLY during post-annotation clarification."
+  },
+  "pairs": [
+    {
+      "pair_id": "CAT1_P001_P002",
+      "category_id": 1,
+      "product_a": {
+        "id": 1,
+        "name": "AMD Ryzen 5 5600",
+        "price": 4500.0,
+        "description": "AMD Ryzen 5 5600 desktop processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, suitable for gaming and everyday computing.",
+        "stockQuantity": 10,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 2,
+        "name": "AMD Ryzen 5 5600X",
+        "price": 5200.0,
+        "description": "AMD Ryzen 5 5600X processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, high performance for gaming and productivity.",
+        "stockQuantity": 8,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P001_P003",
+      "category_id": 1,
+      "product_a": {
+        "id": 1,
+        "name": "AMD Ryzen 5 5600",
+        "price": 4500.0,
+        "description": "AMD Ryzen 5 5600 desktop processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, suitable for gaming and everyday computing.",
+        "stockQuantity": 10,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 3,
+        "name": "AMD Ryzen 7 5800X",
+        "price": 7500.0,
+        "description": "AMD Ryzen 7 5800X desktop CPU, 8 cores, 16 threads, Zen 3 architecture, AM4 socket, designed for demanding gaming and multitasking.",
+        "stockQuantity": 5,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P001_P004",
+      "category_id": 1,
+      "product_a": {
+        "id": 1,
+        "name": "AMD Ryzen 5 5600",
+        "price": 4500.0,
+        "description": "AMD Ryzen 5 5600 desktop processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, suitable for gaming and everyday computing.",
+        "stockQuantity": 10,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 4,
+        "name": "AMD Ryzen 7 7800X3D",
+        "price": 16500.0,
+        "description": "AMD Ryzen 7 7800X3D gaming processor, 8 cores, 16 threads, 3D V-Cache technology, AM5 socket, optimized for high gaming performance.",
+        "stockQuantity": 4,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P001_P005",
+      "category_id": 1,
+      "product_a": {
+        "id": 1,
+        "name": "AMD Ryzen 5 5600",
+        "price": 4500.0,
+        "description": "AMD Ryzen 5 5600 desktop processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, suitable for gaming and everyday computing.",
+        "stockQuantity": 10,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 5,
+        "name": "AMD Ryzen 9 7950X",
+        "price": 24000.0,
+        "description": "AMD Ryzen 9 7950X high-end desktop processor, 16 cores, 32 threads, Zen 4 architecture, AM5 socket, designed for professional workloads.",
+        "stockQuantity": 2,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P001_P006",
+      "category_id": 1,
+      "product_a": {
+        "id": 1,
+        "name": "AMD Ryzen 5 5600",
+        "price": 4500.0,
+        "description": "AMD Ryzen 5 5600 desktop processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, suitable for gaming and everyday computing.",
+        "stockQuantity": 10,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 6,
+        "name": "Intel Core i5-12400F",
+        "price": 5000.0,
+        "description": "Intel Core i5-12400F desktop processor, 6 cores, 12 threads, LGA1700 socket, efficient CPU for budget gaming and general computing.",
+        "stockQuantity": 12,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P001_P007",
+      "category_id": 1,
+      "product_a": {
+        "id": 1,
+        "name": "AMD Ryzen 5 5600",
+        "price": 4500.0,
+        "description": "AMD Ryzen 5 5600 desktop processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, suitable for gaming and everyday computing.",
+        "stockQuantity": 10,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 7,
+        "name": "Intel Core i5-13400F",
+        "price": 7500.0,
+        "description": "Intel Core i5-13400F processor, 10 cores including performance and efficient cores, 16 threads, LGA1700 socket, gaming and productivity.",
+        "stockQuantity": 7,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P001_P008",
+      "category_id": 1,
+      "product_a": {
+        "id": 1,
+        "name": "AMD Ryzen 5 5600",
+        "price": 4500.0,
+        "description": "AMD Ryzen 5 5600 desktop processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, suitable for gaming and everyday computing.",
+        "stockQuantity": 10,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 8,
+        "name": "Intel Core i7-13700K",
+        "price": 14500.0,
+        "description": "Intel Core i7-13700K unlocked desktop CPU, 16 cores, 24 threads, LGA1700 socket, suitable for gaming, streaming and heavy workloads.",
+        "stockQuantity": 3,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P002_P003",
+      "category_id": 1,
+      "product_a": {
+        "id": 2,
+        "name": "AMD Ryzen 5 5600X",
+        "price": 5200.0,
+        "description": "AMD Ryzen 5 5600X processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, high performance for gaming and productivity.",
+        "stockQuantity": 8,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 3,
+        "name": "AMD Ryzen 7 5800X",
+        "price": 7500.0,
+        "description": "AMD Ryzen 7 5800X desktop CPU, 8 cores, 16 threads, Zen 3 architecture, AM4 socket, designed for demanding gaming and multitasking.",
+        "stockQuantity": 5,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P002_P004",
+      "category_id": 1,
+      "product_a": {
+        "id": 2,
+        "name": "AMD Ryzen 5 5600X",
+        "price": 5200.0,
+        "description": "AMD Ryzen 5 5600X processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, high performance for gaming and productivity.",
+        "stockQuantity": 8,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 4,
+        "name": "AMD Ryzen 7 7800X3D",
+        "price": 16500.0,
+        "description": "AMD Ryzen 7 7800X3D gaming processor, 8 cores, 16 threads, 3D V-Cache technology, AM5 socket, optimized for high gaming performance.",
+        "stockQuantity": 4,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P002_P005",
+      "category_id": 1,
+      "product_a": {
+        "id": 2,
+        "name": "AMD Ryzen 5 5600X",
+        "price": 5200.0,
+        "description": "AMD Ryzen 5 5600X processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, high performance for gaming and productivity.",
+        "stockQuantity": 8,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 5,
+        "name": "AMD Ryzen 9 7950X",
+        "price": 24000.0,
+        "description": "AMD Ryzen 9 7950X high-end desktop processor, 16 cores, 32 threads, Zen 4 architecture, AM5 socket, designed for professional workloads.",
+        "stockQuantity": 2,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P002_P006",
+      "category_id": 1,
+      "product_a": {
+        "id": 2,
+        "name": "AMD Ryzen 5 5600X",
+        "price": 5200.0,
+        "description": "AMD Ryzen 5 5600X processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, high performance for gaming and productivity.",
+        "stockQuantity": 8,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 6,
+        "name": "Intel Core i5-12400F",
+        "price": 5000.0,
+        "description": "Intel Core i5-12400F desktop processor, 6 cores, 12 threads, LGA1700 socket, efficient CPU for budget gaming and general computing.",
+        "stockQuantity": 12,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P002_P007",
+      "category_id": 1,
+      "product_a": {
+        "id": 2,
+        "name": "AMD Ryzen 5 5600X",
+        "price": 5200.0,
+        "description": "AMD Ryzen 5 5600X processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, high performance for gaming and productivity.",
+        "stockQuantity": 8,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 7,
+        "name": "Intel Core i5-13400F",
+        "price": 7500.0,
+        "description": "Intel Core i5-13400F processor, 10 cores including performance and efficient cores, 16 threads, LGA1700 socket, gaming and productivity.",
+        "stockQuantity": 7,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P002_P008",
+      "category_id": 1,
+      "product_a": {
+        "id": 2,
+        "name": "AMD Ryzen 5 5600X",
+        "price": 5200.0,
+        "description": "AMD Ryzen 5 5600X processor, 6 cores, 12 threads, Zen 3 architecture, AM4 socket, high performance for gaming and productivity.",
+        "stockQuantity": 8,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 8,
+        "name": "Intel Core i7-13700K",
+        "price": 14500.0,
+        "description": "Intel Core i7-13700K unlocked desktop CPU, 16 cores, 24 threads, LGA1700 socket, suitable for gaming, streaming and heavy workloads.",
+        "stockQuantity": 3,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P003_P004",
+      "category_id": 1,
+      "product_a": {
+        "id": 3,
+        "name": "AMD Ryzen 7 5800X",
+        "price": 7500.0,
+        "description": "AMD Ryzen 7 5800X desktop CPU, 8 cores, 16 threads, Zen 3 architecture, AM4 socket, designed for demanding gaming and multitasking.",
+        "stockQuantity": 5,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 4,
+        "name": "AMD Ryzen 7 7800X3D",
+        "price": 16500.0,
+        "description": "AMD Ryzen 7 7800X3D gaming processor, 8 cores, 16 threads, 3D V-Cache technology, AM5 socket, optimized for high gaming performance.",
+        "stockQuantity": 4,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P003_P005",
+      "category_id": 1,
+      "product_a": {
+        "id": 3,
+        "name": "AMD Ryzen 7 5800X",
+        "price": 7500.0,
+        "description": "AMD Ryzen 7 5800X desktop CPU, 8 cores, 16 threads, Zen 3 architecture, AM4 socket, designed for demanding gaming and multitasking.",
+        "stockQuantity": 5,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 5,
+        "name": "AMD Ryzen 9 7950X",
+        "price": 24000.0,
+        "description": "AMD Ryzen 9 7950X high-end desktop processor, 16 cores, 32 threads, Zen 4 architecture, AM5 socket, designed for professional workloads.",
+        "stockQuantity": 2,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P003_P006",
+      "category_id": 1,
+      "product_a": {
+        "id": 3,
+        "name": "AMD Ryzen 7 5800X",
+        "price": 7500.0,
+        "description": "AMD Ryzen 7 5800X desktop CPU, 8 cores, 16 threads, Zen 3 architecture, AM4 socket, designed for demanding gaming and multitasking.",
+        "stockQuantity": 5,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 6,
+        "name": "Intel Core i5-12400F",
+        "price": 5000.0,
+        "description": "Intel Core i5-12400F desktop processor, 6 cores, 12 threads, LGA1700 socket, efficient CPU for budget gaming and general computing.",
+        "stockQuantity": 12,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P003_P007",
+      "category_id": 1,
+      "product_a": {
+        "id": 3,
+        "name": "AMD Ryzen 7 5800X",
+        "price": 7500.0,
+        "description": "AMD Ryzen 7 5800X desktop CPU, 8 cores, 16 threads, Zen 3 architecture, AM4 socket, designed for demanding gaming and multitasking.",
+        "stockQuantity": 5,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 7,
+        "name": "Intel Core i5-13400F",
+        "price": 7500.0,
+        "description": "Intel Core i5-13400F processor, 10 cores including performance and efficient cores, 16 threads, LGA1700 socket, gaming and productivity.",
+        "stockQuantity": 7,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P003_P008",
+      "category_id": 1,
+      "product_a": {
+        "id": 3,
+        "name": "AMD Ryzen 7 5800X",
+        "price": 7500.0,
+        "description": "AMD Ryzen 7 5800X desktop CPU, 8 cores, 16 threads, Zen 3 architecture, AM4 socket, designed for demanding gaming and multitasking.",
+        "stockQuantity": 5,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 8,
+        "name": "Intel Core i7-13700K",
+        "price": 14500.0,
+        "description": "Intel Core i7-13700K unlocked desktop CPU, 16 cores, 24 threads, LGA1700 socket, suitable for gaming, streaming and heavy workloads.",
+        "stockQuantity": 3,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P004_P005",
+      "category_id": 1,
+      "product_a": {
+        "id": 4,
+        "name": "AMD Ryzen 7 7800X3D",
+        "price": 16500.0,
+        "description": "AMD Ryzen 7 7800X3D gaming processor, 8 cores, 16 threads, 3D V-Cache technology, AM5 socket, optimized for high gaming performance.",
+        "stockQuantity": 4,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 5,
+        "name": "AMD Ryzen 9 7950X",
+        "price": 24000.0,
+        "description": "AMD Ryzen 9 7950X high-end desktop processor, 16 cores, 32 threads, Zen 4 architecture, AM5 socket, designed for professional workloads.",
+        "stockQuantity": 2,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P004_P006",
+      "category_id": 1,
+      "product_a": {
+        "id": 4,
+        "name": "AMD Ryzen 7 7800X3D",
+        "price": 16500.0,
+        "description": "AMD Ryzen 7 7800X3D gaming processor, 8 cores, 16 threads, 3D V-Cache technology, AM5 socket, optimized for high gaming performance.",
+        "stockQuantity": 4,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 6,
+        "name": "Intel Core i5-12400F",
+        "price": 5000.0,
+        "description": "Intel Core i5-12400F desktop processor, 6 cores, 12 threads, LGA1700 socket, efficient CPU for budget gaming and general computing.",
+        "stockQuantity": 12,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P004_P007",
+      "category_id": 1,
+      "product_a": {
+        "id": 4,
+        "name": "AMD Ryzen 7 7800X3D",
+        "price": 16500.0,
+        "description": "AMD Ryzen 7 7800X3D gaming processor, 8 cores, 16 threads, 3D V-Cache technology, AM5 socket, optimized for high gaming performance.",
+        "stockQuantity": 4,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 7,
+        "name": "Intel Core i5-13400F",
+        "price": 7500.0,
+        "description": "Intel Core i5-13400F processor, 10 cores including performance and efficient cores, 16 threads, LGA1700 socket, gaming and productivity.",
+        "stockQuantity": 7,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P004_P008",
+      "category_id": 1,
+      "product_a": {
+        "id": 4,
+        "name": "AMD Ryzen 7 7800X3D",
+        "price": 16500.0,
+        "description": "AMD Ryzen 7 7800X3D gaming processor, 8 cores, 16 threads, 3D V-Cache technology, AM5 socket, optimized for high gaming performance.",
+        "stockQuantity": 4,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 8,
+        "name": "Intel Core i7-13700K",
+        "price": 14500.0,
+        "description": "Intel Core i7-13700K unlocked desktop CPU, 16 cores, 24 threads, LGA1700 socket, suitable for gaming, streaming and heavy workloads.",
+        "stockQuantity": 3,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P005_P006",
+      "category_id": 1,
+      "product_a": {
+        "id": 5,
+        "name": "AMD Ryzen 9 7950X",
+        "price": 24000.0,
+        "description": "AMD Ryzen 9 7950X high-end desktop processor, 16 cores, 32 threads, Zen 4 architecture, AM5 socket, designed for professional workloads.",
+        "stockQuantity": 2,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 6,
+        "name": "Intel Core i5-12400F",
+        "price": 5000.0,
+        "description": "Intel Core i5-12400F desktop processor, 6 cores, 12 threads, LGA1700 socket, efficient CPU for budget gaming and general computing.",
+        "stockQuantity": 12,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P005_P007",
+      "category_id": 1,
+      "product_a": {
+        "id": 5,
+        "name": "AMD Ryzen 9 7950X",
+        "price": 24000.0,
+        "description": "AMD Ryzen 9 7950X high-end desktop processor, 16 cores, 32 threads, Zen 4 architecture, AM5 socket, designed for professional workloads.",
+        "stockQuantity": 2,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 7,
+        "name": "Intel Core i5-13400F",
+        "price": 7500.0,
+        "description": "Intel Core i5-13400F processor, 10 cores including performance and efficient cores, 16 threads, LGA1700 socket, gaming and productivity.",
+        "stockQuantity": 7,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P005_P008",
+      "category_id": 1,
+      "product_a": {
+        "id": 5,
+        "name": "AMD Ryzen 9 7950X",
+        "price": 24000.0,
+        "description": "AMD Ryzen 9 7950X high-end desktop processor, 16 cores, 32 threads, Zen 4 architecture, AM5 socket, designed for professional workloads.",
+        "stockQuantity": 2,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 8,
+        "name": "Intel Core i7-13700K",
+        "price": 14500.0,
+        "description": "Intel Core i7-13700K unlocked desktop CPU, 16 cores, 24 threads, LGA1700 socket, suitable for gaming, streaming and heavy workloads.",
+        "stockQuantity": 3,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P006_P007",
+      "category_id": 1,
+      "product_a": {
+        "id": 6,
+        "name": "Intel Core i5-12400F",
+        "price": 5000.0,
+        "description": "Intel Core i5-12400F desktop processor, 6 cores, 12 threads, LGA1700 socket, efficient CPU for budget gaming and general computing.",
+        "stockQuantity": 12,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 7,
+        "name": "Intel Core i5-13400F",
+        "price": 7500.0,
+        "description": "Intel Core i5-13400F processor, 10 cores including performance and efficient cores, 16 threads, LGA1700 socket, gaming and productivity.",
+        "stockQuantity": 7,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P006_P008",
+      "category_id": 1,
+      "product_a": {
+        "id": 6,
+        "name": "Intel Core i5-12400F",
+        "price": 5000.0,
+        "description": "Intel Core i5-12400F desktop processor, 6 cores, 12 threads, LGA1700 socket, efficient CPU for budget gaming and general computing.",
+        "stockQuantity": 12,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 8,
+        "name": "Intel Core i7-13700K",
+        "price": 14500.0,
+        "description": "Intel Core i7-13700K unlocked desktop CPU, 16 cores, 24 threads, LGA1700 socket, suitable for gaming, streaming and heavy workloads.",
+        "stockQuantity": 3,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT1_P007_P008",
+      "category_id": 1,
+      "product_a": {
+        "id": 7,
+        "name": "Intel Core i5-13400F",
+        "price": 7500.0,
+        "description": "Intel Core i5-13400F processor, 10 cores including performance and efficient cores, 16 threads, LGA1700 socket, gaming and productivity.",
+        "stockQuantity": 7,
+        "categoryId": 1
+      },
+      "product_b": {
+        "id": 8,
+        "name": "Intel Core i7-13700K",
+        "price": 14500.0,
+        "description": "Intel Core i7-13700K unlocked desktop CPU, 16 cores, 24 threads, LGA1700 socket, suitable for gaming, streaming and heavy workloads.",
+        "stockQuantity": 3,
+        "categoryId": 1
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P009_P010",
+      "category_id": 2,
+      "product_a": {
+        "id": 9,
+        "name": "AMD Radeon RX 7600 8GB",
+        "price": 15000.0,
+        "description": "AMD Radeon RX 7600 graphics card with 8GB GDDR6 memory, RDNA 3 architecture, designed for 1080p gaming.",
+        "stockQuantity": 7,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 10,
+        "name": "AMD Radeon RX 7700 XT 12GB",
+        "price": 26000.0,
+        "description": "AMD Radeon RX 7700 XT GPU with 12GB GDDR6 VRAM, RDNA 3 architecture, suitable for 1440p gaming and graphics workloads.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P009_P011",
+      "category_id": 2,
+      "product_a": {
+        "id": 9,
+        "name": "AMD Radeon RX 7600 8GB",
+        "price": 15000.0,
+        "description": "AMD Radeon RX 7600 graphics card with 8GB GDDR6 memory, RDNA 3 architecture, designed for 1080p gaming.",
+        "stockQuantity": 7,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 11,
+        "name": "AMD Radeon RX 7800 XT 16GB",
+        "price": 31000.0,
+        "description": "AMD Radeon RX 7800 XT graphics card, 16GB GDDR6 memory, RDNA 3 architecture, designed for high performance 1440p gaming.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P009_P012",
+      "category_id": 2,
+      "product_a": {
+        "id": 9,
+        "name": "AMD Radeon RX 7600 8GB",
+        "price": 15000.0,
+        "description": "AMD Radeon RX 7600 graphics card with 8GB GDDR6 memory, RDNA 3 architecture, designed for 1080p gaming.",
+        "stockQuantity": 7,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 12,
+        "name": "NVIDIA GeForce RTX 4060 8GB",
+        "price": 18000.0,
+        "description": "NVIDIA GeForce RTX 4060 graphics card with 8GB GDDR6 VRAM, Ada Lovelace architecture, DLSS 3 support, suitable for 1080p gaming.",
+        "stockQuantity": 6,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P009_P013",
+      "category_id": 2,
+      "product_a": {
+        "id": 9,
+        "name": "AMD Radeon RX 7600 8GB",
+        "price": 15000.0,
+        "description": "AMD Radeon RX 7600 graphics card with 8GB GDDR6 memory, RDNA 3 architecture, designed for 1080p gaming.",
+        "stockQuantity": 7,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 13,
+        "name": "NVIDIA GeForce RTX 4060 Ti 8GB",
+        "price": 22000.0,
+        "description": "NVIDIA GeForce RTX 4060 Ti graphics card, 8GB GDDR6 memory, ray tracing and DLSS 3 support, designed for high quality gaming.",
+        "stockQuantity": 5,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P009_P014",
+      "category_id": 2,
+      "product_a": {
+        "id": 9,
+        "name": "AMD Radeon RX 7600 8GB",
+        "price": 15000.0,
+        "description": "AMD Radeon RX 7600 graphics card with 8GB GDDR6 memory, RDNA 3 architecture, designed for 1080p gaming.",
+        "stockQuantity": 7,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 14,
+        "name": "NVIDIA GeForce RTX 4070 12GB",
+        "price": 29000.0,
+        "description": "NVIDIA GeForce RTX 4070 GPU with 12GB GDDR6X VRAM, Ada Lovelace architecture, ray tracing and DLSS 3, suitable for 1440p gaming.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P009_P015",
+      "category_id": 2,
+      "product_a": {
+        "id": 9,
+        "name": "AMD Radeon RX 7600 8GB",
+        "price": 15000.0,
+        "description": "AMD Radeon RX 7600 graphics card with 8GB GDDR6 memory, RDNA 3 architecture, designed for 1080p gaming.",
+        "stockQuantity": 7,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 15,
+        "name": "NVIDIA GeForce RTX 4070 SUPER 12GB",
+        "price": 34000.0,
+        "description": "NVIDIA GeForce RTX 4070 SUPER graphics card with 12GB GDDR6X memory, high performance gaming and content creation GPU.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P009_P016",
+      "category_id": 2,
+      "product_a": {
+        "id": 9,
+        "name": "AMD Radeon RX 7600 8GB",
+        "price": 15000.0,
+        "description": "AMD Radeon RX 7600 graphics card with 8GB GDDR6 memory, RDNA 3 architecture, designed for 1080p gaming.",
+        "stockQuantity": 7,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 16,
+        "name": "NVIDIA GeForce RTX 4080 SUPER 16GB",
+        "price": 52000.0,
+        "description": "NVIDIA GeForce RTX 4080 SUPER GPU with 16GB GDDR6X VRAM, advanced ray tracing and DLSS, designed for high-end gaming.",
+        "stockQuantity": 2,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P010_P011",
+      "category_id": 2,
+      "product_a": {
+        "id": 10,
+        "name": "AMD Radeon RX 7700 XT 12GB",
+        "price": 26000.0,
+        "description": "AMD Radeon RX 7700 XT GPU with 12GB GDDR6 VRAM, RDNA 3 architecture, suitable for 1440p gaming and graphics workloads.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 11,
+        "name": "AMD Radeon RX 7800 XT 16GB",
+        "price": 31000.0,
+        "description": "AMD Radeon RX 7800 XT graphics card, 16GB GDDR6 memory, RDNA 3 architecture, designed for high performance 1440p gaming.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P010_P012",
+      "category_id": 2,
+      "product_a": {
+        "id": 10,
+        "name": "AMD Radeon RX 7700 XT 12GB",
+        "price": 26000.0,
+        "description": "AMD Radeon RX 7700 XT GPU with 12GB GDDR6 VRAM, RDNA 3 architecture, suitable for 1440p gaming and graphics workloads.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 12,
+        "name": "NVIDIA GeForce RTX 4060 8GB",
+        "price": 18000.0,
+        "description": "NVIDIA GeForce RTX 4060 graphics card with 8GB GDDR6 VRAM, Ada Lovelace architecture, DLSS 3 support, suitable for 1080p gaming.",
+        "stockQuantity": 6,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P010_P013",
+      "category_id": 2,
+      "product_a": {
+        "id": 10,
+        "name": "AMD Radeon RX 7700 XT 12GB",
+        "price": 26000.0,
+        "description": "AMD Radeon RX 7700 XT GPU with 12GB GDDR6 VRAM, RDNA 3 architecture, suitable for 1440p gaming and graphics workloads.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 13,
+        "name": "NVIDIA GeForce RTX 4060 Ti 8GB",
+        "price": 22000.0,
+        "description": "NVIDIA GeForce RTX 4060 Ti graphics card, 8GB GDDR6 memory, ray tracing and DLSS 3 support, designed for high quality gaming.",
+        "stockQuantity": 5,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P010_P014",
+      "category_id": 2,
+      "product_a": {
+        "id": 10,
+        "name": "AMD Radeon RX 7700 XT 12GB",
+        "price": 26000.0,
+        "description": "AMD Radeon RX 7700 XT GPU with 12GB GDDR6 VRAM, RDNA 3 architecture, suitable for 1440p gaming and graphics workloads.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 14,
+        "name": "NVIDIA GeForce RTX 4070 12GB",
+        "price": 29000.0,
+        "description": "NVIDIA GeForce RTX 4070 GPU with 12GB GDDR6X VRAM, Ada Lovelace architecture, ray tracing and DLSS 3, suitable for 1440p gaming.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P010_P015",
+      "category_id": 2,
+      "product_a": {
+        "id": 10,
+        "name": "AMD Radeon RX 7700 XT 12GB",
+        "price": 26000.0,
+        "description": "AMD Radeon RX 7700 XT GPU with 12GB GDDR6 VRAM, RDNA 3 architecture, suitable for 1440p gaming and graphics workloads.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 15,
+        "name": "NVIDIA GeForce RTX 4070 SUPER 12GB",
+        "price": 34000.0,
+        "description": "NVIDIA GeForce RTX 4070 SUPER graphics card with 12GB GDDR6X memory, high performance gaming and content creation GPU.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P010_P016",
+      "category_id": 2,
+      "product_a": {
+        "id": 10,
+        "name": "AMD Radeon RX 7700 XT 12GB",
+        "price": 26000.0,
+        "description": "AMD Radeon RX 7700 XT GPU with 12GB GDDR6 VRAM, RDNA 3 architecture, suitable for 1440p gaming and graphics workloads.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 16,
+        "name": "NVIDIA GeForce RTX 4080 SUPER 16GB",
+        "price": 52000.0,
+        "description": "NVIDIA GeForce RTX 4080 SUPER GPU with 16GB GDDR6X VRAM, advanced ray tracing and DLSS, designed for high-end gaming.",
+        "stockQuantity": 2,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P011_P012",
+      "category_id": 2,
+      "product_a": {
+        "id": 11,
+        "name": "AMD Radeon RX 7800 XT 16GB",
+        "price": 31000.0,
+        "description": "AMD Radeon RX 7800 XT graphics card, 16GB GDDR6 memory, RDNA 3 architecture, designed for high performance 1440p gaming.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 12,
+        "name": "NVIDIA GeForce RTX 4060 8GB",
+        "price": 18000.0,
+        "description": "NVIDIA GeForce RTX 4060 graphics card with 8GB GDDR6 VRAM, Ada Lovelace architecture, DLSS 3 support, suitable for 1080p gaming.",
+        "stockQuantity": 6,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P011_P013",
+      "category_id": 2,
+      "product_a": {
+        "id": 11,
+        "name": "AMD Radeon RX 7800 XT 16GB",
+        "price": 31000.0,
+        "description": "AMD Radeon RX 7800 XT graphics card, 16GB GDDR6 memory, RDNA 3 architecture, designed for high performance 1440p gaming.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 13,
+        "name": "NVIDIA GeForce RTX 4060 Ti 8GB",
+        "price": 22000.0,
+        "description": "NVIDIA GeForce RTX 4060 Ti graphics card, 8GB GDDR6 memory, ray tracing and DLSS 3 support, designed for high quality gaming.",
+        "stockQuantity": 5,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P011_P014",
+      "category_id": 2,
+      "product_a": {
+        "id": 11,
+        "name": "AMD Radeon RX 7800 XT 16GB",
+        "price": 31000.0,
+        "description": "AMD Radeon RX 7800 XT graphics card, 16GB GDDR6 memory, RDNA 3 architecture, designed for high performance 1440p gaming.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 14,
+        "name": "NVIDIA GeForce RTX 4070 12GB",
+        "price": 29000.0,
+        "description": "NVIDIA GeForce RTX 4070 GPU with 12GB GDDR6X VRAM, Ada Lovelace architecture, ray tracing and DLSS 3, suitable for 1440p gaming.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P011_P015",
+      "category_id": 2,
+      "product_a": {
+        "id": 11,
+        "name": "AMD Radeon RX 7800 XT 16GB",
+        "price": 31000.0,
+        "description": "AMD Radeon RX 7800 XT graphics card, 16GB GDDR6 memory, RDNA 3 architecture, designed for high performance 1440p gaming.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 15,
+        "name": "NVIDIA GeForce RTX 4070 SUPER 12GB",
+        "price": 34000.0,
+        "description": "NVIDIA GeForce RTX 4070 SUPER graphics card with 12GB GDDR6X memory, high performance gaming and content creation GPU.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P011_P016",
+      "category_id": 2,
+      "product_a": {
+        "id": 11,
+        "name": "AMD Radeon RX 7800 XT 16GB",
+        "price": 31000.0,
+        "description": "AMD Radeon RX 7800 XT graphics card, 16GB GDDR6 memory, RDNA 3 architecture, designed for high performance 1440p gaming.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 16,
+        "name": "NVIDIA GeForce RTX 4080 SUPER 16GB",
+        "price": 52000.0,
+        "description": "NVIDIA GeForce RTX 4080 SUPER GPU with 16GB GDDR6X VRAM, advanced ray tracing and DLSS, designed for high-end gaming.",
+        "stockQuantity": 2,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P012_P013",
+      "category_id": 2,
+      "product_a": {
+        "id": 12,
+        "name": "NVIDIA GeForce RTX 4060 8GB",
+        "price": 18000.0,
+        "description": "NVIDIA GeForce RTX 4060 graphics card with 8GB GDDR6 VRAM, Ada Lovelace architecture, DLSS 3 support, suitable for 1080p gaming.",
+        "stockQuantity": 6,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 13,
+        "name": "NVIDIA GeForce RTX 4060 Ti 8GB",
+        "price": 22000.0,
+        "description": "NVIDIA GeForce RTX 4060 Ti graphics card, 8GB GDDR6 memory, ray tracing and DLSS 3 support, designed for high quality gaming.",
+        "stockQuantity": 5,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P012_P014",
+      "category_id": 2,
+      "product_a": {
+        "id": 12,
+        "name": "NVIDIA GeForce RTX 4060 8GB",
+        "price": 18000.0,
+        "description": "NVIDIA GeForce RTX 4060 graphics card with 8GB GDDR6 VRAM, Ada Lovelace architecture, DLSS 3 support, suitable for 1080p gaming.",
+        "stockQuantity": 6,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 14,
+        "name": "NVIDIA GeForce RTX 4070 12GB",
+        "price": 29000.0,
+        "description": "NVIDIA GeForce RTX 4070 GPU with 12GB GDDR6X VRAM, Ada Lovelace architecture, ray tracing and DLSS 3, suitable for 1440p gaming.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P012_P015",
+      "category_id": 2,
+      "product_a": {
+        "id": 12,
+        "name": "NVIDIA GeForce RTX 4060 8GB",
+        "price": 18000.0,
+        "description": "NVIDIA GeForce RTX 4060 graphics card with 8GB GDDR6 VRAM, Ada Lovelace architecture, DLSS 3 support, suitable for 1080p gaming.",
+        "stockQuantity": 6,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 15,
+        "name": "NVIDIA GeForce RTX 4070 SUPER 12GB",
+        "price": 34000.0,
+        "description": "NVIDIA GeForce RTX 4070 SUPER graphics card with 12GB GDDR6X memory, high performance gaming and content creation GPU.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P012_P016",
+      "category_id": 2,
+      "product_a": {
+        "id": 12,
+        "name": "NVIDIA GeForce RTX 4060 8GB",
+        "price": 18000.0,
+        "description": "NVIDIA GeForce RTX 4060 graphics card with 8GB GDDR6 VRAM, Ada Lovelace architecture, DLSS 3 support, suitable for 1080p gaming.",
+        "stockQuantity": 6,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 16,
+        "name": "NVIDIA GeForce RTX 4080 SUPER 16GB",
+        "price": 52000.0,
+        "description": "NVIDIA GeForce RTX 4080 SUPER GPU with 16GB GDDR6X VRAM, advanced ray tracing and DLSS, designed for high-end gaming.",
+        "stockQuantity": 2,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P013_P014",
+      "category_id": 2,
+      "product_a": {
+        "id": 13,
+        "name": "NVIDIA GeForce RTX 4060 Ti 8GB",
+        "price": 22000.0,
+        "description": "NVIDIA GeForce RTX 4060 Ti graphics card, 8GB GDDR6 memory, ray tracing and DLSS 3 support, designed for high quality gaming.",
+        "stockQuantity": 5,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 14,
+        "name": "NVIDIA GeForce RTX 4070 12GB",
+        "price": 29000.0,
+        "description": "NVIDIA GeForce RTX 4070 GPU with 12GB GDDR6X VRAM, Ada Lovelace architecture, ray tracing and DLSS 3, suitable for 1440p gaming.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P013_P015",
+      "category_id": 2,
+      "product_a": {
+        "id": 13,
+        "name": "NVIDIA GeForce RTX 4060 Ti 8GB",
+        "price": 22000.0,
+        "description": "NVIDIA GeForce RTX 4060 Ti graphics card, 8GB GDDR6 memory, ray tracing and DLSS 3 support, designed for high quality gaming.",
+        "stockQuantity": 5,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 15,
+        "name": "NVIDIA GeForce RTX 4070 SUPER 12GB",
+        "price": 34000.0,
+        "description": "NVIDIA GeForce RTX 4070 SUPER graphics card with 12GB GDDR6X memory, high performance gaming and content creation GPU.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P013_P016",
+      "category_id": 2,
+      "product_a": {
+        "id": 13,
+        "name": "NVIDIA GeForce RTX 4060 Ti 8GB",
+        "price": 22000.0,
+        "description": "NVIDIA GeForce RTX 4060 Ti graphics card, 8GB GDDR6 memory, ray tracing and DLSS 3 support, designed for high quality gaming.",
+        "stockQuantity": 5,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 16,
+        "name": "NVIDIA GeForce RTX 4080 SUPER 16GB",
+        "price": 52000.0,
+        "description": "NVIDIA GeForce RTX 4080 SUPER GPU with 16GB GDDR6X VRAM, advanced ray tracing and DLSS, designed for high-end gaming.",
+        "stockQuantity": 2,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P014_P015",
+      "category_id": 2,
+      "product_a": {
+        "id": 14,
+        "name": "NVIDIA GeForce RTX 4070 12GB",
+        "price": 29000.0,
+        "description": "NVIDIA GeForce RTX 4070 GPU with 12GB GDDR6X VRAM, Ada Lovelace architecture, ray tracing and DLSS 3, suitable for 1440p gaming.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 15,
+        "name": "NVIDIA GeForce RTX 4070 SUPER 12GB",
+        "price": 34000.0,
+        "description": "NVIDIA GeForce RTX 4070 SUPER graphics card with 12GB GDDR6X memory, high performance gaming and content creation GPU.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P014_P016",
+      "category_id": 2,
+      "product_a": {
+        "id": 14,
+        "name": "NVIDIA GeForce RTX 4070 12GB",
+        "price": 29000.0,
+        "description": "NVIDIA GeForce RTX 4070 GPU with 12GB GDDR6X VRAM, Ada Lovelace architecture, ray tracing and DLSS 3, suitable for 1440p gaming.",
+        "stockQuantity": 4,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 16,
+        "name": "NVIDIA GeForce RTX 4080 SUPER 16GB",
+        "price": 52000.0,
+        "description": "NVIDIA GeForce RTX 4080 SUPER GPU with 16GB GDDR6X VRAM, advanced ray tracing and DLSS, designed for high-end gaming.",
+        "stockQuantity": 2,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT2_P015_P016",
+      "category_id": 2,
+      "product_a": {
+        "id": 15,
+        "name": "NVIDIA GeForce RTX 4070 SUPER 12GB",
+        "price": 34000.0,
+        "description": "NVIDIA GeForce RTX 4070 SUPER graphics card with 12GB GDDR6X memory, high performance gaming and content creation GPU.",
+        "stockQuantity": 3,
+        "categoryId": 2
+      },
+      "product_b": {
+        "id": 16,
+        "name": "NVIDIA GeForce RTX 4080 SUPER 16GB",
+        "price": 52000.0,
+        "description": "NVIDIA GeForce RTX 4080 SUPER GPU with 16GB GDDR6X VRAM, advanced ray tracing and DLSS, designed for high-end gaming.",
+        "stockQuantity": 2,
+        "categoryId": 2
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P017_P018",
+      "category_id": 3,
+      "product_a": {
+        "id": 17,
+        "name": "Corsair Vengeance 32GB DDR5",
+        "price": 4200.0,
+        "description": "Corsair Vengeance 32GB DDR5 desktop memory kit, high bandwidth memory for modern DDR5 compatible systems.",
+        "stockQuantity": 10,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 18,
+        "name": "Corsair Vengeance LPX 16GB DDR4",
+        "price": 1800.0,
+        "description": "Corsair Vengeance LPX 16GB DDR4 RAM module, reliable desktop memory for gaming and multitasking on DDR4 motherboards.",
+        "stockQuantity": 18,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P017_P019",
+      "category_id": 3,
+      "product_a": {
+        "id": 17,
+        "name": "Corsair Vengeance 32GB DDR5",
+        "price": 4200.0,
+        "description": "Corsair Vengeance 32GB DDR5 desktop memory kit, high bandwidth memory for modern DDR5 compatible systems.",
+        "stockQuantity": 10,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 19,
+        "name": "Corsair Vengeance LPX 8GB DDR4",
+        "price": 900.0,
+        "description": "Corsair Vengeance LPX 8GB DDR4 desktop memory module, low profile heat spreader, suitable for compatible DDR4 systems.",
+        "stockQuantity": 20,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P017_P020",
+      "category_id": 3,
+      "product_a": {
+        "id": 17,
+        "name": "Corsair Vengeance 32GB DDR5",
+        "price": 4200.0,
+        "description": "Corsair Vengeance 32GB DDR5 desktop memory kit, high bandwidth memory for modern DDR5 compatible systems.",
+        "stockQuantity": 10,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 20,
+        "name": "G.Skill Trident Z5 RGB 32GB DDR5",
+        "price": 5500.0,
+        "description": "G.Skill Trident Z5 RGB 32GB DDR5 memory kit, premium desktop RAM with RGB lighting and performance heat spreaders.",
+        "stockQuantity": 6,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P017_P021",
+      "category_id": 3,
+      "product_a": {
+        "id": 17,
+        "name": "Corsair Vengeance 32GB DDR5",
+        "price": 4200.0,
+        "description": "Corsair Vengeance 32GB DDR5 desktop memory kit, high bandwidth memory for modern DDR5 compatible systems.",
+        "stockQuantity": 10,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 21,
+        "name": "Kingston Fury Beast 16GB DDR4",
+        "price": 1900.0,
+        "description": "Kingston Fury Beast 16GB DDR4 desktop RAM, performance memory with heat spreader, designed for compatible DDR4 platforms.",
+        "stockQuantity": 15,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P017_P022",
+      "category_id": 3,
+      "product_a": {
+        "id": 17,
+        "name": "Corsair Vengeance 32GB DDR5",
+        "price": 4200.0,
+        "description": "Corsair Vengeance 32GB DDR5 desktop memory kit, high bandwidth memory for modern DDR5 compatible systems.",
+        "stockQuantity": 10,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 22,
+        "name": "Kingston Fury Beast 32GB DDR5",
+        "price": 4000.0,
+        "description": "Kingston Fury Beast 32GB DDR5 RAM kit, high performance memory for gaming and productivity on supported DDR5 platforms.",
+        "stockQuantity": 8,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P018_P019",
+      "category_id": 3,
+      "product_a": {
+        "id": 18,
+        "name": "Corsair Vengeance LPX 16GB DDR4",
+        "price": 1800.0,
+        "description": "Corsair Vengeance LPX 16GB DDR4 RAM module, reliable desktop memory for gaming and multitasking on DDR4 motherboards.",
+        "stockQuantity": 18,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 19,
+        "name": "Corsair Vengeance LPX 8GB DDR4",
+        "price": 900.0,
+        "description": "Corsair Vengeance LPX 8GB DDR4 desktop memory module, low profile heat spreader, suitable for compatible DDR4 systems.",
+        "stockQuantity": 20,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P018_P020",
+      "category_id": 3,
+      "product_a": {
+        "id": 18,
+        "name": "Corsair Vengeance LPX 16GB DDR4",
+        "price": 1800.0,
+        "description": "Corsair Vengeance LPX 16GB DDR4 RAM module, reliable desktop memory for gaming and multitasking on DDR4 motherboards.",
+        "stockQuantity": 18,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 20,
+        "name": "G.Skill Trident Z5 RGB 32GB DDR5",
+        "price": 5500.0,
+        "description": "G.Skill Trident Z5 RGB 32GB DDR5 memory kit, premium desktop RAM with RGB lighting and performance heat spreaders.",
+        "stockQuantity": 6,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P018_P021",
+      "category_id": 3,
+      "product_a": {
+        "id": 18,
+        "name": "Corsair Vengeance LPX 16GB DDR4",
+        "price": 1800.0,
+        "description": "Corsair Vengeance LPX 16GB DDR4 RAM module, reliable desktop memory for gaming and multitasking on DDR4 motherboards.",
+        "stockQuantity": 18,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 21,
+        "name": "Kingston Fury Beast 16GB DDR4",
+        "price": 1900.0,
+        "description": "Kingston Fury Beast 16GB DDR4 desktop RAM, performance memory with heat spreader, designed for compatible DDR4 platforms.",
+        "stockQuantity": 15,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P018_P022",
+      "category_id": 3,
+      "product_a": {
+        "id": 18,
+        "name": "Corsair Vengeance LPX 16GB DDR4",
+        "price": 1800.0,
+        "description": "Corsair Vengeance LPX 16GB DDR4 RAM module, reliable desktop memory for gaming and multitasking on DDR4 motherboards.",
+        "stockQuantity": 18,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 22,
+        "name": "Kingston Fury Beast 32GB DDR5",
+        "price": 4000.0,
+        "description": "Kingston Fury Beast 32GB DDR5 RAM kit, high performance memory for gaming and productivity on supported DDR5 platforms.",
+        "stockQuantity": 8,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P019_P020",
+      "category_id": 3,
+      "product_a": {
+        "id": 19,
+        "name": "Corsair Vengeance LPX 8GB DDR4",
+        "price": 900.0,
+        "description": "Corsair Vengeance LPX 8GB DDR4 desktop memory module, low profile heat spreader, suitable for compatible DDR4 systems.",
+        "stockQuantity": 20,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 20,
+        "name": "G.Skill Trident Z5 RGB 32GB DDR5",
+        "price": 5500.0,
+        "description": "G.Skill Trident Z5 RGB 32GB DDR5 memory kit, premium desktop RAM with RGB lighting and performance heat spreaders.",
+        "stockQuantity": 6,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P019_P021",
+      "category_id": 3,
+      "product_a": {
+        "id": 19,
+        "name": "Corsair Vengeance LPX 8GB DDR4",
+        "price": 900.0,
+        "description": "Corsair Vengeance LPX 8GB DDR4 desktop memory module, low profile heat spreader, suitable for compatible DDR4 systems.",
+        "stockQuantity": 20,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 21,
+        "name": "Kingston Fury Beast 16GB DDR4",
+        "price": 1900.0,
+        "description": "Kingston Fury Beast 16GB DDR4 desktop RAM, performance memory with heat spreader, designed for compatible DDR4 platforms.",
+        "stockQuantity": 15,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P019_P022",
+      "category_id": 3,
+      "product_a": {
+        "id": 19,
+        "name": "Corsair Vengeance LPX 8GB DDR4",
+        "price": 900.0,
+        "description": "Corsair Vengeance LPX 8GB DDR4 desktop memory module, low profile heat spreader, suitable for compatible DDR4 systems.",
+        "stockQuantity": 20,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 22,
+        "name": "Kingston Fury Beast 32GB DDR5",
+        "price": 4000.0,
+        "description": "Kingston Fury Beast 32GB DDR5 RAM kit, high performance memory for gaming and productivity on supported DDR5 platforms.",
+        "stockQuantity": 8,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P020_P021",
+      "category_id": 3,
+      "product_a": {
+        "id": 20,
+        "name": "G.Skill Trident Z5 RGB 32GB DDR5",
+        "price": 5500.0,
+        "description": "G.Skill Trident Z5 RGB 32GB DDR5 memory kit, premium desktop RAM with RGB lighting and performance heat spreaders.",
+        "stockQuantity": 6,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 21,
+        "name": "Kingston Fury Beast 16GB DDR4",
+        "price": 1900.0,
+        "description": "Kingston Fury Beast 16GB DDR4 desktop RAM, performance memory with heat spreader, designed for compatible DDR4 platforms.",
+        "stockQuantity": 15,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P020_P022",
+      "category_id": 3,
+      "product_a": {
+        "id": 20,
+        "name": "G.Skill Trident Z5 RGB 32GB DDR5",
+        "price": 5500.0,
+        "description": "G.Skill Trident Z5 RGB 32GB DDR5 memory kit, premium desktop RAM with RGB lighting and performance heat spreaders.",
+        "stockQuantity": 6,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 22,
+        "name": "Kingston Fury Beast 32GB DDR5",
+        "price": 4000.0,
+        "description": "Kingston Fury Beast 32GB DDR5 RAM kit, high performance memory for gaming and productivity on supported DDR5 platforms.",
+        "stockQuantity": 8,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT3_P021_P022",
+      "category_id": 3,
+      "product_a": {
+        "id": 21,
+        "name": "Kingston Fury Beast 16GB DDR4",
+        "price": 1900.0,
+        "description": "Kingston Fury Beast 16GB DDR4 desktop RAM, performance memory with heat spreader, designed for compatible DDR4 platforms.",
+        "stockQuantity": 15,
+        "categoryId": 3
+      },
+      "product_b": {
+        "id": 22,
+        "name": "Kingston Fury Beast 32GB DDR5",
+        "price": 4000.0,
+        "description": "Kingston Fury Beast 32GB DDR5 RAM kit, high performance memory for gaming and productivity on supported DDR5 platforms.",
+        "stockQuantity": 8,
+        "categoryId": 3
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P023_P024",
+      "category_id": 4,
+      "product_a": {
+        "id": 23,
+        "name": "ASUS PRIME B550M-A",
+        "price": 4800.0,
+        "description": "ASUS PRIME B550M-A motherboard, AMD B550 chipset, AM4 socket, DDR4 support, micro ATX design for desktop systems.",
+        "stockQuantity": 6,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 24,
+        "name": "ASUS ROG STRIX X670E-E GAMING WIFI",
+        "price": 22000.0,
+        "description": "ASUS ROG STRIX X670E-E GAMING WIFI motherboard, AMD X670E chipset, AM5 socket, DDR5 support and premium connectivity.",
+        "stockQuantity": 2,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P023_P025",
+      "category_id": 4,
+      "product_a": {
+        "id": 23,
+        "name": "ASUS PRIME B550M-A",
+        "price": 4800.0,
+        "description": "ASUS PRIME B550M-A motherboard, AMD B550 chipset, AM4 socket, DDR4 support, micro ATX design for desktop systems.",
+        "stockQuantity": 6,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 25,
+        "name": "ASUS TUF GAMING B760-PLUS WIFI",
+        "price": 10500.0,
+        "description": "ASUS TUF GAMING B760-PLUS WIFI motherboard, Intel B760 chipset, LGA1700 socket, DDR5 support and ATX form factor.",
+        "stockQuantity": 4,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P023_P026",
+      "category_id": 4,
+      "product_a": {
+        "id": 23,
+        "name": "ASUS PRIME B550M-A",
+        "price": 4800.0,
+        "description": "ASUS PRIME B550M-A motherboard, AMD B550 chipset, AM4 socket, DDR4 support, micro ATX design for desktop systems.",
+        "stockQuantity": 6,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 26,
+        "name": "Gigabyte B550 AORUS ELITE V2",
+        "price": 6800.0,
+        "description": "Gigabyte B550 AORUS ELITE V2 motherboard, AMD B550 chipset, AM4 socket, DDR4 memory support and ATX form factor.",
+        "stockQuantity": 5,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P023_P027",
+      "category_id": 4,
+      "product_a": {
+        "id": 23,
+        "name": "ASUS PRIME B550M-A",
+        "price": 4800.0,
+        "description": "ASUS PRIME B550M-A motherboard, AMD B550 chipset, AM4 socket, DDR4 support, micro ATX design for desktop systems.",
+        "stockQuantity": 6,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 27,
+        "name": "MSI B550M PRO-VDH WIFI",
+        "price": 5500.0,
+        "description": "MSI B550M PRO-VDH WIFI motherboard, AMD B550 chipset, AM4 socket, DDR4 memory support, compact micro ATX form factor.",
+        "stockQuantity": 7,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P023_P028",
+      "category_id": 4,
+      "product_a": {
+        "id": 23,
+        "name": "ASUS PRIME B550M-A",
+        "price": 4800.0,
+        "description": "ASUS PRIME B550M-A motherboard, AMD B550 chipset, AM4 socket, DDR4 support, micro ATX design for desktop systems.",
+        "stockQuantity": 6,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 28,
+        "name": "MSI MAG B650 TOMAHAWK WIFI",
+        "price": 12000.0,
+        "description": "MSI MAG B650 TOMAHAWK WIFI motherboard, AMD B650 chipset, AM5 socket, DDR5 memory support and ATX form factor.",
+        "stockQuantity": 3,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P023_P029",
+      "category_id": 4,
+      "product_a": {
+        "id": 23,
+        "name": "ASUS PRIME B550M-A",
+        "price": 4800.0,
+        "description": "ASUS PRIME B550M-A motherboard, AMD B550 chipset, AM4 socket, DDR4 support, micro ATX design for desktop systems.",
+        "stockQuantity": 6,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 29,
+        "name": "MSI PRO B760M-A WIFI",
+        "price": 7200.0,
+        "description": "MSI PRO B760M-A WIFI motherboard, Intel B760 chipset, LGA1700 socket, DDR5 memory version, micro ATX form factor.",
+        "stockQuantity": 5,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P024_P025",
+      "category_id": 4,
+      "product_a": {
+        "id": 24,
+        "name": "ASUS ROG STRIX X670E-E GAMING WIFI",
+        "price": 22000.0,
+        "description": "ASUS ROG STRIX X670E-E GAMING WIFI motherboard, AMD X670E chipset, AM5 socket, DDR5 support and premium connectivity.",
+        "stockQuantity": 2,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 25,
+        "name": "ASUS TUF GAMING B760-PLUS WIFI",
+        "price": 10500.0,
+        "description": "ASUS TUF GAMING B760-PLUS WIFI motherboard, Intel B760 chipset, LGA1700 socket, DDR5 support and ATX form factor.",
+        "stockQuantity": 4,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P024_P026",
+      "category_id": 4,
+      "product_a": {
+        "id": 24,
+        "name": "ASUS ROG STRIX X670E-E GAMING WIFI",
+        "price": 22000.0,
+        "description": "ASUS ROG STRIX X670E-E GAMING WIFI motherboard, AMD X670E chipset, AM5 socket, DDR5 support and premium connectivity.",
+        "stockQuantity": 2,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 26,
+        "name": "Gigabyte B550 AORUS ELITE V2",
+        "price": 6800.0,
+        "description": "Gigabyte B550 AORUS ELITE V2 motherboard, AMD B550 chipset, AM4 socket, DDR4 memory support and ATX form factor.",
+        "stockQuantity": 5,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P024_P027",
+      "category_id": 4,
+      "product_a": {
+        "id": 24,
+        "name": "ASUS ROG STRIX X670E-E GAMING WIFI",
+        "price": 22000.0,
+        "description": "ASUS ROG STRIX X670E-E GAMING WIFI motherboard, AMD X670E chipset, AM5 socket, DDR5 support and premium connectivity.",
+        "stockQuantity": 2,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 27,
+        "name": "MSI B550M PRO-VDH WIFI",
+        "price": 5500.0,
+        "description": "MSI B550M PRO-VDH WIFI motherboard, AMD B550 chipset, AM4 socket, DDR4 memory support, compact micro ATX form factor.",
+        "stockQuantity": 7,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P024_P028",
+      "category_id": 4,
+      "product_a": {
+        "id": 24,
+        "name": "ASUS ROG STRIX X670E-E GAMING WIFI",
+        "price": 22000.0,
+        "description": "ASUS ROG STRIX X670E-E GAMING WIFI motherboard, AMD X670E chipset, AM5 socket, DDR5 support and premium connectivity.",
+        "stockQuantity": 2,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 28,
+        "name": "MSI MAG B650 TOMAHAWK WIFI",
+        "price": 12000.0,
+        "description": "MSI MAG B650 TOMAHAWK WIFI motherboard, AMD B650 chipset, AM5 socket, DDR5 memory support and ATX form factor.",
+        "stockQuantity": 3,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P024_P029",
+      "category_id": 4,
+      "product_a": {
+        "id": 24,
+        "name": "ASUS ROG STRIX X670E-E GAMING WIFI",
+        "price": 22000.0,
+        "description": "ASUS ROG STRIX X670E-E GAMING WIFI motherboard, AMD X670E chipset, AM5 socket, DDR5 support and premium connectivity.",
+        "stockQuantity": 2,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 29,
+        "name": "MSI PRO B760M-A WIFI",
+        "price": 7200.0,
+        "description": "MSI PRO B760M-A WIFI motherboard, Intel B760 chipset, LGA1700 socket, DDR5 memory version, micro ATX form factor.",
+        "stockQuantity": 5,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P025_P026",
+      "category_id": 4,
+      "product_a": {
+        "id": 25,
+        "name": "ASUS TUF GAMING B760-PLUS WIFI",
+        "price": 10500.0,
+        "description": "ASUS TUF GAMING B760-PLUS WIFI motherboard, Intel B760 chipset, LGA1700 socket, DDR5 support and ATX form factor.",
+        "stockQuantity": 4,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 26,
+        "name": "Gigabyte B550 AORUS ELITE V2",
+        "price": 6800.0,
+        "description": "Gigabyte B550 AORUS ELITE V2 motherboard, AMD B550 chipset, AM4 socket, DDR4 memory support and ATX form factor.",
+        "stockQuantity": 5,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P025_P027",
+      "category_id": 4,
+      "product_a": {
+        "id": 25,
+        "name": "ASUS TUF GAMING B760-PLUS WIFI",
+        "price": 10500.0,
+        "description": "ASUS TUF GAMING B760-PLUS WIFI motherboard, Intel B760 chipset, LGA1700 socket, DDR5 support and ATX form factor.",
+        "stockQuantity": 4,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 27,
+        "name": "MSI B550M PRO-VDH WIFI",
+        "price": 5500.0,
+        "description": "MSI B550M PRO-VDH WIFI motherboard, AMD B550 chipset, AM4 socket, DDR4 memory support, compact micro ATX form factor.",
+        "stockQuantity": 7,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P025_P028",
+      "category_id": 4,
+      "product_a": {
+        "id": 25,
+        "name": "ASUS TUF GAMING B760-PLUS WIFI",
+        "price": 10500.0,
+        "description": "ASUS TUF GAMING B760-PLUS WIFI motherboard, Intel B760 chipset, LGA1700 socket, DDR5 support and ATX form factor.",
+        "stockQuantity": 4,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 28,
+        "name": "MSI MAG B650 TOMAHAWK WIFI",
+        "price": 12000.0,
+        "description": "MSI MAG B650 TOMAHAWK WIFI motherboard, AMD B650 chipset, AM5 socket, DDR5 memory support and ATX form factor.",
+        "stockQuantity": 3,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P025_P029",
+      "category_id": 4,
+      "product_a": {
+        "id": 25,
+        "name": "ASUS TUF GAMING B760-PLUS WIFI",
+        "price": 10500.0,
+        "description": "ASUS TUF GAMING B760-PLUS WIFI motherboard, Intel B760 chipset, LGA1700 socket, DDR5 support and ATX form factor.",
+        "stockQuantity": 4,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 29,
+        "name": "MSI PRO B760M-A WIFI",
+        "price": 7200.0,
+        "description": "MSI PRO B760M-A WIFI motherboard, Intel B760 chipset, LGA1700 socket, DDR5 memory version, micro ATX form factor.",
+        "stockQuantity": 5,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P026_P027",
+      "category_id": 4,
+      "product_a": {
+        "id": 26,
+        "name": "Gigabyte B550 AORUS ELITE V2",
+        "price": 6800.0,
+        "description": "Gigabyte B550 AORUS ELITE V2 motherboard, AMD B550 chipset, AM4 socket, DDR4 memory support and ATX form factor.",
+        "stockQuantity": 5,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 27,
+        "name": "MSI B550M PRO-VDH WIFI",
+        "price": 5500.0,
+        "description": "MSI B550M PRO-VDH WIFI motherboard, AMD B550 chipset, AM4 socket, DDR4 memory support, compact micro ATX form factor.",
+        "stockQuantity": 7,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P026_P028",
+      "category_id": 4,
+      "product_a": {
+        "id": 26,
+        "name": "Gigabyte B550 AORUS ELITE V2",
+        "price": 6800.0,
+        "description": "Gigabyte B550 AORUS ELITE V2 motherboard, AMD B550 chipset, AM4 socket, DDR4 memory support and ATX form factor.",
+        "stockQuantity": 5,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 28,
+        "name": "MSI MAG B650 TOMAHAWK WIFI",
+        "price": 12000.0,
+        "description": "MSI MAG B650 TOMAHAWK WIFI motherboard, AMD B650 chipset, AM5 socket, DDR5 memory support and ATX form factor.",
+        "stockQuantity": 3,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P026_P029",
+      "category_id": 4,
+      "product_a": {
+        "id": 26,
+        "name": "Gigabyte B550 AORUS ELITE V2",
+        "price": 6800.0,
+        "description": "Gigabyte B550 AORUS ELITE V2 motherboard, AMD B550 chipset, AM4 socket, DDR4 memory support and ATX form factor.",
+        "stockQuantity": 5,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 29,
+        "name": "MSI PRO B760M-A WIFI",
+        "price": 7200.0,
+        "description": "MSI PRO B760M-A WIFI motherboard, Intel B760 chipset, LGA1700 socket, DDR5 memory version, micro ATX form factor.",
+        "stockQuantity": 5,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P027_P028",
+      "category_id": 4,
+      "product_a": {
+        "id": 27,
+        "name": "MSI B550M PRO-VDH WIFI",
+        "price": 5500.0,
+        "description": "MSI B550M PRO-VDH WIFI motherboard, AMD B550 chipset, AM4 socket, DDR4 memory support, compact micro ATX form factor.",
+        "stockQuantity": 7,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 28,
+        "name": "MSI MAG B650 TOMAHAWK WIFI",
+        "price": 12000.0,
+        "description": "MSI MAG B650 TOMAHAWK WIFI motherboard, AMD B650 chipset, AM5 socket, DDR5 memory support and ATX form factor.",
+        "stockQuantity": 3,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P027_P029",
+      "category_id": 4,
+      "product_a": {
+        "id": 27,
+        "name": "MSI B550M PRO-VDH WIFI",
+        "price": 5500.0,
+        "description": "MSI B550M PRO-VDH WIFI motherboard, AMD B550 chipset, AM4 socket, DDR4 memory support, compact micro ATX form factor.",
+        "stockQuantity": 7,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 29,
+        "name": "MSI PRO B760M-A WIFI",
+        "price": 7200.0,
+        "description": "MSI PRO B760M-A WIFI motherboard, Intel B760 chipset, LGA1700 socket, DDR5 memory version, micro ATX form factor.",
+        "stockQuantity": 5,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT4_P028_P029",
+      "category_id": 4,
+      "product_a": {
+        "id": 28,
+        "name": "MSI MAG B650 TOMAHAWK WIFI",
+        "price": 12000.0,
+        "description": "MSI MAG B650 TOMAHAWK WIFI motherboard, AMD B650 chipset, AM5 socket, DDR5 memory support and ATX form factor.",
+        "stockQuantity": 3,
+        "categoryId": 4
+      },
+      "product_b": {
+        "id": 29,
+        "name": "MSI PRO B760M-A WIFI",
+        "price": 7200.0,
+        "description": "MSI PRO B760M-A WIFI motherboard, Intel B760 chipset, LGA1700 socket, DDR5 memory version, micro ATX form factor.",
+        "stockQuantity": 5,
+        "categoryId": 4
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P030_P031",
+      "category_id": 5,
+      "product_a": {
+        "id": 30,
+        "name": "Crucial MX500 1TB SATA SSD",
+        "price": 4500.0,
+        "description": "Crucial MX500 1TB 2.5 inch SATA solid state drive, reliable storage upgrade for compatible desktops and laptops.",
+        "stockQuantity": 7,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 31,
+        "name": "Kingston NV2 1TB NVMe SSD",
+        "price": 3500.0,
+        "description": "Kingston NV2 1TB NVMe M.2 solid state drive, PCIe 4.0 interface, compact storage for compatible desktop and laptop systems.",
+        "stockQuantity": 14,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P030_P032",
+      "category_id": 5,
+      "product_a": {
+        "id": 30,
+        "name": "Crucial MX500 1TB SATA SSD",
+        "price": 4500.0,
+        "description": "Crucial MX500 1TB 2.5 inch SATA solid state drive, reliable storage upgrade for compatible desktops and laptops.",
+        "stockQuantity": 7,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 32,
+        "name": "Samsung 980 1TB NVMe SSD",
+        "price": 4200.0,
+        "description": "Samsung 980 1TB NVMe M.2 SSD, PCIe 3.0 storage, suitable for games, applications and fast desktop storage.",
+        "stockQuantity": 12,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P030_P033",
+      "category_id": 5,
+      "product_a": {
+        "id": 30,
+        "name": "Crucial MX500 1TB SATA SSD",
+        "price": 4500.0,
+        "description": "Crucial MX500 1TB 2.5 inch SATA solid state drive, reliable storage upgrade for compatible desktops and laptops.",
+        "stockQuantity": 7,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 33,
+        "name": "Samsung 980 500GB NVMe SSD",
+        "price": 2200.0,
+        "description": "Samsung 980 500GB NVMe M.2 solid state drive, PCIe 3.0 interface, fast storage for operating systems and applications.",
+        "stockQuantity": 15,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P030_P034",
+      "category_id": 5,
+      "product_a": {
+        "id": 30,
+        "name": "Crucial MX500 1TB SATA SSD",
+        "price": 4500.0,
+        "description": "Crucial MX500 1TB 2.5 inch SATA solid state drive, reliable storage upgrade for compatible desktops and laptops.",
+        "stockQuantity": 7,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 34,
+        "name": "Samsung 990 PRO 1TB NVMe SSD",
+        "price": 6500.0,
+        "description": "Samsung 990 PRO 1TB NVMe M.2 SSD, PCIe 4.0 interface, high speed storage for gaming and professional workloads.",
+        "stockQuantity": 8,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P030_P035",
+      "category_id": 5,
+      "product_a": {
+        "id": 30,
+        "name": "Crucial MX500 1TB SATA SSD",
+        "price": 4500.0,
+        "description": "Crucial MX500 1TB 2.5 inch SATA solid state drive, reliable storage upgrade for compatible desktops and laptops.",
+        "stockQuantity": 7,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 35,
+        "name": "Seagate Barracuda 2TB HDD",
+        "price": 2800.0,
+        "description": "Seagate Barracuda 2TB internal hard disk drive, SATA interface, large capacity storage for files, media and backups.",
+        "stockQuantity": 9,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P030_P036",
+      "category_id": 5,
+      "product_a": {
+        "id": 30,
+        "name": "Crucial MX500 1TB SATA SSD",
+        "price": 4500.0,
+        "description": "Crucial MX500 1TB 2.5 inch SATA solid state drive, reliable storage upgrade for compatible desktops and laptops.",
+        "stockQuantity": 7,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 36,
+        "name": "WD Blue SN580 1TB NVMe SSD",
+        "price": 3900.0,
+        "description": "Western Digital WD Blue SN580 1TB NVMe M.2 SSD, PCIe 4.0 storage for everyday computing and gaming.",
+        "stockQuantity": 10,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P031_P032",
+      "category_id": 5,
+      "product_a": {
+        "id": 31,
+        "name": "Kingston NV2 1TB NVMe SSD",
+        "price": 3500.0,
+        "description": "Kingston NV2 1TB NVMe M.2 solid state drive, PCIe 4.0 interface, compact storage for compatible desktop and laptop systems.",
+        "stockQuantity": 14,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 32,
+        "name": "Samsung 980 1TB NVMe SSD",
+        "price": 4200.0,
+        "description": "Samsung 980 1TB NVMe M.2 SSD, PCIe 3.0 storage, suitable for games, applications and fast desktop storage.",
+        "stockQuantity": 12,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P031_P033",
+      "category_id": 5,
+      "product_a": {
+        "id": 31,
+        "name": "Kingston NV2 1TB NVMe SSD",
+        "price": 3500.0,
+        "description": "Kingston NV2 1TB NVMe M.2 solid state drive, PCIe 4.0 interface, compact storage for compatible desktop and laptop systems.",
+        "stockQuantity": 14,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 33,
+        "name": "Samsung 980 500GB NVMe SSD",
+        "price": 2200.0,
+        "description": "Samsung 980 500GB NVMe M.2 solid state drive, PCIe 3.0 interface, fast storage for operating systems and applications.",
+        "stockQuantity": 15,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P031_P034",
+      "category_id": 5,
+      "product_a": {
+        "id": 31,
+        "name": "Kingston NV2 1TB NVMe SSD",
+        "price": 3500.0,
+        "description": "Kingston NV2 1TB NVMe M.2 solid state drive, PCIe 4.0 interface, compact storage for compatible desktop and laptop systems.",
+        "stockQuantity": 14,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 34,
+        "name": "Samsung 990 PRO 1TB NVMe SSD",
+        "price": 6500.0,
+        "description": "Samsung 990 PRO 1TB NVMe M.2 SSD, PCIe 4.0 interface, high speed storage for gaming and professional workloads.",
+        "stockQuantity": 8,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P031_P035",
+      "category_id": 5,
+      "product_a": {
+        "id": 31,
+        "name": "Kingston NV2 1TB NVMe SSD",
+        "price": 3500.0,
+        "description": "Kingston NV2 1TB NVMe M.2 solid state drive, PCIe 4.0 interface, compact storage for compatible desktop and laptop systems.",
+        "stockQuantity": 14,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 35,
+        "name": "Seagate Barracuda 2TB HDD",
+        "price": 2800.0,
+        "description": "Seagate Barracuda 2TB internal hard disk drive, SATA interface, large capacity storage for files, media and backups.",
+        "stockQuantity": 9,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P031_P036",
+      "category_id": 5,
+      "product_a": {
+        "id": 31,
+        "name": "Kingston NV2 1TB NVMe SSD",
+        "price": 3500.0,
+        "description": "Kingston NV2 1TB NVMe M.2 solid state drive, PCIe 4.0 interface, compact storage for compatible desktop and laptop systems.",
+        "stockQuantity": 14,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 36,
+        "name": "WD Blue SN580 1TB NVMe SSD",
+        "price": 3900.0,
+        "description": "Western Digital WD Blue SN580 1TB NVMe M.2 SSD, PCIe 4.0 storage for everyday computing and gaming.",
+        "stockQuantity": 10,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P032_P033",
+      "category_id": 5,
+      "product_a": {
+        "id": 32,
+        "name": "Samsung 980 1TB NVMe SSD",
+        "price": 4200.0,
+        "description": "Samsung 980 1TB NVMe M.2 SSD, PCIe 3.0 storage, suitable for games, applications and fast desktop storage.",
+        "stockQuantity": 12,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 33,
+        "name": "Samsung 980 500GB NVMe SSD",
+        "price": 2200.0,
+        "description": "Samsung 980 500GB NVMe M.2 solid state drive, PCIe 3.0 interface, fast storage for operating systems and applications.",
+        "stockQuantity": 15,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P032_P034",
+      "category_id": 5,
+      "product_a": {
+        "id": 32,
+        "name": "Samsung 980 1TB NVMe SSD",
+        "price": 4200.0,
+        "description": "Samsung 980 1TB NVMe M.2 SSD, PCIe 3.0 storage, suitable for games, applications and fast desktop storage.",
+        "stockQuantity": 12,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 34,
+        "name": "Samsung 990 PRO 1TB NVMe SSD",
+        "price": 6500.0,
+        "description": "Samsung 990 PRO 1TB NVMe M.2 SSD, PCIe 4.0 interface, high speed storage for gaming and professional workloads.",
+        "stockQuantity": 8,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P032_P035",
+      "category_id": 5,
+      "product_a": {
+        "id": 32,
+        "name": "Samsung 980 1TB NVMe SSD",
+        "price": 4200.0,
+        "description": "Samsung 980 1TB NVMe M.2 SSD, PCIe 3.0 storage, suitable for games, applications and fast desktop storage.",
+        "stockQuantity": 12,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 35,
+        "name": "Seagate Barracuda 2TB HDD",
+        "price": 2800.0,
+        "description": "Seagate Barracuda 2TB internal hard disk drive, SATA interface, large capacity storage for files, media and backups.",
+        "stockQuantity": 9,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P032_P036",
+      "category_id": 5,
+      "product_a": {
+        "id": 32,
+        "name": "Samsung 980 1TB NVMe SSD",
+        "price": 4200.0,
+        "description": "Samsung 980 1TB NVMe M.2 SSD, PCIe 3.0 storage, suitable for games, applications and fast desktop storage.",
+        "stockQuantity": 12,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 36,
+        "name": "WD Blue SN580 1TB NVMe SSD",
+        "price": 3900.0,
+        "description": "Western Digital WD Blue SN580 1TB NVMe M.2 SSD, PCIe 4.0 storage for everyday computing and gaming.",
+        "stockQuantity": 10,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P033_P034",
+      "category_id": 5,
+      "product_a": {
+        "id": 33,
+        "name": "Samsung 980 500GB NVMe SSD",
+        "price": 2200.0,
+        "description": "Samsung 980 500GB NVMe M.2 solid state drive, PCIe 3.0 interface, fast storage for operating systems and applications.",
+        "stockQuantity": 15,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 34,
+        "name": "Samsung 990 PRO 1TB NVMe SSD",
+        "price": 6500.0,
+        "description": "Samsung 990 PRO 1TB NVMe M.2 SSD, PCIe 4.0 interface, high speed storage for gaming and professional workloads.",
+        "stockQuantity": 8,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P033_P035",
+      "category_id": 5,
+      "product_a": {
+        "id": 33,
+        "name": "Samsung 980 500GB NVMe SSD",
+        "price": 2200.0,
+        "description": "Samsung 980 500GB NVMe M.2 solid state drive, PCIe 3.0 interface, fast storage for operating systems and applications.",
+        "stockQuantity": 15,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 35,
+        "name": "Seagate Barracuda 2TB HDD",
+        "price": 2800.0,
+        "description": "Seagate Barracuda 2TB internal hard disk drive, SATA interface, large capacity storage for files, media and backups.",
+        "stockQuantity": 9,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P033_P036",
+      "category_id": 5,
+      "product_a": {
+        "id": 33,
+        "name": "Samsung 980 500GB NVMe SSD",
+        "price": 2200.0,
+        "description": "Samsung 980 500GB NVMe M.2 solid state drive, PCIe 3.0 interface, fast storage for operating systems and applications.",
+        "stockQuantity": 15,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 36,
+        "name": "WD Blue SN580 1TB NVMe SSD",
+        "price": 3900.0,
+        "description": "Western Digital WD Blue SN580 1TB NVMe M.2 SSD, PCIe 4.0 storage for everyday computing and gaming.",
+        "stockQuantity": 10,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P034_P035",
+      "category_id": 5,
+      "product_a": {
+        "id": 34,
+        "name": "Samsung 990 PRO 1TB NVMe SSD",
+        "price": 6500.0,
+        "description": "Samsung 990 PRO 1TB NVMe M.2 SSD, PCIe 4.0 interface, high speed storage for gaming and professional workloads.",
+        "stockQuantity": 8,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 35,
+        "name": "Seagate Barracuda 2TB HDD",
+        "price": 2800.0,
+        "description": "Seagate Barracuda 2TB internal hard disk drive, SATA interface, large capacity storage for files, media and backups.",
+        "stockQuantity": 9,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P034_P036",
+      "category_id": 5,
+      "product_a": {
+        "id": 34,
+        "name": "Samsung 990 PRO 1TB NVMe SSD",
+        "price": 6500.0,
+        "description": "Samsung 990 PRO 1TB NVMe M.2 SSD, PCIe 4.0 interface, high speed storage for gaming and professional workloads.",
+        "stockQuantity": 8,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 36,
+        "name": "WD Blue SN580 1TB NVMe SSD",
+        "price": 3900.0,
+        "description": "Western Digital WD Blue SN580 1TB NVMe M.2 SSD, PCIe 4.0 storage for everyday computing and gaming.",
+        "stockQuantity": 10,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT5_P035_P036",
+      "category_id": 5,
+      "product_a": {
+        "id": 35,
+        "name": "Seagate Barracuda 2TB HDD",
+        "price": 2800.0,
+        "description": "Seagate Barracuda 2TB internal hard disk drive, SATA interface, large capacity storage for files, media and backups.",
+        "stockQuantity": 9,
+        "categoryId": 5
+      },
+      "product_b": {
+        "id": 36,
+        "name": "WD Blue SN580 1TB NVMe SSD",
+        "price": 3900.0,
+        "description": "Western Digital WD Blue SN580 1TB NVMe M.2 SSD, PCIe 4.0 storage for everyday computing and gaming.",
+        "stockQuantity": 10,
+        "categoryId": 5
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT6_P037_P038",
+      "category_id": 6,
+      "product_a": {
+        "id": 37,
+        "name": "Cooler Master MWE 650 Bronze V2",
+        "price": 3200.0,
+        "description": "Cooler Master MWE 650 Bronze V2 650W power supply, 80 PLUS Bronze efficiency, suitable for gaming desktop systems.",
+        "stockQuantity": 8,
+        "categoryId": 6
+      },
+      "product_b": {
+        "id": 38,
+        "name": "Corsair CV550 550W",
+        "price": 2500.0,
+        "description": "Corsair CV550 550W power supply unit, 80 PLUS Bronze efficiency, designed for compatible desktop PC builds.",
+        "stockQuantity": 10,
+        "categoryId": 6
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT6_P037_P039",
+      "category_id": 6,
+      "product_a": {
+        "id": 37,
+        "name": "Cooler Master MWE 650 Bronze V2",
+        "price": 3200.0,
+        "description": "Cooler Master MWE 650 Bronze V2 650W power supply, 80 PLUS Bronze efficiency, suitable for gaming desktop systems.",
+        "stockQuantity": 8,
+        "categoryId": 6
+      },
+      "product_b": {
+        "id": 39,
+        "name": "Corsair RM1000x 1000W",
+        "price": 10500.0,
+        "description": "Corsair RM1000x 1000W power supply, 80 PLUS Gold efficiency, fully modular design for demanding desktop PC builds.",
+        "stockQuantity": 3,
+        "categoryId": 6
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT6_P037_P040",
+      "category_id": 6,
+      "product_a": {
+        "id": 37,
+        "name": "Cooler Master MWE 650 Bronze V2",
+        "price": 3200.0,
+        "description": "Cooler Master MWE 650 Bronze V2 650W power supply, 80 PLUS Bronze efficiency, suitable for gaming desktop systems.",
+        "stockQuantity": 8,
+        "categoryId": 6
+      },
+      "product_b": {
+        "id": 40,
+        "name": "Corsair RM750e 750W",
+        "price": 6500.0,
+        "description": "Corsair RM750e 750W fully modular power supply, 80 PLUS Gold efficiency, designed for modern performance PC builds.",
+        "stockQuantity": 5,
+        "categoryId": 6
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT6_P037_P041",
+      "category_id": 6,
+      "product_a": {
+        "id": 37,
+        "name": "Cooler Master MWE 650 Bronze V2",
+        "price": 3200.0,
+        "description": "Cooler Master MWE 650 Bronze V2 650W power supply, 80 PLUS Bronze efficiency, suitable for gaming desktop systems.",
+        "stockQuantity": 8,
+        "categoryId": 6
+      },
+      "product_b": {
+        "id": 41,
+        "name": "XPG Core Reactor 850W",
+        "price": 7800.0,
+        "description": "XPG Core Reactor 850W power supply unit, 80 PLUS Gold efficiency, modular cables for high performance desktop systems.",
+        "stockQuantity": 4,
+        "categoryId": 6
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT6_P038_P039",
+      "category_id": 6,
+      "product_a": {
+        "id": 38,
+        "name": "Corsair CV550 550W",
+        "price": 2500.0,
+        "description": "Corsair CV550 550W power supply unit, 80 PLUS Bronze efficiency, designed for compatible desktop PC builds.",
+        "stockQuantity": 10,
+        "categoryId": 6
+      },
+      "product_b": {
+        "id": 39,
+        "name": "Corsair RM1000x 1000W",
+        "price": 10500.0,
+        "description": "Corsair RM1000x 1000W power supply, 80 PLUS Gold efficiency, fully modular design for demanding desktop PC builds.",
+        "stockQuantity": 3,
+        "categoryId": 6
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT6_P038_P040",
+      "category_id": 6,
+      "product_a": {
+        "id": 38,
+        "name": "Corsair CV550 550W",
+        "price": 2500.0,
+        "description": "Corsair CV550 550W power supply unit, 80 PLUS Bronze efficiency, designed for compatible desktop PC builds.",
+        "stockQuantity": 10,
+        "categoryId": 6
+      },
+      "product_b": {
+        "id": 40,
+        "name": "Corsair RM750e 750W",
+        "price": 6500.0,
+        "description": "Corsair RM750e 750W fully modular power supply, 80 PLUS Gold efficiency, designed for modern performance PC builds.",
+        "stockQuantity": 5,
+        "categoryId": 6
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT6_P038_P041",
+      "category_id": 6,
+      "product_a": {
+        "id": 38,
+        "name": "Corsair CV550 550W",
+        "price": 2500.0,
+        "description": "Corsair CV550 550W power supply unit, 80 PLUS Bronze efficiency, designed for compatible desktop PC builds.",
+        "stockQuantity": 10,
+        "categoryId": 6
+      },
+      "product_b": {
+        "id": 41,
+        "name": "XPG Core Reactor 850W",
+        "price": 7800.0,
+        "description": "XPG Core Reactor 850W power supply unit, 80 PLUS Gold efficiency, modular cables for high performance desktop systems.",
+        "stockQuantity": 4,
+        "categoryId": 6
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT6_P039_P040",
+      "category_id": 6,
+      "product_a": {
+        "id": 39,
+        "name": "Corsair RM1000x 1000W",
+        "price": 10500.0,
+        "description": "Corsair RM1000x 1000W power supply, 80 PLUS Gold efficiency, fully modular design for demanding desktop PC builds.",
+        "stockQuantity": 3,
+        "categoryId": 6
+      },
+      "product_b": {
+        "id": 40,
+        "name": "Corsair RM750e 750W",
+        "price": 6500.0,
+        "description": "Corsair RM750e 750W fully modular power supply, 80 PLUS Gold efficiency, designed for modern performance PC builds.",
+        "stockQuantity": 5,
+        "categoryId": 6
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT6_P039_P041",
+      "category_id": 6,
+      "product_a": {
+        "id": 39,
+        "name": "Corsair RM1000x 1000W",
+        "price": 10500.0,
+        "description": "Corsair RM1000x 1000W power supply, 80 PLUS Gold efficiency, fully modular design for demanding desktop PC builds.",
+        "stockQuantity": 3,
+        "categoryId": 6
+      },
+      "product_b": {
+        "id": 41,
+        "name": "XPG Core Reactor 850W",
+        "price": 7800.0,
+        "description": "XPG Core Reactor 850W power supply unit, 80 PLUS Gold efficiency, modular cables for high performance desktop systems.",
+        "stockQuantity": 4,
+        "categoryId": 6
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT6_P040_P041",
+      "category_id": 6,
+      "product_a": {
+        "id": 40,
+        "name": "Corsair RM750e 750W",
+        "price": 6500.0,
+        "description": "Corsair RM750e 750W fully modular power supply, 80 PLUS Gold efficiency, designed for modern performance PC builds.",
+        "stockQuantity": 5,
+        "categoryId": 6
+      },
+      "product_b": {
+        "id": 41,
+        "name": "XPG Core Reactor 850W",
+        "price": 7800.0,
+        "description": "XPG Core Reactor 850W power supply unit, 80 PLUS Gold efficiency, modular cables for high performance desktop systems.",
+        "stockQuantity": 4,
+        "categoryId": 6
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT7_P042_P043",
+      "category_id": 7,
+      "product_a": {
+        "id": 42,
+        "name": "Cooler Master ML240L V2 RGB",
+        "price": 4200.0,
+        "description": "Cooler Master ML240L V2 RGB liquid CPU cooler, 240mm radiator and RGB fans for compatible PC cases and processors.",
+        "stockQuantity": 5,
+        "categoryId": 7
+      },
+      "product_b": {
+        "id": 43,
+        "name": "Corsair iCUE H150i ELITE CAPELLIX XT",
+        "price": 11500.0,
+        "description": "Corsair iCUE H150i ELITE CAPELLIX XT liquid CPU cooler, 360mm radiator, RGB lighting and performance cooling.",
+        "stockQuantity": 2,
+        "categoryId": 7
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT7_P042_P044",
+      "category_id": 7,
+      "product_a": {
+        "id": 42,
+        "name": "Cooler Master ML240L V2 RGB",
+        "price": 4200.0,
+        "description": "Cooler Master ML240L V2 RGB liquid CPU cooler, 240mm radiator and RGB fans for compatible PC cases and processors.",
+        "stockQuantity": 5,
+        "categoryId": 7
+      },
+      "product_b": {
+        "id": 44,
+        "name": "DeepCool AG400",
+        "price": 1200.0,
+        "description": "DeepCool AG400 tower air CPU cooler, single tower heatsink and fan design for compatible desktop processors.",
+        "stockQuantity": 12,
+        "categoryId": 7
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT7_P042_P045",
+      "category_id": 7,
+      "product_a": {
+        "id": 42,
+        "name": "Cooler Master ML240L V2 RGB",
+        "price": 4200.0,
+        "description": "Cooler Master ML240L V2 RGB liquid CPU cooler, 240mm radiator and RGB fans for compatible PC cases and processors.",
+        "stockQuantity": 5,
+        "categoryId": 7
+      },
+      "product_b": {
+        "id": 45,
+        "name": "Noctua NH-D15",
+        "price": 6500.0,
+        "description": "Noctua NH-D15 premium dual tower air CPU cooler, high performance cooling solution with dual fan design.",
+        "stockQuantity": 3,
+        "categoryId": 7
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT7_P042_P046",
+      "category_id": 7,
+      "product_a": {
+        "id": 42,
+        "name": "Cooler Master ML240L V2 RGB",
+        "price": 4200.0,
+        "description": "Cooler Master ML240L V2 RGB liquid CPU cooler, 240mm radiator and RGB fans for compatible PC cases and processors.",
+        "stockQuantity": 5,
+        "categoryId": 7
+      },
+      "product_b": {
+        "id": 46,
+        "name": "Thermalright Peerless Assassin 120 SE",
+        "price": 2200.0,
+        "description": "Thermalright Peerless Assassin 120 SE dual tower air CPU cooler, designed for effective cooling in compatible desktop systems.",
+        "stockQuantity": 8,
+        "categoryId": 7
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT7_P043_P044",
+      "category_id": 7,
+      "product_a": {
+        "id": 43,
+        "name": "Corsair iCUE H150i ELITE CAPELLIX XT",
+        "price": 11500.0,
+        "description": "Corsair iCUE H150i ELITE CAPELLIX XT liquid CPU cooler, 360mm radiator, RGB lighting and performance cooling.",
+        "stockQuantity": 2,
+        "categoryId": 7
+      },
+      "product_b": {
+        "id": 44,
+        "name": "DeepCool AG400",
+        "price": 1200.0,
+        "description": "DeepCool AG400 tower air CPU cooler, single tower heatsink and fan design for compatible desktop processors.",
+        "stockQuantity": 12,
+        "categoryId": 7
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT7_P043_P045",
+      "category_id": 7,
+      "product_a": {
+        "id": 43,
+        "name": "Corsair iCUE H150i ELITE CAPELLIX XT",
+        "price": 11500.0,
+        "description": "Corsair iCUE H150i ELITE CAPELLIX XT liquid CPU cooler, 360mm radiator, RGB lighting and performance cooling.",
+        "stockQuantity": 2,
+        "categoryId": 7
+      },
+      "product_b": {
+        "id": 45,
+        "name": "Noctua NH-D15",
+        "price": 6500.0,
+        "description": "Noctua NH-D15 premium dual tower air CPU cooler, high performance cooling solution with dual fan design.",
+        "stockQuantity": 3,
+        "categoryId": 7
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT7_P043_P046",
+      "category_id": 7,
+      "product_a": {
+        "id": 43,
+        "name": "Corsair iCUE H150i ELITE CAPELLIX XT",
+        "price": 11500.0,
+        "description": "Corsair iCUE H150i ELITE CAPELLIX XT liquid CPU cooler, 360mm radiator, RGB lighting and performance cooling.",
+        "stockQuantity": 2,
+        "categoryId": 7
+      },
+      "product_b": {
+        "id": 46,
+        "name": "Thermalright Peerless Assassin 120 SE",
+        "price": 2200.0,
+        "description": "Thermalright Peerless Assassin 120 SE dual tower air CPU cooler, designed for effective cooling in compatible desktop systems.",
+        "stockQuantity": 8,
+        "categoryId": 7
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT7_P044_P045",
+      "category_id": 7,
+      "product_a": {
+        "id": 44,
+        "name": "DeepCool AG400",
+        "price": 1200.0,
+        "description": "DeepCool AG400 tower air CPU cooler, single tower heatsink and fan design for compatible desktop processors.",
+        "stockQuantity": 12,
+        "categoryId": 7
+      },
+      "product_b": {
+        "id": 45,
+        "name": "Noctua NH-D15",
+        "price": 6500.0,
+        "description": "Noctua NH-D15 premium dual tower air CPU cooler, high performance cooling solution with dual fan design.",
+        "stockQuantity": 3,
+        "categoryId": 7
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT7_P044_P046",
+      "category_id": 7,
+      "product_a": {
+        "id": 44,
+        "name": "DeepCool AG400",
+        "price": 1200.0,
+        "description": "DeepCool AG400 tower air CPU cooler, single tower heatsink and fan design for compatible desktop processors.",
+        "stockQuantity": 12,
+        "categoryId": 7
+      },
+      "product_b": {
+        "id": 46,
+        "name": "Thermalright Peerless Assassin 120 SE",
+        "price": 2200.0,
+        "description": "Thermalright Peerless Assassin 120 SE dual tower air CPU cooler, designed for effective cooling in compatible desktop systems.",
+        "stockQuantity": 8,
+        "categoryId": 7
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT7_P045_P046",
+      "category_id": 7,
+      "product_a": {
+        "id": 45,
+        "name": "Noctua NH-D15",
+        "price": 6500.0,
+        "description": "Noctua NH-D15 premium dual tower air CPU cooler, high performance cooling solution with dual fan design.",
+        "stockQuantity": 3,
+        "categoryId": 7
+      },
+      "product_b": {
+        "id": 46,
+        "name": "Thermalright Peerless Assassin 120 SE",
+        "price": 2200.0,
+        "description": "Thermalright Peerless Assassin 120 SE dual tower air CPU cooler, designed for effective cooling in compatible desktop systems.",
+        "stockQuantity": 8,
+        "categoryId": 7
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT8_P047_P048",
+      "category_id": 8,
+      "product_a": {
+        "id": 47,
+        "name": "ASUS TUF Gaming F15",
+        "price": 42000.0,
+        "description": "ASUS TUF Gaming F15 laptop, gaming notebook with dedicated NVIDIA graphics, high refresh rate display and performance cooling.",
+        "stockQuantity": 3,
+        "categoryId": 8
+      },
+      "product_b": {
+        "id": 48,
+        "name": "Dell G15 Gaming Laptop",
+        "price": 45000.0,
+        "description": "Dell G15 gaming laptop, performance notebook with dedicated graphics, designed for gaming and demanding computing tasks.",
+        "stockQuantity": 2,
+        "categoryId": 8
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT8_P047_P049",
+      "category_id": 8,
+      "product_a": {
+        "id": 47,
+        "name": "ASUS TUF Gaming F15",
+        "price": 42000.0,
+        "description": "ASUS TUF Gaming F15 laptop, gaming notebook with dedicated NVIDIA graphics, high refresh rate display and performance cooling.",
+        "stockQuantity": 3,
+        "categoryId": 8
+      },
+      "product_b": {
+        "id": 49,
+        "name": "HP Victus 15",
+        "price": 35000.0,
+        "description": "HP Victus 15 gaming laptop, dedicated graphics and performance hardware for gaming, study and productivity.",
+        "stockQuantity": 5,
+        "categoryId": 8
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT8_P047_P050",
+      "category_id": 8,
+      "product_a": {
+        "id": 47,
+        "name": "ASUS TUF Gaming F15",
+        "price": 42000.0,
+        "description": "ASUS TUF Gaming F15 laptop, gaming notebook with dedicated NVIDIA graphics, high refresh rate display and performance cooling.",
+        "stockQuantity": 3,
+        "categoryId": 8
+      },
+      "product_b": {
+        "id": 50,
+        "name": "Lenovo IdeaPad Gaming 3",
+        "price": 28000.0,
+        "description": "Lenovo IdeaPad Gaming 3 laptop, gaming oriented notebook with dedicated graphics, designed for everyday use and gaming.",
+        "stockQuantity": 4,
+        "categoryId": 8
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT8_P048_P049",
+      "category_id": 8,
+      "product_a": {
+        "id": 48,
+        "name": "Dell G15 Gaming Laptop",
+        "price": 45000.0,
+        "description": "Dell G15 gaming laptop, performance notebook with dedicated graphics, designed for gaming and demanding computing tasks.",
+        "stockQuantity": 2,
+        "categoryId": 8
+      },
+      "product_b": {
+        "id": 49,
+        "name": "HP Victus 15",
+        "price": 35000.0,
+        "description": "HP Victus 15 gaming laptop, dedicated graphics and performance hardware for gaming, study and productivity.",
+        "stockQuantity": 5,
+        "categoryId": 8
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT8_P048_P050",
+      "category_id": 8,
+      "product_a": {
+        "id": 48,
+        "name": "Dell G15 Gaming Laptop",
+        "price": 45000.0,
+        "description": "Dell G15 gaming laptop, performance notebook with dedicated graphics, designed for gaming and demanding computing tasks.",
+        "stockQuantity": 2,
+        "categoryId": 8
+      },
+      "product_b": {
+        "id": 50,
+        "name": "Lenovo IdeaPad Gaming 3",
+        "price": 28000.0,
+        "description": "Lenovo IdeaPad Gaming 3 laptop, gaming oriented notebook with dedicated graphics, designed for everyday use and gaming.",
+        "stockQuantity": 4,
+        "categoryId": 8
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    },
+    {
+      "pair_id": "CAT8_P049_P050",
+      "category_id": 8,
+      "product_a": {
+        "id": 49,
+        "name": "HP Victus 15",
+        "price": 35000.0,
+        "description": "HP Victus 15 gaming laptop, dedicated graphics and performance hardware for gaming, study and productivity.",
+        "stockQuantity": 5,
+        "categoryId": 8
+      },
+      "product_b": {
+        "id": 50,
+        "name": "Lenovo IdeaPad Gaming 3",
+        "price": 28000.0,
+        "description": "Lenovo IdeaPad Gaming 3 laptop, gaming oriented notebook with dedicated graphics, designed for everyday use and gaming.",
+        "stockQuantity": 4,
+        "categoryId": 8
+      },
+      "reviewer_2_is_asymmetric": null,
+      "reviewer_2_grade": null,
+      "reviewer_2_rationale": null,
+      "reviewer_2_directed_grades": null,
+      "grade_minus_1_clarification": null
+    }
+  ]
+}

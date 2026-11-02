@@ -1,0 +1,18 @@
+{
+  "schema": "gearix-similar-products-adjudication-record-v2_1",
+  "schema_version": "2.1",
+  "policy_version": "2.1-draft",
+  "record_kind": "EMPTY_REGISTRY",
+  "isolation_rules": {
+    "reviewer_annotations_immutable": true,
+    "no_adjudication_fields_in_reviewer_forms": true,
+    "no_reviewer_writeback": true,
+    "kappa_never_uses_adjudicated_values": true
+  },
+  "generation_metadata": {
+    "generated_at": "2026-10-31T21:04:49.366578+00:00",
+    "generator_script": "scripts/build_policy_v2_1_schema.py",
+    "note": "Empty registry: adjudication has NOT been performed (constraint: do not adjudicate yet). Adjudication values will be appended in this separate data model only; reviewer annotation fields remain untouched."
+  },
+  "adjudications": []
+}

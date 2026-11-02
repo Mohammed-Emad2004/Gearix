@@ -1,0 +1,11 @@
+# Gearix Recommendation Service - runtime dependencies
+# Installed and verified on Windows / Python 3.12.
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+pydantic==2.14.2
+pydantic-settings==2.16.2
+python-dotenv==1.2.4
+numpy==2.5.4
+pandas==2.3.3
+scikit-learn==1.9.1

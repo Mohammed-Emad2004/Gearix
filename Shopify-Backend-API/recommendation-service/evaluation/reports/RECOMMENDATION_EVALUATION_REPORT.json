@@ -1,0 +1,156 @@
+{
+  "total_catalog_products": 50,
+  "evaluated_products": 50,
+  "top_k": 5,
+  "direct_replacement": {
+    "coverage_pct": 98.0,
+    "compatibility_breakdown": {
+      "confirmed_compatible": {
+        "count": 28,
+        "pct": 20.0
+      },
+      "conditional_compatible": {
+        "count": 78,
+        "pct": 55.71
+      },
+      "unknown_compatibility": {
+        "count": 34,
+        "pct": 24.29
+      },
+      "incompatible": {
+        "count": 0,
+        "pct": 0.0
+      }
+    },
+    "hard_violation_rate_pct": 0.0,
+    "uncertainty_rate_pct": 24.29,
+    "ranking_metrics": {
+      "track": "direct_replacement",
+      "recommended_count": 140,
+      "judged_count": 106,
+      "unjudged_count": 0,
+      "quarantined_count": 34,
+      "relevant_count": 106,
+      "precision_denominator_judged": 106,
+      "precision_denominator_strict": 140,
+      "provisional_precision_evaluated_pct": 100.0,
+      "provisional_precision_strict_pct": 75.71,
+      "judged_coverage_pct": 75.71,
+      "provisional_ndcg_at_k": 0.9959
+    }
+  },
+  "purchase_alternative": {
+    "coverage_pct": 100.0,
+    "category_isolation_rate_pct": 100.0,
+    "ranking_metrics": {
+      "track": "purchase_alternative",
+      "recommended_count": 232,
+      "judged_count": 220,
+      "unjudged_count": 0,
+      "quarantined_count": 12,
+      "relevant_count": 219,
+      "precision_denominator_judged": 220,
+      "precision_denominator_strict": 232,
+      "provisional_precision_evaluated_pct": 99.55,
+      "provisional_precision_strict_pct": 94.4,
+      "judged_coverage_pct": 94.83,
+      "provisional_ndcg_at_k": 0.9398
+    }
+  },
+  "explanation_completeness_pct": 100.0,
+  "ground_truth_evaluation_scope": {
+    "resolved_directional_evaluations": 326,
+    "quarantined_records_excluded": 46,
+    "ground_truth_status": "PROVISIONAL_AI_BENCHMARK_ONLY (Certified human ground truth pending final panel sign-off; unresolved quarantine records excluded)"
+  },
+  "dataset_isolation_audit": {
+    "Reviewer_A_working_annotations": "IMMUTABLE_FILE (139 pairs, isolated)",
+    "Reviewer_B_AI_assisted_annotations": "IMMUTABLE_FILE (139 pairs, AI-assisted draft)",
+    "AI_adjudication_proposals": "SEPARATE_PROPOSAL_REGISTRY (Draft 2020-12 validated schema)",
+    "Human_approved_adjudication": "PENDING_PANEL_REVIEW",
+    "Deferred_quarantine_records": "PRESERVED_SEPARATELY (46 units deferred, excluded from precision/NDCG)",
+    "Approved_ground_truth_test_set": "PENDING_POST_ADJUDICATION_CERTIFICATION"
+  },
+  "category_summary": {
+    "Category_1": {
+      "category_id": 1,
+      "products_evaluated": 8,
+      "dr_items": 14,
+      "pa_items": 40,
+      "dr_confirmed": 4,
+      "dr_conditional": 10,
+      "dr_unknown": 0,
+      "dr_incompatible": 0
+    },
+    "Category_2": {
+      "category_id": 2,
+      "products_evaluated": 8,
+      "dr_items": 40,
+      "pa_items": 40,
+      "dr_confirmed": 0,
+      "dr_conditional": 40,
+      "dr_unknown": 0,
+      "dr_incompatible": 0
+    },
+    "Category_3": {
+      "category_id": 3,
+      "products_evaluated": 6,
+      "dr_items": 12,
+      "pa_items": 30,
+      "dr_confirmed": 8,
+      "dr_conditional": 4,
+      "dr_unknown": 0,
+      "dr_incompatible": 0
+    },
+    "Category_4": {
+      "category_id": 4,
+      "products_evaluated": 7,
+      "dr_items": 10,
+      "pa_items": 35,
+      "dr_confirmed": 4,
+      "dr_conditional": 4,
+      "dr_unknown": 2,
+      "dr_incompatible": 0
+    },
+    "Category_5": {
+      "category_id": 5,
+      "products_evaluated": 7,
+      "dr_items": 22,
+      "pa_items": 35,
+      "dr_confirmed": 12,
+      "dr_conditional": 10,
+      "dr_unknown": 0,
+      "dr_incompatible": 0
+    },
+    "Category_6": {
+      "category_id": 6,
+      "products_evaluated": 5,
+      "dr_items": 10,
+      "pa_items": 20,
+      "dr_confirmed": 0,
+      "dr_conditional": 10,
+      "dr_unknown": 0,
+      "dr_incompatible": 0
+    },
+    "Category_7": {
+      "category_id": 7,
+      "products_evaluated": 5,
+      "dr_items": 20,
+      "pa_items": 20,
+      "dr_confirmed": 0,
+      "dr_conditional": 0,
+      "dr_unknown": 20,
+      "dr_incompatible": 0
+    },
+    "Category_8": {
+      "category_id": 8,
+      "products_evaluated": 4,
+      "dr_items": 12,
+      "pa_items": 12,
+      "dr_confirmed": 0,
+      "dr_conditional": 0,
+      "dr_unknown": 12,
+      "dr_incompatible": 0
+    }
+  }
+}

@@ -1,0 +1,747 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gearix.example/schemas/policy_v2_1/annotation-form.schema.json",
+  "title": "Gearix Similar Products  -  Policy V2.1 Reviewer Annotation Form",
+  "description": "Schema for the independent Policy C (two-track) reviewer annotation form. Each form belongs to exactly ONE reviewer and stores that reviewer's own judgments for BOTH tracks (Direct Replacement, Purchase Alternative) with BOTH directions (a_to_b, b_to_a). Reviewers never see each other's forms; no historical Rev 1.1.3 grade/flag is present in or copied into these fields. Grades {3,2,0} are concrete; -1 is the insufficient-information quarantine; missing judgments are represented by status values (never numeric placeholders).",
+  "type": "object",
+  "required": [
+    "schema",
+    "schema_version",
+    "policy_version",
+    "form_kind",
+    "reviewer_identity",
+    "generation_metadata",
+    "sources",
+    "annotation_legend",
+    "pairs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "gearix-similar-products-annotation-form-v2_1"
+    },
+    "schema_version": {
+      "const": "2.1"
+    },
+    "policy_version": {
+      "const": "2.1-draft"
+    },
+    "form_kind": {
+      "enum": [
+        "EMPTY_TEMPLATE",
+        "REVIEWER_A",
+        "REVIEWER_B"
+      ]
+    },
+    "reviewer_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reviewer_id",
+        "reviewer_role"
+      ],
+      "properties": {
+        "reviewer_id": {
+          "enum": [
+            "reviewer_A",
+            "reviewer_B",
+            null
+          ]
+        },
+        "reviewer_role": {
+          "enum": [
+            "reviewer_1",
+            "reviewer_2",
+            null
+          ]
+        },
+        "display_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "annotation_session_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "independence_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "reviewer_id": {
+                "const": "reviewer_A"
+              }
+            },
+            "required": [
+              "reviewer_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reviewer_role": {
+                "const": "reviewer_1"
+              }
+            },
+            "required": [
+              "reviewer_role"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reviewer_id": {
+                "const": "reviewer_B"
+              }
+            },
+            "required": [
+              "reviewer_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reviewer_role": {
+                "const": "reviewer_2"
+              }
+            },
+            "required": [
+              "reviewer_role"
+            ]
+          }
+        }
+      ]
+    },
+    "generation_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generated_at",
+        "generator_script",
+        "instruction_reference",
+        "flag_derivation_rule",
+        "flag_entry_note",
+        "grading_note"
+      ],
+      "properties": {
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "generator_script": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instruction_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "flag_derivation_rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "flag_entry_note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "grading_note": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canonical_pairs_dataset",
+        "canonical_pairs_sha256_16",
+        "catalog_snapshot",
+        "catalog_snapshot_sha256_16"
+      ],
+      "properties": {
+        "canonical_pairs_dataset": {
+          "type": "string"
+        },
+        "canonical_pairs_sha256_16": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 16
+        },
+        "catalog_snapshot": {
+          "type": "string"
+        },
+        "catalog_snapshot_sha256_16": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 16
+        }
+      }
+    },
+    "provenance_note": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Independent-generation statement; see also the policy document's historical-protection rules."
+    },
+    "annotation_legend": {
+      "type": "object",
+      "description": "Reviewer-facing definitions (informational; the policy document is authoritative)."
+    },
+    "pairs": {
+      "type": "array",
+      "minItems": 139,
+      "maxItems": 139,
+      "items": {
+        "$ref": "#/$defs/pair_record"
+      },
+      "description": "Exactly the 139 canonical unordered pairs; uniqueness of Pair IDs and pairing of product references are enforced by the validator (script-level), which is stricter than JSON Schema."
+    }
+  },
+  "$defs": {
+    "product_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "categoryId"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "categoryId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        }
+      }
+    },
+    "directional_judgment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grade",
+        "status",
+        "rationale",
+        "evidence_references",
+        "annotated_at"
+      ],
+      "properties": {
+        "grade": {
+          "description": "Null while NOT_REVIEWED/PENDING. Values: 3, 2, 0 = concrete ordinal grades for this track; -1 = insufficient-information quarantine (preserved until clarified; NEVER converted to 0 and never treated as an ordinal kappa score).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "enum": [
+            3,
+            2,
+            0,
+            -1,
+            null
+          ]
+        },
+        "status": {
+          "description": "Lifecycle state; a numeric placeholder is never used for a missing judgment.",
+          "enum": [
+            "NOT_REVIEWED",
+            "IN_PROGRESS",
+            "GRADED",
+            "QUARANTINED_MINUS_1",
+            "RESOLVED_AFTER_CLARIFICATION"
+          ]
+        },
+        "rationale": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 0
+        },
+        "evidence_references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence_reference"
+          }
+        },
+        "annotated_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "NOT_REVIEWED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "grade": {
+                "const": null
+              },
+              "rationale": {
+                "type": "null"
+              },
+              "annotated_at": {
+                "type": "null"
+              },
+              "evidence_references": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "GRADED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "grade": {
+                "enum": [
+                  3,
+                  2,
+                  0
+                ]
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "grade",
+              "rationale"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "QUARANTINED_MINUS_1"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "grade": {
+                "const": -1
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "grade",
+              "rationale"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "RESOLVED_AFTER_CLARIFICATION"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "grade": {
+                "const": -1
+              }
+            },
+            "description": "Original -1 preserved at the direction level; the concrete resolved grade lives ONLY in clarification_records[].resolved_pre_kappa."
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "IN_PROGRESS"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "grade": {
+                "type": "null"
+              }
+            },
+            "description": "An in-progress judgment carries no grade yet."
+          }
+        }
+      ]
+    },
+    "track_annotations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "a_to_b",
+        "b_to_a"
+      ],
+      "properties": {
+        "a_to_b": {
+          "$ref": "#/$defs/directional_judgment"
+        },
+        "b_to_a": {
+          "$ref": "#/$defs/directional_judgment"
+        }
+      }
+    },
+    "evidence_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_name",
+        "source_url",
+        "checked_specification",
+        "evidence_class"
+      ],
+      "properties": {
+        "source_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        },
+        "checked_specification": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_class": {
+          "enum": [
+            "catalog_snapshot_v1",
+            "external_oem_clarification",
+            "external_advisory_non_ground_truth"
+          ]
+        },
+        "accessed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "clarification_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "clarification_id",
+        "pair_ref",
+        "reviewer_id",
+        "track",
+        "direction",
+        "original_grade_preserved",
+        "original_annotation_untouched",
+        "reassessment_mode",
+        "depends_on_missing_specification",
+        "source_name",
+        "source_url",
+        "checked_specification",
+        "clarification_outcome",
+        "resolved_pre_kappa"
+      ],
+      "properties": {
+        "clarification_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pair_ref": {
+          "type": "string",
+          "pattern": "^CAT[1-8]_P\\d{3}_P\\d{3}$"
+        },
+        "reviewer_id": {
+          "enum": [
+            "reviewer_A",
+            "reviewer_B"
+          ]
+        },
+        "track": {
+          "enum": [
+            "direct_replacement",
+            "purchase_alternative"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "a_to_b",
+            "b_to_a"
+          ]
+        },
+        "original_grade_preserved": {
+          "const": -1
+        },
+        "original_annotation_untouched": {
+          "const": true
+        },
+        "reassessment_mode": {
+          "const": "independent_per_reviewer"
+        },
+        "depends_on_missing_specification": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "checked_specification": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clarification_outcome": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clarification_note": {
+          "description": "One clarification record covers exactly ONE (reviewer, track, direction). The missing specification may block several records, but each reviewer resolves independently; a track is only resolved when its own decision-critical specification is resolved (no cross-track or cross-reviewer auto-resolution)."
+        },
+        "recorded_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "resolved_pre_kappa": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "grade",
+            "status",
+            "basis"
+          ],
+          "properties": {
+            "grade": {
+              "description": "Concrete resolved grade {3,2,0}; null while unresolved (the original -1 stays preserved).",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "enum": [
+                3,
+                2,
+                0,
+                null
+              ]
+            },
+            "status": {
+              "enum": [
+                "UNRESOLVED",
+                "RESOLVED"
+              ]
+            },
+            "basis": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 0
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "const": "RESOLVED"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "grade": {
+                    "enum": [
+                      3,
+                      2,
+                      0
+                    ]
+                  },
+                  "basis": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "grade",
+                  "basis"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "const": "UNRESOLVED"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "grade": {
+                    "type": "null"
+                  }
+                },
+                "description": "Unresolved: no concrete grade produced yet."
+              }
+            }
+          ]
+        }
+      }
+    },
+    "pair_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_id",
+        "category_id",
+        "category_name",
+        "product_a",
+        "product_b",
+        "annotations",
+        "asymmetry_flags",
+        "clarification_records"
+      ],
+      "properties": {
+        "pair_id": {
+          "type": "string",
+          "pattern": "^CAT[1-8]_P\\d{3}_P\\d{3}$"
+        },
+        "category_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "category_name": {
+          "type": "string",
+          "enum": [
+            "CPUs",
+            "GPUs",
+            "RAM",
+            "Motherboards",
+            "Storage",
+            "Power Supplies",
+            "CPU Coolers",
+            "Laptops"
+          ]
+        },
+        "product_a": {
+          "$ref": "#/$defs/product_ref"
+        },
+        "product_b": {
+          "$ref": "#/$defs/product_ref"
+        },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "direct_replacement",
+            "purchase_alternative"
+          ],
+          "properties": {
+            "direct_replacement": {
+              "$ref": "#/$defs/track_annotations"
+            },
+            "purchase_alternative": {
+              "$ref": "#/$defs/track_annotations"
+            }
+          },
+          "description": "Two INDEPENDENT Policy C tracks; Track A fields never merge with Track B fields; both tracks have BOTH directions."
+        },
+        "asymmetry_flags": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "direct_replacement",
+            "purchase_alternative"
+          ],
+          "properties": {
+            "direct_replacement": {
+              "description": "Optional reviewer self-report; the DERIVED flag (see flag_derivation_rule) is canonical.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "SYMMETRIC",
+                "ASYMMETRIC",
+                "PENDING",
+                "QUARANTINED_MINUS_1_UNRESOLVED",
+                null
+              ]
+            },
+            "purchase_alternative": {
+              "description": "Optional reviewer self-report; the DERIVED flag (see flag_derivation_rule) is canonical.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "SYMMETRIC",
+                "ASYMMETRIC",
+                "PENDING",
+                "QUARANTINED_MINUS_1_UNRESOLVED",
+                null
+              ]
+            }
+          }
+        },
+        "clarification_records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/clarification_record"
+          }
+        }
+      }
+    }
+  }
+}

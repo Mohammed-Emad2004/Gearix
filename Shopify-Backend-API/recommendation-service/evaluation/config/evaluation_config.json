@@ -1,0 +1,55 @@
+{
+  "config_version": "1.1.3",
+  "description": "Evaluation parameters locked from docs/LEVEL_1_1_EVALUATION_DESIGN.md. config_version tracks the design document revision the configuration reflects (Rev 1.1.3): the DESIGN and the GENERATOR SCHEMA were extended (per-reviewer asymmetry flags, controlled Grade -1 external-evidence clarification, flag-based kappa strata; a new generation defaults to dataset_version 1.1.3). The EXISTING on-disk annotation dataset stays at its original generation version (dataset_version 1.1.2) until a deliberate regeneration with explicit overwrite; it is never replaced automatically.",
+  "agreement": {
+    "inter_annotator_metric": "cohens_quadratic_weighted_kappa",
+    "kappa_accept_threshold": 0.80,
+    "grade_scale": [0, 2, 3],
+    "ordinal_levels": {
+      "1": 0,
+      "2": 2,
+      "3": 3
+    },
+    "quadratic_weight_denominator": 4,
+    "grade_-1_policy": "quarantine flag; resolved to {0,2,3} by specification clarification before Kappa; during clarification ONLY, external manufacturer/OEM sources may be consulted with recorded source_name, source_url, checked_specification, and clarification_outcome; specifications are never invented or silently added; original catalog evidence stays distinguishable from external clarification evidence; MIXED OUTCOME (one reviewer -1, other concrete grade): original annotations including the -1 are preserved (never overwritten), BOTH reviewers independently reassess against the recorded evidence, and per-reviewer resolved pre-Kappa grades are stored separately in the clarification record's resolved_pre_kappa entries - kappa consumes those independently obtained values; DIRECTED PAIR POLICY: for asymmetric pairs with a_to_b and b_to_a, if Grade -1 occurs in only one direction, reassess only the affected directed judgment by default unless clarification evidence materially changes the opposite direction as well; resolved_pre_kappa stores per-reviewer per-direction objects",
+    "statistical_unit": "one graded directed query-candidate judgment; computed per stratum (S_sym, S_atb, S_bta)",
+    "pair_level_dependence": "pair units sharing a product are positively correlated (product clusters); independence is NOT assumed; cluster-aware bootstrap for any confidence interval",
+    "stratum_size_gate": {
+      "n_min_for_acceptance_gate": 15,
+      "below_n_min": "report actual n; kappa only if meaningful, labeled exploratory; acceptance decision = insufficient evidence; never treated as passing the 0.80 threshold"
+    },
+    "kappa_input_policy": {
+      "tier_1_without_grade_minus_1": "original independent reviewer grades: reviewer_N_grade scalars (both flags false) or matching-direction reviewer_N_directed_grades entries (both flags true)",
+      "tier_2_after_grade_minus_1_clarification": "per-reviewer resolved_pre_kappa grades from the clarification record, independently re-derived against the recorded evidence (for directed pairs: applied per direction, where an unaffected opposite direction retains its original grade); original annotations (including the -1) are preserved exactly as submitted and never serve as kappa inputs for those pairs",
+      "directed_affected_direction_policy": "reassess only the affected directed judgment by default unless clarification evidence materially changes the opposite direction as well; resolved_pre_kappa partitions entries per reviewer and per direction",
+      "never_kappa_inputs": ["adjudicated_grade", "directed_grades", "any consensus value"],
+      "stratum_assignment": "original reviewer asymmetry flags (reviewer_1_is_asymmetric vs reviewer_2_is_asymmetric), for clarified pairs included; clarification changes only which grades are compared, never stratum membership"
+    },
+    "binary_asymmetry_flag_agreement": {
+      "reviewer_flag_fields": ["reviewer_1_is_asymmetric", "reviewer_2_is_asymmetric"],
+      "resolved_field": "is_asymmetric",
+      "metric": "cohens_unweighted_kappa_binary",
+      "with_raw_agreement": true,
+      "reported_separately_from": "cohens_quadratic_weighted_kappa",
+      "kappa_input_rule": "binary flag agreement statistics use ONLY original independent reviewer asymmetry flags; ordinal kappa follows the consistent two-tier policy (original grades without Grade -1, independently obtained resolved_pre_kappa grades after clarification); consensus/adjudicated fields are never kappa inputs"
+    },
+    "confidence_interval_policy": {
+      "first_implementation": "no confidence intervals implemented; report per-stratum point estimates, sample sizes, and raw R1-vs-R2 confusion matrices, with the shared-product dependence acknowledgment",
+      "future_work": "product-cluster-aware bootstrap (resample products, regenerate their pair units); must not be implemented until fully specified; naive iid bootstrap on pair units never permitted"
+    }
+  },
+  "evaluation": {
+    "grader_weights": { "3": 1.0, "2": 0.5, "0": 0.0 },
+    "binary_relevance_thresholds": [2, 3],
+    "regimes": {
+      "K3": { "top_k": 3, "eligible_categories": [1, 2, 3, 4, 5, 6, 7, 8], "queries": 50 },
+      "K5": { "top_k": 5, "eligible_categories": [1, 2, 3, 4, 5], "queries": 36 }
+    }
+  },
+  "pair_workload": {
+    "unordered_intra_category_pairs": 139,
+    "directed_intra_category_relationships": 278,
+    "unordered_cross_category_pairs": 1086,
+    "directed_cross_category_relationships": 2172
+  }
+}
