@@ -111,14 +111,17 @@ class GearixCard extends StatelessWidget {
       ),
       child: content,
     );
-    return onTap == null ? surface : _InteractiveCardScale(child: surface);
+    return onTap == null
+        ? surface
+        : _InteractiveCardScale(shape: shape, child: surface);
   }
 }
 
 class _InteractiveCardScale extends StatefulWidget {
-  const _InteractiveCardScale({required this.child});
+  const _InteractiveCardScale({required this.child, required this.shape});
 
   final Widget child;
+  final GearixCutBorder shape;
 
   @override
   State<_InteractiveCardScale> createState() => _InteractiveCardScaleState();
@@ -127,26 +130,57 @@ class _InteractiveCardScale extends StatefulWidget {
 class _InteractiveCardScaleState extends State<_InteractiveCardScale> {
   bool _hovered = false;
   bool _pressed = false;
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
-    final scale = _pressed ? 0.985 : (_hovered ? 1.012 : 1.0);
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() {
-        _hovered = false;
-        _pressed = false;
-      }),
-      child: Listener(
-        onPointerDown: (_) => setState(() => _pressed = true),
-        onPointerUp: (_) => setState(() => _pressed = false),
-        onPointerCancel: (_) => setState(() => _pressed = false),
-        child: AnimatedScale(
-          scale: scale,
-          duration: GearixMotion.adaptive(context, GearixMotion.quick),
-          curve: GearixMotion.entrance,
-          child: widget.child,
+    final scale = _pressed && !context.reduceMotion
+        ? GearixMotion.pressScale
+        : 1.0;
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (value) => setState(() => _focused = value),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() {
+          _hovered = false;
+          _pressed = false;
+        }),
+        child: Listener(
+          onPointerDown: (_) => setState(() => _pressed = true),
+          onPointerUp: (_) => setState(() => _pressed = false),
+          onPointerCancel: (_) => setState(() => _pressed = false),
+          child: AnimatedContainer(
+            duration: GearixMotion.adaptive(context, GearixMotion.hover),
+            curve: GearixMotion.entrance,
+            transform: Matrix4.translationValues(
+              0,
+              _hovered && !context.reduceMotion ? -GearixMotion.hoverLift : 0,
+              0,
+            ),
+            foregroundDecoration: ShapeDecoration(
+              shape: widget.shape.copyWith(
+                side: BorderSide(
+                  color: context.gearix.accent.withValues(
+                    alpha: _focused
+                        ? .95
+                        : _hovered
+                        ? .45
+                        : 0,
+                  ),
+                  width: _focused ? 2 : 1,
+                ),
+              ),
+            ),
+            child: AnimatedScale(
+              scale: scale,
+              duration: GearixMotion.adaptive(context, GearixMotion.quick),
+              curve: GearixMotion.entrance,
+              child: widget.child,
+            ),
+          ),
         ),
       ),
     );

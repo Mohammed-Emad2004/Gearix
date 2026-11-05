@@ -10,6 +10,18 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get coreLoading => 'جارٍ التحميل';
+
+  @override
+  String get homeAssistant => 'مساعد Gearix';
+
+  @override
+  String get homePreviousItems => 'العناصر السابقة';
+
+  @override
+  String get homeNextItems => 'العناصر التالية';
+
+  @override
   String get acctSettings => 'الإعدادات';
 
   @override

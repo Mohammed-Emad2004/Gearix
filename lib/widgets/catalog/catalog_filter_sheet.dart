@@ -5,6 +5,7 @@ import '../../l10n/l10n.dart';
 import '../../models/product.dart';
 import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/design_tokens.dart';
 import '../../theme/gearix_shapes.dart';
 import 'catalog_formatters.dart';
 
@@ -16,6 +17,10 @@ Future<void> showCatalogFilterSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    sheetAnimationStyle: AnimationStyle(
+      duration: GearixMotion.adaptive(context, GearixMotion.standard),
+      reverseDuration: GearixMotion.adaptive(context, GearixMotion.quick),
+    ),
     backgroundColor: Colors.transparent,
     builder: (sheetContext) {
       final size = MediaQuery.sizeOf(sheetContext);
@@ -124,6 +129,7 @@ class CatalogFilterSheet extends StatelessWidget {
                       ),
                       child: Text(context.l10n.catReset),
                     ),
+                    const CloseButton(),
                   ],
                 ),
                 const SizedBox(height: 18),
@@ -154,6 +160,7 @@ class CatalogFilterSheet extends StatelessWidget {
                 _FilterLabel(context.l10n.catSortBy, color: gearix.textPrimary),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<ProductSort>(
+                  key: ValueKey(store.selectedSort),
                   initialValue: store.selectedSort,
                   dropdownColor: gearix.card,
                   style: TextStyle(
@@ -261,7 +268,7 @@ class CatalogFilterSheet extends StatelessWidget {
                         child: AnimatedSwitcher(
                           duration: reduceMotion
                               ? Duration.zero
-                              : const Duration(milliseconds: 180),
+                              : GearixMotion.quick,
                           transitionBuilder: (child, animation) =>
                               FadeTransition(
                                 opacity: animation,

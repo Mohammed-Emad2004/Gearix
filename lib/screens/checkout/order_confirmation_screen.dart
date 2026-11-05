@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 
 import '../../navigation/app_routes.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/design_tokens.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/catalog/catalog_formatters.dart';
@@ -27,22 +28,21 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: GearixMotion.expressive,
   );
   bool _animationStarted = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (context.reduceMotion) {
+      _controller.value = 1;
+      _animationStarted = true;
+      return;
+    }
     if (_animationStarted) return;
     _animationStarted = true;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduceMotion) {
-      _controller.value = 1;
-    } else {
-      _controller.forward();
-    }
+    _controller.forward();
   }
 
   @override
@@ -151,58 +151,59 @@ class _SuccessHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gearix = context.gearix;
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: const Interval(0, .75, curve: Curves.easeOutBack),
+    final curved = animation.drive(
+      CurveTween(curve: const Interval(0, .75, curve: GearixMotion.entrance)),
     );
     return Semantics(
       liveRegion: true,
       label: context.l10n.shopOrderConfirmedSemantic(orderNumber),
       child: Column(
         children: [
-          AnimatedBuilder(
-            animation: animation,
-            builder: (context, child) => SizedBox(
-              width: 138,
-              height: 138,
-              child: CustomPaint(
-                painter: _CelebrationPainter(
-                  progress: animation.value,
-                  primary: gearix.accent,
-                  success: gearix.success,
-                ),
-                child: Center(
-                  child: Transform.scale(
-                    scale: .65 + (.35 * curved.value),
-                    child: Opacity(
-                      opacity: animation.value.clamp(0, 1),
-                      child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            colors: [
-                              gearix.success.withValues(alpha: .22),
-                              gearix.success.withValues(alpha: .08),
+          RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: animation,
+              builder: (context, child) => SizedBox(
+                width: 138,
+                height: 138,
+                child: CustomPaint(
+                  painter: _CelebrationPainter(
+                    progress: animation.value,
+                    primary: gearix.accent,
+                    success: gearix.success,
+                  ),
+                  child: Center(
+                    child: Transform.scale(
+                      scale: .65 + (.35 * curved.value),
+                      child: Opacity(
+                        opacity: animation.value.clamp(0, 1),
+                        child: Container(
+                          width: 96,
+                          height: 96,
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              colors: [
+                                gearix.success.withValues(alpha: .22),
+                                gearix.success.withValues(alpha: .08),
+                              ],
+                            ),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: gearix.success.withValues(alpha: .38),
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: gearix.success.withValues(alpha: .2),
+                                blurRadius: 30,
+                                spreadRadius: 2,
+                              ),
                             ],
                           ),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: gearix.success.withValues(alpha: .38),
-                            width: 2,
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: 54,
+                            color: gearix.success,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: gearix.success.withValues(alpha: .2),
-                              blurRadius: 30,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          Icons.check_rounded,
-                          size: 54,
-                          color: gearix.success,
                         ),
                       ),
                     ),

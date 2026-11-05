@@ -40,7 +40,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _save() {
     FocusManager.instance.primaryFocus?.unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!validateGearixForm(_formKey)) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(context.l10n.acctProfileSaved),

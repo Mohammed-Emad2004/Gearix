@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 
 import '../../models/product.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/design_tokens.dart';
 import '../../theme/gearix_shapes.dart';
 import '../gearix_surface.dart';
 import '../cart_motion.dart';
@@ -35,7 +36,6 @@ class ProductCard extends StatefulWidget {
 
 class _ProductCardState extends State<ProductCard> {
   bool _hovered = false;
-  bool _pressed = false;
   bool _showAdded = false;
   Timer? _feedbackTimer;
   final _artworkKey = GlobalKey();
@@ -118,8 +118,8 @@ class _ProductCardState extends State<ProductCard> {
                                   scale: _hovered && !reduceMotion ? 1.045 : 1,
                                   duration: reduceMotion
                                       ? Duration.zero
-                                      : const Duration(milliseconds: 220),
-                                  curve: Curves.easeOutCubic,
+                                      : GearixMotion.standard,
+                                  curve: GearixMotion.entrance,
                                   child: ProductArtwork(
                                     product: widget.product,
                                   ),
@@ -269,7 +269,7 @@ class _ProductCardState extends State<ProductCard> {
             ),
           ),
           SizedBox(
-            height: 42,
+            height: 48,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: widget.product.isInStock
@@ -285,7 +285,7 @@ class _ProductCardState extends State<ProductCard> {
                     child: AnimatedSwitcher(
                       duration: reduceMotion
                           ? Duration.zero
-                          : const Duration(milliseconds: 180),
+                          : GearixMotion.quick,
                       transitionBuilder: (child, animation) => ScaleTransition(
                         scale: animation,
                         child: FadeTransition(opacity: animation, child: child),
@@ -334,34 +334,9 @@ class _ProductCardState extends State<ProductCard> {
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: Listener(
-        onPointerDown: (_) => setState(() => _pressed = true),
-        onPointerUp: (_) => setState(() => _pressed = false),
-        onPointerCancel: (_) => setState(() => _pressed = false),
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: reduceMotion ? 1 : .97, end: 1),
-          duration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 320),
-          curve: Curves.easeOutCubic,
-          child: card,
-          builder: (context, entrance, child) => Opacity(
-            opacity: entrance,
-            child: AnimatedScale(
-              scale: _pressed && !reduceMotion
-                  ? .985
-                  : _hovered && !reduceMotion
-                  ? 1.012
-                  : 1,
-              duration: reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 130),
-              curve: Curves.easeOut,
-              child: child,
-            ),
-          ),
-        ),
-      ),
+      // GearixCard owns lift, press and keyboard-focus feedback. Keeping a
+      // second card-wide transform here amplified hover and nested button taps.
+      child: card,
     );
   }
 }
@@ -410,6 +385,7 @@ class _FavoriteButton extends StatelessWidget {
     final gearix = context.gearix;
     return Semantics(
       button: true,
+      toggled: selected,
       label: selected
           ? context.l10n.catRemoveFavorite
           : context.l10n.catAddFavorite,
@@ -420,13 +396,17 @@ class _FavoriteButton extends StatelessWidget {
           customBorder: const GearixCutBorder(radius: 8, cut: 8),
           onTap: onPressed,
           child: SizedBox.square(
-            dimension: 32,
+            dimension: 44,
             child: AnimatedSwitcher(
               duration: MediaQuery.maybeOf(context)?.disableAnimations ?? false
                   ? Duration.zero
-                  : const Duration(milliseconds: 180),
-              transitionBuilder: (child, animation) =>
-                  ScaleTransition(scale: animation, child: child),
+                  : GearixMotion.quick,
+              transitionBuilder: (child, animation) => ScaleTransition(
+                scale: Tween<double>(begin: .8, end: 1)
+                    .chain(CurveTween(curve: Curves.easeOutBack))
+                    .animate(animation),
+                child: FadeTransition(opacity: animation, child: child),
+              ),
               child: Icon(
                 selected
                     ? Icons.favorite_rounded

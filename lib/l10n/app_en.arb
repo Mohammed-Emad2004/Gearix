@@ -1,5 +1,9 @@
 {
   "@@locale": "en",
+  "coreLoading": "Loading",
+  "homeAssistant": "Gearix assistant",
+  "homePreviousItems": "Previous items",
+  "homeNextItems": "Next items",
   "acctSettings": "Settings",
   "acctAppearance": "Appearance",
   "acctAppearanceHint": "Choose how Gearix looks on this device.",

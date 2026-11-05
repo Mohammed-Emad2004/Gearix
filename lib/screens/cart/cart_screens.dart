@@ -11,6 +11,7 @@ import '../../navigation/main_navigation.dart';
 import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
+import '../../theme/design_tokens.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/cart_motion.dart';
 import '../../widgets/catalog/catalog_formatters.dart';
@@ -19,6 +20,28 @@ import '../../widgets/catalog/product_artwork.dart';
 Duration _motionDuration(BuildContext context, int milliseconds) {
   final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
   return reduceMotion ? Duration.zero : Duration(milliseconds: milliseconds);
+}
+
+void _removeCartLine(BuildContext context, AppStore store, CartLine line) {
+  final messenger = ScaffoldMessenger.of(context);
+  final message = context.l10n.shopRemoved(line.product.name);
+  final undo = context.l10n.shopUndo;
+  store.removeFromCart(line.product);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        action: SnackBarAction(
+          label: undo,
+          onPressed: () {
+            // Undo restores the removed units without overwriting a later addition.
+            store.addToCart(line.product, quantity: line.quantity);
+          },
+        ),
+      ),
+    );
 }
 
 class CartScreen extends StatefulWidget {
@@ -486,8 +509,11 @@ class _CartListView extends StatelessWidget {
         final horizontalPadding = constraints.maxWidth < 380 ? 12.0 : 18.0;
         final items = store.cartItems;
 
-        Widget itemAt(int index) =>
-            _DismissibleCartItem(line: items[index], store: store);
+        Widget itemAt(int index) => _DismissibleCartItem(
+          key: ValueKey(items[index].product.id),
+          line: items[index],
+          store: store,
+        );
 
         if (wide) {
           return Align(
@@ -638,7 +664,11 @@ class _ShippingBanner extends StatelessWidget {
 }
 
 class _DismissibleCartItem extends StatelessWidget {
-  const _DismissibleCartItem({required this.line, required this.store});
+  const _DismissibleCartItem({
+    super.key,
+    required this.line,
+    required this.store,
+  });
 
   final CartLine line;
   final AppStore store;
@@ -649,6 +679,8 @@ class _DismissibleCartItem extends StatelessWidget {
     return Dismissible(
       key: ValueKey('cart-${line.product.id}'),
       direction: DismissDirection.endToStart,
+      movementDuration: GearixMotion.adaptive(context, GearixMotion.feedback),
+      resizeDuration: context.reduceMotion ? null : GearixMotion.quick,
       background: Container(
         alignment: AlignmentDirectional.centerEnd,
         padding: const EdgeInsetsDirectional.only(end: 22),
@@ -658,22 +690,7 @@ class _DismissibleCartItem extends StatelessWidget {
         ),
         child: Icon(Icons.delete_outline_rounded, color: gearix.error),
       ),
-      onDismissed: (_) {
-        final quantity = line.quantity;
-        store.removeFromCart(line.product);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(context.l10n.shopRemoved(line.product.name)),
-              behavior: SnackBarBehavior.floating,
-              action: SnackBarAction(
-                label: context.l10n.shopUndo,
-                onPressed: () => store.updateQuantity(line.product, quantity),
-              ),
-            ),
-          );
-      },
+      onDismissed: (_) => _removeCartLine(context, store, line),
       child: _CartItemCard(line: line, store: store),
     );
   }
@@ -762,14 +779,17 @@ class _CartItemCard extends StatelessWidget {
                       ),
                       IconButton(
                         tooltip: context.l10n.shopRemove,
-                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
                         padding: EdgeInsets.zero,
                         icon: Icon(
                           Icons.delete_outline_rounded,
                           color: gearix.textSecondary,
                           size: 20,
                         ),
-                        onPressed: () => store.removeFromCart(product),
+                        onPressed: () => _removeCartLine(context, store, line),
                       ),
                     ],
                   ),
@@ -810,27 +830,36 @@ class _CartItemCard extends StatelessWidget {
                           _QtyButton(
                             icon: Icons.remove,
                             semanticLabel: context.l10n.shopDecreaseQuantity,
-                            onTap: () => store.decrementCartItem(product),
+                            onTap: () => line.quantity == 1
+                                ? _removeCartLine(context, store, line)
+                                : store.decrementCartItem(product),
                           ),
                           SizedBox(
                             width: 38,
-                            child: AnimatedSwitcher(
-                              duration: _motionDuration(context, 160),
-                              transitionBuilder: (child, animation) =>
-                                  ScaleTransition(
-                                    scale: animation,
-                                    child: FadeTransition(
-                                      opacity: animation,
-                                      child: child,
+                            child: Semantics(
+                              liveRegion: true,
+                              label:
+                                  '${context.l10n.catQuantity}: ${localizedNumber(context, line.quantity)}',
+                              child: ExcludeSemantics(
+                                child: AnimatedSwitcher(
+                                  duration: _motionDuration(context, 160),
+                                  transitionBuilder: (child, animation) =>
+                                      ScaleTransition(
+                                        scale: animation,
+                                        child: FadeTransition(
+                                          opacity: animation,
+                                          child: child,
+                                        ),
+                                      ),
+                                  child: Text(
+                                    localizedNumber(context, line.quantity),
+                                    key: ValueKey(line.quantity),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14,
                                     ),
                                   ),
-                              child: Text(
-                                '${line.quantity}',
-                                key: ValueKey(line.quantity),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14,
                                 ),
                               ),
                             ),
@@ -932,8 +961,8 @@ class _QtyButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
-            width: 32,
-            height: 32,
+            width: 44,
+            height: 44,
             child: Icon(
               icon,
               size: 16,

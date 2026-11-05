@@ -74,6 +74,7 @@ class FavoritesScreen extends StatelessWidget {
                 Expanded(
                   child: CatalogProductGrid(
                     products: store.favoriteProducts,
+                    resetScrollOnResultsChanged: false,
                     topPadding: 18,
                     emptyTitle: context.l10n.catNoFavorites,
                     emptyMessage: context.l10n.catNoFavoritesMessage,

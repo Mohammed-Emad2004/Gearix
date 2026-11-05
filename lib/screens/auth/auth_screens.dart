@@ -20,6 +20,7 @@ class SignInScreen extends StatefulWidget {
 
 class _SignInScreenState extends State<SignInScreen> {
   final _formKey = GlobalKey<FormState>();
+  bool _validationAttempted = false;
   final _email = TextEditingController(text: 'customer@gearix.app');
   final _password = TextEditingController(text: 'password');
   bool _obscure = true;
@@ -32,7 +33,9 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   void _submit() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _validationAttempted = true);
+    if (!validateGearixForm(_formKey)) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
   }
 
@@ -43,6 +46,9 @@ class _SignInScreenState extends State<SignInScreen> {
       subtitle: context.l10n.authSignInHint,
       child: Form(
         key: _formKey,
+        autovalidateMode: _validationAttempted
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
         child: Column(
           children: [
             TextFormField(
@@ -141,6 +147,7 @@ class SignUpScreen extends StatefulWidget {
 
 class _SignUpScreenState extends State<SignUpScreen> {
   final _formKey = GlobalKey<FormState>();
+  bool _validationAttempted = false;
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _phone = TextEditingController();
@@ -164,7 +171,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
       );
       return;
     }
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _validationAttempted = true);
+    if (!validateGearixForm(_formKey)) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
   }
 
@@ -176,6 +185,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
       logoSize: 92,
       child: Form(
         key: _formKey,
+        autovalidateMode: _validationAttempted
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
         child: Column(
           children: [
             TextFormField(
@@ -300,12 +312,24 @@ class ForgotPasswordScreen extends StatefulWidget {
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
+  bool _validationAttempted = false;
   final _email = TextEditingController();
 
   @override
   void dispose() {
     _email.dispose();
     super.dispose();
+  }
+
+  void _submit() {
+    setState(() => _validationAttempted = true);
+    if (!validateGearixForm(_formKey)) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.pushNamed(
+      context,
+      AppRoutes.verifyCode,
+      arguments: _email.text.trim(),
+    );
   }
 
   @override
@@ -315,6 +339,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       subtitle: context.l10n.authForgotPasswordHint,
       child: Form(
         key: _formKey,
+        autovalidateMode: _validationAttempted
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
         child: Column(
           children: [
             TextFormField(
@@ -323,15 +350,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.email],
-              onFieldSubmitted: (_) {
-                if (_formKey.currentState?.validate() ?? false) {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.verifyCode,
-                    arguments: _email.text.trim(),
-                  );
-                }
-              },
+              onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(
                 labelText: context.l10n.acctEmailAddress,
                 hintText: 'you@example.com',
@@ -345,15 +364,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             const SizedBox(height: 22),
             GradientButton(
               label: context.l10n.authSendCode,
-              onPressed: () {
-                if (_formKey.currentState?.validate() ?? false) {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.verifyCode,
-                    arguments: _email.text.trim(),
-                  );
-                }
-              },
+              onPressed: _submit,
             ),
           ],
         ),
@@ -396,6 +407,31 @@ class _VerificationScreenState extends State<VerificationScreen> {
   bool get _complete =>
       _controllers.every((controller) => controller.text.isNotEmpty);
 
+  void _onCodeChanged(int index, String value) {
+    if (value.length > 1) {
+      // A full pasted/autofilled code fills the group. A shorter paste starts
+      // at the selected digit. The existing four-digit completion rule stays.
+      final start = value.length == _controllers.length ? 0 : index;
+      final count = value.length.clamp(0, _controllers.length - start);
+      for (var digit = 0; digit < count; digit++) {
+        _controllers[start + digit].text = value[digit];
+      }
+      final next = (start + count).clamp(0, _focusNodes.length - 1);
+      _focusNodes[next].requestFocus();
+    } else if (value.isNotEmpty && index < _focusNodes.length - 1) {
+      _focusNodes[index + 1].requestFocus();
+    } else if (value.isEmpty && index > 0) {
+      _focusNodes[index - 1].requestFocus();
+    }
+    setState(() {});
+  }
+
+  void _verify() {
+    if (!_complete) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.pushReplacementNamed(context, AppRoutes.resetPassword);
+  }
+
   @override
   Widget build(BuildContext context) {
     return _AuthLayout(
@@ -419,19 +455,21 @@ class _VerificationScreenState extends State<VerificationScreen> {
                       focusNode: _focusNodes[index],
                       autofocus: index == 0,
                       keyboardType: TextInputType.number,
+                      textInputAction: index == 3
+                          ? TextInputAction.done
+                          : TextInputAction.next,
+                      autofillHints: index == 0
+                          ? const [AutofillHints.oneTimeCode]
+                          : null,
                       textAlign: TextAlign.center,
-                      maxLength: 1,
+                      maxLength: 4,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       style: Theme.of(context).textTheme.headlineMedium,
                       decoration: const InputDecoration(counterText: ''),
-                      onChanged: (value) {
-                        setState(() {});
-                        if (value.isNotEmpty && index < 3) {
-                          _focusNodes[index + 1].requestFocus();
-                        } else if (value.isEmpty && index > 0) {
-                          _focusNodes[index - 1].requestFocus();
-                        }
-                      },
+                      onChanged: (value) => _onCodeChanged(index, value),
+                      onSubmitted: (_) => index == 3
+                          ? _verify()
+                          : _focusNodes[index + 1].requestFocus(),
                     ),
                   ),
                 );
@@ -441,12 +479,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
           const SizedBox(height: 24),
           GradientButton(
             label: context.l10n.authVerify,
-            onPressed: _complete
-                ? () => Navigator.pushReplacementNamed(
-                    context,
-                    AppRoutes.resetPassword,
-                  )
-                : null,
+            onPressed: _complete ? _verify : null,
           ),
           const SizedBox(height: 12),
           TextButton(
@@ -470,6 +503,7 @@ class ResetPasswordScreen extends StatefulWidget {
 
 class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
+  bool _validationAttempted = false;
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   bool _obscurePassword = true;
@@ -489,6 +523,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       subtitle: context.l10n.authNewPasswordHint,
       child: Form(
         key: _formKey,
+        autovalidateMode: _validationAttempted
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
         child: Column(
           children: [
             TextFormField(
@@ -563,7 +600,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   void _savePassword() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _validationAttempted = true);
+    if (!validateGearixForm(_formKey)) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.signIn, (_) => false);
   }
 }

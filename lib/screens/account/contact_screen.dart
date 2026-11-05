@@ -33,7 +33,7 @@ class _ContactScreenState extends State<ContactScreen> {
 
   Future<void> _sendMessage() async {
     FocusManager.instance.primaryFocus?.unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!validateGearixForm(_formKey)) return;
     setState(() => _sent = true);
     _messageController.clear();
     ScaffoldMessenger.of(context).showSnackBar(

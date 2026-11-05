@@ -98,6 +98,30 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @coreLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get coreLoading;
+
+  /// No description provided for @homeAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Gearix assistant'**
+  String get homeAssistant;
+
+  /// No description provided for @homePreviousItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous items'**
+  String get homePreviousItems;
+
+  /// No description provided for @homeNextItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Next items'**
+  String get homeNextItems;
+
   /// No description provided for @acctSettings.
   ///
   /// In en, this message translates to:

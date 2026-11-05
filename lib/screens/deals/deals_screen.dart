@@ -9,13 +9,14 @@ import '../../navigation/app_routes.dart';
 import '../../navigation/main_navigation.dart';
 import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/design_tokens.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/cart_motion.dart';
 import '../../widgets/catalog/catalog_header.dart';
 import '../../widgets/catalog/catalog_formatters.dart';
 import '../../widgets/catalog/catalog_product_grid.dart';
-import '../catalog/product_details_screen.dart';
+import '../../widgets/gearix_motion.dart';
 
 class DealsScreen extends StatefulWidget {
   const DealsScreen({super.key, required this.store});
@@ -30,15 +31,7 @@ class _DealsScreenState extends State<DealsScreen> {
   ProductCategory? _filterCategory;
 
   void _openProduct(Product product) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProductDetailsScreen(
-          product: product,
-          store: widget.store,
-          onCartRequested: () => Navigator.pushNamed(context, AppRoutes.cart),
-        ),
-      ),
-    );
+    Navigator.pushNamed(context, AppRoutes.productDetails, arguments: product);
   }
 
   @override
@@ -65,9 +58,9 @@ class _DealsScreenState extends State<DealsScreen> {
             final allDeals = widget.store.products
                 .where((product) => product.discountPercent > 0)
                 .toList();
-            final maxDiscount = allDeals.isEmpty
+            final maxDiscount = deals.isEmpty
                 ? 0
-                : allDeals
+                : deals
                       .map((product) => product.discountPercent)
                       .reduce((a, b) => a > b ? a : b);
 
@@ -91,9 +84,11 @@ class _DealsScreenState extends State<DealsScreen> {
                         Navigator.pushNamed(context, AppRoutes.cart),
                   ),
                 ),
-                _DealsSpotlight(
-                  dealCount: deals.length,
-                  maxDiscount: maxDiscount,
+                GearixReveal(
+                  child: _DealsSpotlight(
+                    dealCount: deals.length,
+                    maxDiscount: maxDiscount,
+                  ),
                 ),
                 _DealsFilters(
                   selected: _filterCategory,
@@ -295,30 +290,34 @@ class _DealChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gearix = context.gearix;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    return InkWell(
-      onTap: onTap,
-      customBorder: const GearixCutBorder(radius: 10, cut: 10),
-      child: AnimatedContainer(
-        duration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-        decoration: ShapeDecoration(
-          color: selected ? gearix.primary : gearix.card,
-          shape: GearixCutBorder(
-            radius: 10,
-            cut: 10,
-            side: BorderSide(color: selected ? gearix.primary : gearix.border),
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const GearixCutBorder(radius: 10, cut: 10),
+        child: AnimatedContainer(
+          duration: GearixMotion.adaptive(context, GearixMotion.quick),
+          curve: GearixMotion.entrance,
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+          decoration: ShapeDecoration(
+            color: selected ? gearix.primary : gearix.card,
+            shape: GearixCutBorder(
+              radius: 10,
+              cut: 10,
+              side: BorderSide(
+                color: selected ? gearix.primary : gearix.border,
+              ),
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? Colors.white : gearix.textSecondary,
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? Colors.white : gearix.textSecondary,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),

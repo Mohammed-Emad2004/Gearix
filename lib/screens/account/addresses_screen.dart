@@ -235,7 +235,7 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
   }
 
   void _save() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!validateGearixForm(_formKey)) return;
     FocusManager.instance.primaryFocus?.unfocus();
     Navigator.pop(
       context,

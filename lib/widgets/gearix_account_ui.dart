@@ -4,6 +4,40 @@ import '../l10n/l10n.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/gearix_shapes.dart';
+import '../theme/design_tokens.dart';
+import 'gearix_motion.dart';
+
+/// Uses the existing validators, then reveals and focuses the first error.
+/// Validation itself stays synchronous; scrolling only helps recover from it.
+bool validateGearixForm(GlobalKey<FormState> formKey) {
+  final form = formKey.currentState;
+  if (form == null) return false;
+  final invalidFields = form.validateGranularly();
+  if (invalidFields.isEmpty) return true;
+  final first = invalidFields.first;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!first.mounted || !first.hasError) return;
+    EditableText? editor;
+    void findEditor(Element element) {
+      if (editor != null) return;
+      if (element.widget case final EditableText input) {
+        editor = input;
+      } else {
+        element.visitChildren(findEditor);
+      }
+    }
+
+    (first.context as Element).visitChildren(findEditor);
+    editor?.focusNode.requestFocus();
+    Scrollable.ensureVisible(
+      first.context,
+      alignment: .16,
+      duration: GearixMotion.adaptive(first.context, GearixMotion.feedback),
+      curve: GearixMotion.entrance,
+    );
+  });
+  return false;
+}
 
 /// Responsive, account-flow-specific primitives shared by authentication,
 /// profile, support, settings, and order history screens.
@@ -233,7 +267,7 @@ class GearixStatusChip extends StatelessWidget {
 
 /// Subtle entrance motion that automatically becomes instantaneous when the
 /// platform asks for reduced motion.
-class GearixEntrance extends StatefulWidget {
+class GearixEntrance extends StatelessWidget {
   const GearixEntrance({
     super.key,
     required this.child,
@@ -246,55 +280,12 @@ class GearixEntrance extends StatefulWidget {
   final Offset offset;
 
   @override
-  State<GearixEntrance> createState() => _GearixEntranceState();
-}
-
-class _GearixEntranceState extends State<GearixEntrance>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _fade;
-  late final Animation<Offset> _slide;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 360),
-    );
-    final curve = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-    );
-    _fade = curve;
-    _slide = Tween<Offset>(
-      begin: widget.offset,
-      end: Offset.zero,
-    ).animate(curve);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
-  }
-
-  Future<void> _start() async {
-    if (!mounted) return;
-    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
-      _controller.value = 1;
-      return;
-    }
-    if (widget.delay > Duration.zero) await Future<void>.delayed(widget.delay);
-    if (mounted) _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _fade,
-      child: SlideTransition(position: _slide, child: widget.child),
+    return GearixReveal(
+      delay: delay,
+      offset: offset,
+      fractionalOffset: true,
+      child: child,
     );
   }
 }

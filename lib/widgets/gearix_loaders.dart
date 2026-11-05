@@ -6,6 +6,8 @@ import '../l10n/l10n.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
+import 'app_chrome.dart';
+import 'gearix_motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GearixLoader — branded minimal spinner
@@ -37,7 +39,17 @@ class _GearixLoaderState extends State<GearixLoader>
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1000),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.reduceMotion) {
+      _ctrl.stop();
+    } else if (!_ctrl.isAnimating) {
+      _ctrl.repeat();
+    }
   }
 
   @override
@@ -48,29 +60,21 @@ class _GearixLoaderState extends State<GearixLoader>
 
   @override
   Widget build(BuildContext context) {
-    if (context.reduceMotion) {
-      return SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: CircularProgressIndicator(
-          strokeWidth: widget.strokeWidth,
-          valueColor: AlwaysStoppedAnimation(
-            widget.color ?? context.gearix.primary,
-          ),
-        ),
-      );
-    }
-
     final color = widget.color ?? context.gearix.primary;
-
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, child) => CustomPaint(
-        size: Size(widget.size, widget.size),
-        painter: _GearixLoaderPainter(
-          progress: _ctrl.value,
-          color: color,
-          strokeWidth: widget.strokeWidth,
+    return Semantics(
+      label: context.l10n.coreLoading,
+      liveRegion: true,
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _ctrl,
+          builder: (context, child) => CustomPaint(
+            size: Size(widget.size, widget.size),
+            painter: _GearixLoaderPainter(
+              progress: context.reduceMotion ? .35 : _ctrl.value,
+              color: color,
+              strokeWidth: widget.strokeWidth,
+            ),
+          ),
         ),
       ),
     );
@@ -121,7 +125,10 @@ class _GearixLoaderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GearixLoaderPainter old) => old.progress != progress;
+  bool shouldRepaint(_GearixLoaderPainter old) =>
+      old.progress != progress ||
+      old.color != color ||
+      old.strokeWidth != strokeWidth;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -152,8 +159,15 @@ class _GearixShimmerState extends State<GearixShimmer>
     _anim = Tween<double>(
       begin: -2,
       end: 2,
-    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
-    if (!context.reduceMotion) {
+    ).chain(CurveTween(curve: Curves.easeInOut)).animate(_ctrl);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.reduceMotion) {
+      _ctrl.stop();
+    } else if (!_ctrl.isAnimating) {
       _ctrl.repeat();
     }
   }
@@ -495,99 +509,19 @@ class GearixAnimatedButton extends StatefulWidget {
   State<GearixAnimatedButton> createState() => _GearixAnimatedButtonState();
 }
 
-class _GearixAnimatedButtonState extends State<GearixAnimatedButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _scale;
-
+class _GearixAnimatedButtonState extends State<GearixAnimatedButton> {
   @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 100),
-      reverseDuration: const Duration(milliseconds: 200),
-      lowerBound: 0,
-      upperBound: 1,
-    );
-    _scale = Tween<double>(
-      begin: 1.0,
-      end: 0.96,
-    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final gearix = context.gearix;
-    final enabled = widget.onPressed != null && !widget.loading;
-
-    return GestureDetector(
-      onTapDown: enabled && !context.reduceMotion
-          ? (_) => _ctrl.forward()
-          : null,
-      onTapUp: enabled
-          ? (_) {
-              _ctrl.reverse();
-              widget.onPressed?.call();
-            }
-          : null,
-      onTapCancel: () => _ctrl.reverse(),
-      child: AnimatedBuilder(
-        animation: _scale,
-        builder: (_, child) => Transform.scale(
-          scale: context.reduceMotion ? 1.0 : _scale.value,
-          child: child,
-        ),
-        child: Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            gradient: enabled ? gearix.buttonGradient : null,
-            color: enabled ? null : gearix.subtleFill,
-            borderRadius: BorderRadius.circular(widget.radius),
-            boxShadow: enabled
-                ? [
-                    BoxShadow(
-                      color: gearix.primary.withValues(alpha: 0.3),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Center(
-            child: widget.loading
-                ? GearixLoader(size: 22, strokeWidth: 2.2, color: Colors.white)
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (widget.icon != null) ...[
-                        Icon(widget.icon, size: 18, color: Colors.white),
-                        const SizedBox(width: 8),
-                      ],
-                      Text(
-                        widget.label,
-                        style: const TextStyle(
-                          fontFamily: 'GearixSans',
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    width: widget.width,
+    child: GradientButton(
+      label: widget.label,
+      onPressed: widget.onPressed,
+      icon: widget.icon,
+      height: widget.height,
+      loading: widget.loading,
+      radius: widget.radius,
+    ),
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -610,10 +544,7 @@ class GearixFadeSlide extends StatelessWidget {
   Widget build(BuildContext context) {
     if (context.reduceMotion) return child;
 
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: GearixMotion.entrance,
-    );
+    final curved = animation.drive(CurveTween(curve: GearixMotion.entrance));
     return FadeTransition(
       opacity: curved,
       child: SlideTransition(
@@ -649,71 +580,20 @@ class GearixStaggered extends StatefulWidget {
   State<GearixStaggered> createState() => _GearixStaggeredState();
 }
 
-class _GearixStaggeredState extends State<GearixStaggered>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-
+class _GearixStaggeredState extends State<GearixStaggered> {
   @override
-  void initState() {
-    super.initState();
-    final totalMs =
-        widget.itemDuration.inMilliseconds +
-        widget.staggerMs * widget.children.length;
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: Duration(milliseconds: totalMs),
-    );
-    if (!context.reduceMotion) {
-      _ctrl.forward();
-    } else {
-      _ctrl.value = 1;
-    }
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, child) {
-        final total = _ctrl.duration!.inMilliseconds;
-        return Column(
-          children: [
-            for (int i = 0; i < widget.children.length; i++)
-              _buildItem(i, total),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildItem(int index, int totalMs) {
-    final startMs = index * widget.staggerMs;
-    final endMs = startMs + widget.itemDuration.inMilliseconds;
-    final start = startMs / totalMs;
-    final end = (endMs / totalMs).clamp(0.0, 1.0);
-
-    final anim = CurvedAnimation(
-      parent: _ctrl,
-      curve: Interval(start, end, curve: Curves.easeOutCubic),
-    );
-
-    return FadeTransition(
-      opacity: anim,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: widget.slideOffset,
-          end: Offset.zero,
-        ).animate(anim),
-        child: widget.children[index],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (var index = 0; index < widget.children.length; index++)
+        GearixReveal(
+          delay: Duration(milliseconds: index * widget.staggerMs),
+          duration: widget.itemDuration,
+          offset: widget.slideOffset,
+          fractionalOffset: true,
+          child: widget.children[index],
+        ),
+    ],
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -735,12 +615,16 @@ class GearixAnimatedCount extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: duration,
+      duration: GearixMotion.adaptive(context, duration),
       transitionBuilder: (child, anim) => ScaleTransition(
         scale: anim,
         child: FadeTransition(opacity: anim, child: child),
       ),
-      child: Text('$count', key: ValueKey(count), style: style),
+      child: Text(
+        localizedNumber(context, count),
+        key: ValueKey(count),
+        style: style,
+      ),
     );
   }
 }
@@ -764,7 +648,7 @@ class GearixImagePlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: GearixMotion.standard,
+      duration: GearixMotion.adaptive(context, GearixMotion.standard),
       child: isLoading
           ? GearixShimmer(
               key: const ValueKey('loading'),

@@ -6,16 +6,17 @@ import '../../models/address.dart';
 import '../../navigation/app_routes.dart';
 import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/design_tokens.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
+import '../../widgets/gearix_account_ui.dart';
 import '../../widgets/catalog/catalog_formatters.dart';
 import '../../widgets/catalog/product_artwork.dart';
 import '../orders/orders_screen.dart';
 import 'checkout_models.dart';
 
 Duration _checkoutMotion(BuildContext context, int milliseconds) {
-  final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-  return reduceMotion ? Duration.zero : Duration(milliseconds: milliseconds);
+  return GearixMotion.adaptive(context, Duration(milliseconds: milliseconds));
 }
 
 class CheckoutScreen extends StatefulWidget {
@@ -162,8 +163,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   void _nextStep() {
     if (_currentStep == 0) {
-      _shippingValidated = true;
-      if (!(_shippingFormKey.currentState?.validate() ?? false)) return;
+      setState(() => _shippingValidated = true);
+      if (!validateGearixForm(_shippingFormKey)) return;
       if (_saveAddress) {
         final id =
             _savedAddressId ?? 'addr-${DateTime.now().microsecondsSinceEpoch}';
@@ -189,8 +190,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         _currentStep = 1;
       });
     } else if (_currentStep == 1) {
-      _paymentValidated = true;
-      if (!(_paymentFormKey.currentState?.validate() ?? false)) return;
+      setState(() => _paymentValidated = true);
+      if (!validateGearixForm(_paymentFormKey)) return;
+      FocusManager.instance.primaryFocus?.unfocus();
       setState(() {
         _stepDirection = 1;
         _currentStep = 2;
@@ -199,6 +201,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   void _prevStep() {
+    FocusManager.instance.primaryFocus?.unfocus();
     if (_currentStep > 0) {
       setState(() {
         _stepDirection = -1;
@@ -315,13 +318,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           _CheckoutStepper(currentStep: _currentStep),
           Expanded(
             child: AnimatedSwitcher(
-              duration: _checkoutMotion(context, 320),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              layoutBuilder: (currentChild, previousChildren) => Stack(
-                fit: StackFit.expand,
-                children: [...previousChildren, ?currentChild],
-              ),
+              duration: GearixMotion.adaptive(context, GearixMotion.reveal),
+              switchInCurve: GearixMotion.entrance,
+              switchOutCurve: GearixMotion.exit,
+              // Retire outgoing forms immediately: rapid back/forward must not
+              // duplicate GlobalKeys or retain invisible controls in tab order.
+              layoutBuilder: (currentChild, previousChildren) =>
+                  Stack(fit: StackFit.expand, children: [?currentChild]),
               transitionBuilder: (child, animation) => FadeTransition(
                 opacity: animation,
                 child: SlideTransition(
@@ -352,6 +355,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     return Form(
       key: _shippingFormKey,
+      autovalidateMode: _shippingValidated
+          ? AutovalidateMode.onUserInteraction
+          : AutovalidateMode.disabled,
       child: _CheckoutStepScroll(
         stepKey: const ValueKey('step_0_shipping'),
         child: Column(
@@ -417,6 +423,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       controller: _phoneController,
                       textDirection: TextDirection.ltr,
                       keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.telephoneNumber],
                       decoration: InputDecoration(
                         labelText: context.l10n.shopPhoneNumber,
                         prefixIcon: Icon(Icons.phone_outlined),
@@ -429,6 +437,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       controller: _emailController,
                       textDirection: TextDirection.ltr,
                       keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
                       decoration: InputDecoration(
                         labelText: context.l10n.shopEmailAddress,
                         prefixIcon: Icon(Icons.mail_outline),
@@ -511,6 +521,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       builder: (direction) => TextFormField(
                         controller: _streetController,
                         textDirection: direction,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.streetAddressLine1],
                         decoration: InputDecoration(
                           labelText: context.l10n.shopStreetAddress,
                           prefixIcon: Icon(Icons.home_outlined),
@@ -525,6 +537,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       builder: (direction) => TextFormField(
                         controller: _buildingController,
                         textDirection: direction,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _nextStep(),
                         decoration: InputDecoration(
                           labelText: context.l10n.shopBuilding,
                           prefixIcon: Icon(Icons.apartment_outlined),
@@ -603,6 +617,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final gearix = context.gearix;
     return Form(
       key: _paymentFormKey,
+      autovalidateMode: _paymentValidated
+          ? AutovalidateMode.onUserInteraction
+          : AutovalidateMode.disabled,
       child: _CheckoutStepScroll(
         stepKey: const ValueKey('step_1_payment'),
         child: Column(
@@ -652,8 +669,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ],
             const SizedBox(height: 8),
             AnimatedSwitcher(
-              duration: _checkoutMotion(context, 260),
-              switchInCurve: Curves.easeOutCubic,
+              duration: GearixMotion.adaptive(context, GearixMotion.standard),
+              switchInCurve: GearixMotion.entrance,
+              // The selected method alone participates in form validation and
+              // keyboard traversal, including while its new fields enter.
+              layoutBuilder: (currentChild, previousChildren) =>
+                  currentChild ?? const SizedBox.shrink(),
               transitionBuilder: (child, animation) => SizeTransition(
                 sizeFactor: animation,
                 alignment: Alignment.topCenter,
@@ -726,6 +747,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   controller: _cardNumberController,
                   textDirection: TextDirection.ltr,
                   keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.creditCardNumber],
                   decoration: InputDecoration(
                     labelText: context.l10n.shopCardNumber,
                     hintText: '4000 1234 5678 9010',
@@ -739,6 +762,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   builder: (direction) => TextFormField(
                     controller: _cardHolderController,
                     textDirection: direction,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.creditCardName],
                     decoration: InputDecoration(
                       labelText: context.l10n.shopCardholderName,
                       prefixIcon: Icon(Icons.person_outline),
@@ -752,6 +777,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     controller: _cardExpiryController,
                     textDirection: TextDirection.ltr,
                     keyboardType: TextInputType.datetime,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [
+                      AutofillHints.creditCardExpirationDate,
+                    ],
                     decoration: InputDecoration(
                       labelText: context.l10n.shopCardExpiry,
                       hintText: '12/28',
@@ -764,6 +793,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     textDirection: TextDirection.ltr,
                     obscureText: true,
                     keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _nextStep(),
                     decoration: InputDecoration(
                       labelText: context.l10n.shopCardCvv,
                       hintText: '123',
@@ -836,6 +867,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   controller: _walletPhoneController,
                   textDirection: TextDirection.ltr,
                   keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _nextStep(),
                   decoration: InputDecoration(
                     labelText: context.l10n.shopWalletMobile(
                       _localizedWalletProvider,
@@ -891,6 +924,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 TextFormField(
                   controller: _instapayHandleController,
                   textDirection: TextDirection.ltr,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _nextStep(),
                   decoration: InputDecoration(
                     labelText: context.l10n.shopInstapayHandle,
                     hintText: context.l10n.shopInstapayHint,
@@ -1529,11 +1564,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(99),
-                      child: LinearProgressIndicator(
-                        minHeight: 4,
-                        color: gearix.accent,
-                        backgroundColor: gearix.accent.withValues(alpha: .12),
-                      ),
+                      child: context.reduceMotion
+                          ? SizedBox(
+                              height: 4,
+                              child: ColoredBox(
+                                color: gearix.accent.withValues(alpha: .35),
+                              ),
+                            )
+                          : LinearProgressIndicator(
+                              minHeight: 4,
+                              semanticsLabel: context.l10n.shopPlacingOrder,
+                              color: gearix.accent,
+                              backgroundColor: gearix.accent.withValues(
+                                alpha: .12,
+                              ),
+                            ),
                     ),
                   )
                 : const SizedBox.shrink(),
@@ -1939,6 +1984,8 @@ class _StepDot extends StatelessWidget {
               child: Center(
                 child: AnimatedSwitcher(
                   duration: _checkoutMotion(context, 180),
+                  transitionBuilder: (child, animation) =>
+                      FadeTransition(opacity: animation, child: child),
                   child: isCompleted
                       ? const Icon(
                           Icons.check_rounded,

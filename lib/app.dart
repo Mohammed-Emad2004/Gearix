@@ -29,6 +29,7 @@ import 'state/app_store.dart';
 import 'theme/app_theme.dart';
 import 'theme/design_tokens.dart';
 import 'widgets/cart_motion.dart';
+import 'widgets/gearix_motion.dart';
 
 class GearixApp extends StatefulWidget {
   const GearixApp({
@@ -100,7 +101,14 @@ class _GearixAppState extends State<GearixApp> {
         case AppRoutes.home:
           return HomeScreen(store: _store);
         case AppRoutes.products:
-          return CatalogScreen(store: _store, onCartRequested: openCart);
+          return CatalogScreen(
+            store: _store,
+            onCartRequested: openCart,
+            autofocusSearch: settings.arguments == 'search',
+            initialCategory: settings.arguments is ProductCategory
+                ? settings.arguments as ProductCategory
+                : null,
+          );
         case AppRoutes.favorites:
           return FavoritesScreen(store: _store, onCartRequested: openCart);
         case AppRoutes.productDetails:
@@ -144,34 +152,34 @@ class _GearixAppState extends State<GearixApp> {
         case AppRoutes.contact:
           return const ContactScreen();
         default:
-          return const HardwareCollectionScreen();
+          return HardwareCollectionScreen(store: _store);
       }
     }
 
+    final mainDestination = const {
+      AppRoutes.home,
+      AppRoutes.products,
+      AppRoutes.deals,
+      AppRoutes.cart,
+      AppRoutes.account,
+    }.contains(settings.name);
     return PageRouteBuilder<dynamic>(
       settings: settings,
       pageBuilder: (routeContext, animation, secondaryAnimation) =>
           buildScreen(routeContext),
-      transitionDuration: reduceMotion ? Duration.zero : GearixMotion.standard,
+      transitionDuration: reduceMotion
+          ? Duration.zero
+          : mainDestination
+          ? GearixMotion.hover
+          : GearixMotion.standard,
       reverseTransitionDuration: reduceMotion
           ? Duration.zero
           : GearixMotion.quick,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        if (context.reduceMotion) return child;
-        final entrance = CurvedAnimation(
-          parent: animation,
-          curve: GearixMotion.entrance,
-          reverseCurve: Curves.easeInCubic,
-        );
-        return FadeTransition(
-          opacity: entrance,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0.035, 0.015),
-              end: Offset.zero,
-            ).animate(entrance),
-            child: child,
-          ),
+        return GearixPageTransition(
+          animation: animation,
+          slide: !mainDestination,
+          child: child,
         );
       },
     );

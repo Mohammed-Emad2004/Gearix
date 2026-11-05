@@ -8,7 +8,7 @@ import '../../theme/design_tokens.dart';
 import '../app_chrome.dart';
 import 'product_card.dart';
 
-class CatalogProductGrid extends StatelessWidget {
+class CatalogProductGrid extends StatefulWidget {
   const CatalogProductGrid({
     required this.products,
     required this.isFavorite,
@@ -21,6 +21,8 @@ class CatalogProductGrid extends StatelessWidget {
     this.emptyTitle,
     this.emptyMessage,
     this.isLoading = false,
+    this.emptyAction,
+    this.resetScrollOnResultsChanged = true,
   });
 
   final List<Product> products;
@@ -33,6 +35,62 @@ class CatalogProductGrid extends StatelessWidget {
   final String? emptyTitle;
   final String? emptyMessage;
   final bool isLoading;
+  final Widget? emptyAction;
+  final bool resetScrollOnResultsChanged;
+
+  @override
+  State<CatalogProductGrid> createState() => _CatalogProductGridState();
+}
+
+class _CatalogProductGridState extends State<CatalogProductGrid>
+    with SingleTickerProviderStateMixin {
+  final _scrollController = ScrollController(keepScrollOffset: false);
+  late final _refreshController = AnimationController(
+    vsync: this,
+    duration: GearixMotion.standard,
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(CatalogProductGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final changed =
+        oldWidget.isLoading != widget.isLoading ||
+        oldWidget.products.length != widget.products.length ||
+        oldWidget.products.indexed.any(
+          (entry) =>
+              entry.$1 >= widget.products.length ||
+              entry.$2.id != widget.products[entry.$1].id,
+        );
+    if (!changed) return;
+    if (context.reduceMotion) {
+      _refreshController.value = 1;
+    } else {
+      _refreshController.forward(from: 0);
+    }
+    if (widget.resetScrollOnResultsChanged) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scrollController.hasClients) {
+          _scrollController.jumpTo(0);
+        }
+      });
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.reduceMotion) {
+      _refreshController.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _refreshController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,36 +106,32 @@ class CatalogProductGrid extends StatelessWidget {
         final extent = textScale > 1.15 ? 350.0 : 320.0;
         final reduceMotion =
             MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-        final contentKey = isLoading
-            ? 'loading'
-            : products.isEmpty
-            ? 'empty'
-            : products.map((product) => product.id).join('|');
-
         Widget content;
-        if (isLoading) {
+        if (widget.isLoading) {
           content = _CatalogSkeletonGrid(
             key: const ValueKey('loading'),
             columns: columns,
             extent: extent,
-            topPadding: topPadding,
-            bottomPadding: bottomPadding,
+            topPadding: widget.topPadding,
+            bottomPadding: widget.bottomPadding,
           );
-        } else if (products.isEmpty) {
+        } else if (widget.products.isEmpty) {
           content = _EmptyCatalog(
             key: const ValueKey('empty'),
-            title: emptyTitle ?? context.l10n.catNoProducts,
-            message: emptyMessage ?? context.l10n.catNoProductsMessage,
+            title: widget.emptyTitle ?? context.l10n.catNoProducts,
+            message: widget.emptyMessage ?? context.l10n.catNoProductsMessage,
+            action: widget.emptyAction,
           );
         } else {
           content = GridView.builder(
-            key: ValueKey(contentKey),
+            key: const ValueKey('products'),
+            controller: _scrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: EdgeInsets.fromLTRB(
               context.adaptivePagePadding,
-              topPadding,
+              widget.topPadding,
               context.adaptivePagePadding,
-              bottomPadding,
+              widget.bottomPadding,
             ),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: columns,
@@ -85,16 +139,23 @@ class CatalogProductGrid extends StatelessWidget {
               crossAxisSpacing: 16,
               mainAxisExtent: extent,
             ),
-            itemCount: products.length,
+            itemCount: widget.products.length,
+            findChildIndexCallback: (key) {
+              if (key is! ValueKey<String>) return null;
+              final index = widget.products.indexWhere(
+                (product) => product.id == key.value,
+              );
+              return index < 0 ? null : index;
+            },
             itemBuilder: (context, index) {
-              final product = products[index];
+              final product = widget.products[index];
               return ProductCard(
                 key: ValueKey(product.id),
                 product: product,
-                isFavorite: isFavorite(product),
-                onFavoritePressed: () => onFavoritePressed(product),
-                onAddToCart: () => onAddToCart(product),
-                onPressed: () => onProductPressed(product),
+                isFavorite: widget.isFavorite(product),
+                onFavoritePressed: () => widget.onFavoritePressed(product),
+                onAddToCart: () => widget.onAddToCart(product),
+                onPressed: () => widget.onProductPressed(product),
               );
             },
           );
@@ -105,13 +166,23 @@ class CatalogProductGrid extends StatelessWidget {
           child: SizedBox(
             width: contentWidth,
             height: constraints.maxHeight,
-            child: AnimatedSwitcher(
-              duration: reduceMotion ? Duration.zero : GearixMotion.standard,
-              switchInCurve: GearixMotion.entrance,
-              switchOutCurve: Curves.easeIn,
-              transitionBuilder: (child, animation) =>
-                  FadeTransition(opacity: animation, child: child),
+            // A single live grid avoids duplicate Hero tags and stale tappable
+            // results while search/filter changes are being presented.
+            child: AnimatedBuilder(
+              animation: _refreshController,
               child: content,
+              builder: (context, child) {
+                final progress = reduceMotion
+                    ? 1.0
+                    : GearixMotion.entrance.transform(_refreshController.value);
+                return Opacity(
+                  opacity: .9 + .1 * progress,
+                  child: Transform.translate(
+                    offset: Offset(0, 6 * (1 - progress)),
+                    child: child,
+                  ),
+                );
+              },
             ),
           ),
         );
@@ -190,10 +261,16 @@ class _ProductCardSkeleton extends StatelessWidget {
 }
 
 class _EmptyCatalog extends StatelessWidget {
-  const _EmptyCatalog({super.key, required this.title, required this.message});
+  const _EmptyCatalog({
+    super.key,
+    required this.title,
+    required this.message,
+    this.action,
+  });
 
   final String title;
   final String message;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -237,6 +314,7 @@ class _EmptyCatalog extends StatelessWidget {
                 height: 1.35,
               ),
             ),
+            if (action != null) ...[const SizedBox(height: 20), action!],
           ],
         ),
       ),

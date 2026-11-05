@@ -747,26 +747,49 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         children: [
           IconButton(
             tooltip: context.l10n.catDecreaseQuantity,
-            icon: Icon(Icons.remove, size: 16, color: gearix.textPrimary),
+            color: gearix.textPrimary,
+            disabledColor: gearix.textSecondary.withValues(alpha: .4),
+            icon: const Icon(Icons.remove, size: 16),
             onPressed: _selectedQty > 1
                 ? () => setState(() => _selectedQty -= 1)
                 : null,
           ),
           SizedBox(
             width: 32,
-            child: Text(
-              localizedNumber(context, _selectedQty),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 15,
-                color: gearix.textPrimary,
+            child: Semantics(
+              liveRegion: true,
+              label: localizedNumber(context, _selectedQty),
+              excludeSemantics: true,
+              child: AnimatedSwitcher(
+                duration: GearixMotion.adaptive(context, GearixMotion.quick),
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, .25),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                ),
+                child: Text(
+                  localizedNumber(context, _selectedQty),
+                  key: ValueKey(_selectedQty),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: gearix.textPrimary,
+                  ),
+                ),
               ),
             ),
           ),
           IconButton(
             tooltip: context.l10n.catIncreaseQuantity,
-            icon: Icon(Icons.add, size: 16, color: gearix.textPrimary),
+            color: gearix.textPrimary,
+            disabledColor: gearix.textSecondary.withValues(alpha: .4),
+            icon: const Icon(Icons.add, size: 16),
             onPressed: _selectedQty < maxStock
                 ? () => setState(() => _selectedQty += 1)
                 : null,
@@ -1042,6 +1065,7 @@ class _GalleryThumb extends StatelessWidget {
         customBorder: const GearixCutBorder(radius: 10, cut: 10),
         child: AnimatedContainer(
           duration: reduceMotion ? Duration.zero : GearixMotion.quick,
+          constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: ShapeDecoration(
             color: isSelected ? gearix.primary : gearix.subtleFill,
@@ -1054,12 +1078,16 @@ class _GalleryThumb extends StatelessWidget {
               ),
             ),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: isSelected ? Colors.white : gearix.textSecondary,
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: isSelected ? Colors.white : gearix.textSecondary,
+              ),
             ),
           ),
         ),

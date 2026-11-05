@@ -10,6 +10,18 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get coreLoading => 'Loading';
+
+  @override
+  String get homeAssistant => 'Gearix assistant';
+
+  @override
+  String get homePreviousItems => 'Previous items';
+
+  @override
+  String get homeNextItems => 'Next items';
+
+  @override
   String get acctSettings => 'Settings';
 
   @override

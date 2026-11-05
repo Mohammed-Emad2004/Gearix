@@ -19,7 +19,7 @@ import '../../widgets/catalog/catalog_formatters.dart';
 import '../../widgets/catalog/product_artwork.dart';
 import '../../widgets/catalog/product_card.dart';
 import '../../widgets/gearix_surface.dart';
-import '../catalog/product_details_screen.dart';
+import '../../widgets/gearix_motion.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.store});
@@ -30,12 +30,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
-  int _bannerIndex = 0;
-  late final AnimationController _entranceCtrl;
-  bool _entranceStarted = false;
-
+class _HomeScreenState extends State<HomeScreen> {
   List<
     ({
       String title,
@@ -48,7 +43,16 @@ class _HomeScreenState extends State<HomeScreen>
   get _banners => [
     (
       title: context.l10n.homeSuperDeals,
-      subtitle: context.l10n.homeSuperDealsSubtitle,
+      subtitle: context.l10n.catSaveUpTo(
+        widget.store.products
+            .where((product) => product.category == ProductCategory.laptops)
+            .fold<int>(
+              0,
+              (discount, product) => product.discountPercent > discount
+                  ? product.discountPercent
+                  : discount,
+            ),
+      ),
       tag: context.l10n.homeLimited,
       category: ProductCategory.laptops,
       gradient: const LinearGradient(
@@ -82,67 +86,12 @@ class _HomeScreenState extends State<HomeScreen>
   ];
 
   void _openProduct(Product product) {
-    Navigator.of(context).push(
-      PageRouteBuilder<void>(
-        pageBuilder: (_, anim, secondaryAnim) => ProductDetailsScreen(
-          product: product,
-          store: widget.store,
-          onCartRequested: () => Navigator.pushNamed(context, AppRoutes.cart),
-        ),
-        transitionDuration: GearixMotion.standard,
-        reverseTransitionDuration: GearixMotion.quick,
-        transitionsBuilder: (ctx, anim, _, child) {
-          if (ctx.reduceMotion) return child;
-          final curved = CurvedAnimation(
-            parent: anim,
-            curve: GearixMotion.entrance,
-          );
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.03, 0.01),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _entranceCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_entranceStarted) {
-      _entranceStarted = true;
-      if (!context.reduceMotion) {
-        _entranceCtrl.forward();
-      } else {
-        _entranceCtrl.value = 1;
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _entranceCtrl.dispose();
-    super.dispose();
+    Navigator.pushNamed(context, AppRoutes.productDetails, arguments: product);
   }
 
   void _onCategorySelected(ProductCategory category) {
     widget.store.selectCategory(category);
-    Navigator.pushNamed(context, AppRoutes.products);
+    Navigator.pushNamed(context, AppRoutes.products, arguments: category);
   }
 
   List<Widget> _categoryCards() => [
@@ -212,12 +161,12 @@ class _HomeScreenState extends State<HomeScreen>
                       contentSide,
                       GearixSpacing.xs,
                     ),
-                    child: _BannerCarousel(
-                      banners: _banners,
-                      currentIndex: _bannerIndex,
-                      onPageChanged: (index) =>
-                          setState(() => _bannerIndex = index),
-                      onBannerTap: (category) => _onCategorySelected(category),
+                    child: GearixReveal(
+                      child: _BannerCarousel(
+                        banners: _banners,
+                        onBannerTap: (category) =>
+                            _onCategorySelected(category),
+                      ),
                     ),
                   ),
                 ),
@@ -286,21 +235,10 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: 198,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: EdgeInsets.symmetric(horizontal: contentSide),
-                        itemCount: discountedProducts.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (context, index) {
-                          final product = discountedProducts[index];
-                          return _DealPreviewCard(
-                            product: product,
-                            onTap: () => _openProduct(product),
-                          );
-                        },
-                      ),
+                    child: _DealsRail(
+                      products: discountedProducts,
+                      sidePadding: contentSide,
+                      onProductPressed: _openProduct,
                     ),
                   ),
                 ],
@@ -387,7 +325,8 @@ class _HomeScreenState extends State<HomeScreen>
           },
         ),
         floatingActionButton: FloatingActionButton(
-          backgroundColor: Colors.deepPurple,
+          tooltip: context.l10n.homeAssistant,
+          backgroundColor: gearix.primary,
           child: const Icon(Icons.chat_bubble_outline, color: Colors.white),
           onPressed: () {
             Navigator.push(
@@ -533,8 +472,11 @@ class _HomeHeader extends StatelessWidget {
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      onTap: () =>
-                          Navigator.pushNamed(context, AppRoutes.products),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.products,
+                        arguments: 'search',
+                      ),
                       customBorder: const GearixCutBorder(radius: 10, cut: 12),
                       child: Ink(
                         height: 46,
@@ -595,13 +537,8 @@ class _HomeHeader extends StatelessWidget {
   }
 }
 
-class _BannerCarousel extends StatelessWidget {
-  const _BannerCarousel({
-    required this.banners,
-    required this.currentIndex,
-    required this.onPageChanged,
-    required this.onBannerTap,
-  });
+class _BannerCarousel extends StatefulWidget {
+  const _BannerCarousel({required this.banners, required this.onBannerTap});
 
   final List<
     ({
@@ -613,141 +550,357 @@ class _BannerCarousel extends StatelessWidget {
     })
   >
   banners;
-  final int currentIndex;
-  final ValueChanged<int> onPageChanged;
   final ValueChanged<ProductCategory> onBannerTap;
+
+  @override
+  State<_BannerCarousel> createState() => _BannerCarouselState();
+}
+
+class _BannerCarouselState extends State<_BannerCarousel> {
+  final _controller = PageController();
+  final _focusNode = FocusNode(debugLabel: 'Home promotions');
+  int _currentIndex = 0;
+
+  void _goTo(int index) {
+    final next = index.clamp(0, widget.banners.length - 1);
+    if (!_controller.hasClients || next == _currentIndex) return;
+    if (context.reduceMotion) {
+      _controller.jumpToPage(next);
+    } else {
+      _controller.animateToPage(
+        next,
+        duration: GearixMotion.standard,
+        curve: GearixMotion.entrance,
+      );
+    }
+  }
+
+  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final forward = event.logicalKey == LogicalKeyboardKey.arrowRight;
+    if (!forward && event.logicalKey != LogicalKeyboardKey.arrowLeft) {
+      return KeyEventResult.ignored;
+    }
+    final direction = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+    _goTo(_currentIndex + (forward ? direction : -direction));
+    return KeyEventResult.handled;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final gearix = context.gearix;
-    return Column(
-      children: [
-        SizedBox(
-          height: MediaQuery.textScalerOf(context)
-              .scale(154)
-              .clamp(154, double.infinity),
-          child: PageView.builder(
-            itemCount: banners.length,
-            onPageChanged: onPageChanged,
-            itemBuilder: (context, index) {
-              final banner = banners[index];
-              return InkWell(
-                customBorder: const GearixCutBorder(radius: 12, cut: 16),
-                onTap: () => onBannerTap(banner.category),
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 16, 18),
-                  decoration: ShapeDecoration(
-                    gradient: banner.gradient,
-                    shape: GearixCutBorder(
-                      radius: 12,
-                      cut: 16,
-                      side: BorderSide(
-                        color: gearix.border.withValues(alpha: 0.3),
-                        width: 1,
-                      ),
+    return Focus(
+      key: const ValueKey('home-promo-carousel'),
+      focusNode: _focusNode,
+      onKeyEvent: _handleKey,
+      child: Column(
+        children: [
+          SizedBox(
+            height: MediaQuery.textScalerOf(context)
+                .scale(154)
+                .clamp(154, double.infinity),
+            child: PageView.builder(
+              controller: _controller,
+              allowImplicitScrolling: true,
+              itemCount: widget.banners.length,
+              onPageChanged: (index) => setState(() => _currentIndex = index),
+              itemBuilder: (context, index) {
+                final banner = widget.banners[index];
+                return InkWell(
+                  customBorder: const GearixCutBorder(radius: 12, cut: 16),
+                  onTap: () => widget.onBannerTap(banner.category),
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      20,
+                      18,
+                      16,
+                      18,
                     ),
-                    shadows: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.22),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+                    decoration: ShapeDecoration(
+                      gradient: banner.gradient,
+                      shape: GearixCutBorder(
+                        radius: 12,
+                        cut: 16,
+                        side: BorderSide(
+                          color: gearix.border.withValues(alpha: 0.3),
+                          width: 1,
+                        ),
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 3,
-                              ),
-                              decoration: ShapeDecoration(
-                                color: Colors.white.withValues(alpha: 0.18),
-                                shape: GearixCutBorder(
-                                  radius: 5,
-                                  cut: 7,
-                                  side: BorderSide(
-                                    color: Colors.white.withValues(alpha: 0.3),
-                                    width: 0.8,
+                      shadows: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.22),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 3,
+                                ),
+                                decoration: ShapeDecoration(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                  shape: GearixCutBorder(
+                                    radius: 5,
+                                    cut: 7,
+                                    side: BorderSide(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.3,
+                                      ),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  banner.tag,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.3,
                                   ),
                                 ),
                               ),
-                              child: Text(
-                                banner.tag,
+                              const SizedBox(height: 8),
+                              Text(
+                                banner.title,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.3,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.5,
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              banner.title,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.5,
+                              const SizedBox(height: 3),
+                              Text(
+                                banner.subtitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11.5,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              banner.subtitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11.5,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        GearixIconTile(
+                          icon: Icons.arrow_forward_rounded,
+                          size: 42,
+                          iconSize: 20,
+                          color: Colors.white,
+                          background: Colors.white.withValues(alpha: 0.2),
+                          cut: 12,
+                          radius: 8,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(widget.banners.length, (index) {
+              final active = index == _currentIndex;
+              return Semantics(
+                button: true,
+                selected: active,
+                label: context.l10n.corePage(index + 1, widget.banners.length),
+                child: Tooltip(
+                  message: context.l10n.corePage(
+                    index + 1,
+                    widget.banners.length,
+                  ),
+                  child: InkResponse(
+                    key: ValueKey('home-promo-page-$index'),
+                    onTap: () => _goTo(index),
+                    radius: 22,
+                    child: SizedBox.square(
+                      dimension: 44,
+                      child: Center(
+                        child: AnimatedContainer(
+                          duration: GearixMotion.adaptive(
+                            context,
+                            GearixMotion.quick,
+                          ),
+                          curve: GearixMotion.entrance,
+                          width: active ? 24 : 7,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: active ? gearix.primary : gearix.border,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      GearixIconTile(
-                        icon: Icons.arrow_forward_rounded,
-                        size: 42,
-                        iconSize: 20,
-                        color: Colors.white,
-                        background: Colors.white.withValues(alpha: 0.2),
-                        cut: 12,
-                        radius: 8,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               );
-            },
+            }),
           ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(banners.length, (index) {
-            final active = index == currentIndex;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: active ? 20 : 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: active ? gearix.primary : gearix.border,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            );
-          }),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
+
+/// The list stays outside the scroll-position builder: paging feedback must not
+/// rebuild every product preview on every scroll tick.
+class _DealsRail extends StatefulWidget {
+  const _DealsRail({
+    required this.products,
+    required this.sidePadding,
+    required this.onProductPressed,
+  });
+  final List<Product> products;
+  final double sidePadding;
+  final ValueChanged<Product> onProductPressed;
+
+  @override
+  State<_DealsRail> createState() => _DealsRailState();
+}
+
+class _DealsRailState extends State<_DealsRail> {
+  final _controller = ScrollController();
+  final _focusNode = FocusNode(debugLabel: 'Home deals');
+  final _offset = ValueNotifier<double>(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_updateOffset);
+  }
+
+  void _updateOffset() => _offset.value = _controller.offset;
+
+  void _move(int direction) {
+    if (!_controller.hasClients || !_controller.position.hasContentDimensions) {
+      return;
+    }
+    final position = _controller.position;
+    final next =
+        (_controller.offset + direction * position.viewportDimension * .8)
+            .clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (context.reduceMotion) {
+      _controller.jumpTo(next);
+    } else {
+      _controller.animateTo(
+        next,
+        duration: GearixMotion.standard,
+        curve: GearixMotion.entrance,
+      );
+    }
+  }
+
+  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final forward = event.logicalKey == LogicalKeyboardKey.arrowRight;
+    if (!forward && event.logicalKey != LogicalKeyboardKey.arrowLeft) {
+      return KeyEventResult.ignored;
+    }
+    final direction = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+    _move(forward ? direction : -direction);
+    return KeyEventResult.handled;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    _offset.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final contentWidth = widget.products.length * 152.0 - 12;
+      final hasOverflow =
+          contentWidth + widget.sidePadding * 2 > constraints.maxWidth;
+      return Focus(
+        key: const ValueKey('home-deals-rail'),
+        focusNode: _focusNode,
+        onKeyEvent: _handleKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 198,
+              child: ListView.separated(
+                key: const ValueKey('home-deals-list'),
+                controller: _controller,
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: widget.sidePadding),
+                itemCount: widget.products.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) => _DealPreviewCard(
+                  product: widget.products[index],
+                  onTap: () => widget.onProductPressed(widget.products[index]),
+                ),
+              ),
+            ),
+            if (hasOverflow)
+              Padding(
+                padding: EdgeInsetsDirectional.only(end: widget.sidePadding),
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _offset,
+                  builder: (context, offset, _) {
+                    final maxOffset =
+                        _controller.hasClients &&
+                            _controller.position.hasContentDimensions
+                        ? _controller.position.maxScrollExtent
+                        : contentWidth +
+                              widget.sidePadding * 2 -
+                              constraints.maxWidth;
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        IconButton(
+                          key: const ValueKey('home-deals-previous'),
+                          tooltip: context.l10n.homePreviousItems,
+                          onPressed: offset > .5 ? () => _move(-1) : null,
+                          icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                        ),
+                        IconButton(
+                          key: const ValueKey('home-deals-next'),
+                          tooltip: context.l10n.homeNextItems,
+                          onPressed: offset < maxOffset - .5
+                              ? () => _move(1)
+                              : null,
+                          icon: const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 20,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 class _CategoryCard extends StatelessWidget {
@@ -766,27 +919,15 @@ class _CategoryCard extends StatelessWidget {
     final gearix = context.gearix;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 5),
-      child: InkWell(
-        customBorder: const GearixCutBorder(radius: 12, cut: 12),
-        onTap: onTap,
-        child: Container(
-          width: 84,
+      child: SizedBox(
+        width: 84,
+        child: GearixCard(
+          onTap: onTap,
+          accentEdge: false,
+          gradient: false,
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-          decoration: ShapeDecoration(
-            color: gearix.card,
-            shape: GearixCutBorder(
-              radius: 12,
-              cut: 12,
-              side: BorderSide(color: gearix.border, width: 1),
-            ),
-            shadows: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
+          cut: 12,
+          shadows: const [],
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -828,15 +969,14 @@ class _DealPreviewCard extends StatelessWidget {
     final gearix = context.gearix;
     final isDark = context.isDark;
 
-    return Container(
+    return SizedBox(
       width: 140,
-      decoration: ShapeDecoration(
-        color: gearix.card,
-        shape: GearixCutBorder(
-          radius: 12,
-          cut: 12,
-          side: BorderSide(color: gearix.border, width: 1),
-        ),
+      child: GearixCard(
+        onTap: onTap,
+        accentEdge: false,
+        gradient: false,
+        cut: 12,
+        padding: const EdgeInsets.all(8),
         shadows: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
@@ -844,78 +984,71 @@ class _DealPreviewCard extends StatelessWidget {
             offset: const Offset(0, 2),
           ),
         ],
-      ),
-      child: InkWell(
-        customBorder: const GearixCutBorder(radius: 12, cut: 12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  SizedBox(
-                    height: 82,
-                    width: double.infinity,
-                    child: ProductArtwork(product: product),
-                  ),
-                  PositionedDirectional(
-                    top: 0,
-                    start: 0,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 2,
-                      ),
-                      decoration: ShapeDecoration(
-                        color: gearix.error,
-                        shape: const GearixCutBorder(radius: 4, cut: 7),
-                      ),
-                      child: Text(
-                        '-${product.discountPercent}%',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                product.name,
-                textDirection: TextDirection.ltr,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                  color: gearix.textPrimary,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                SizedBox(
+                  height: 82,
+                  width: double.infinity,
+                  child: ProductArtwork(product: product),
                 ),
-              ),
-              const Spacer(),
-              Row(
-                children: [
-                  Expanded(
+                PositionedDirectional(
+                  top: 0,
+                  start: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 2,
+                    ),
+                    decoration: ShapeDecoration(
+                      color: gearix.error,
+                      shape: const GearixCutBorder(radius: 4, cut: 7),
+                    ),
                     child: Text(
-                      formatEgp(product.price, context: context),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isDark ? gearix.accent : gearix.primary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                      context.l10n.catDiscountPercent(product.discountPercent),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              product.name,
+              textDirection: TextDirection.ltr,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+                color: gearix.textPrimary,
               ),
-            ],
-          ),
+            ),
+            const Spacer(),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    formatEgp(product.price, context: context),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: isDark ? gearix.accent : gearix.primary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

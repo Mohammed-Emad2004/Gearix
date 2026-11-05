@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 
 import '../navigation/app_routes.dart';
+import '../models/product.dart';
+import '../state/app_store.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/app_chrome.dart';
@@ -12,7 +14,9 @@ import '../widgets/welcome_components.dart';
 
 /// A polished fallback destination when a route has no dedicated inventory.
 class HardwareCollectionScreen extends StatelessWidget {
-  const HardwareCollectionScreen({super.key});
+  const HardwareCollectionScreen({super.key, this.store});
+
+  final AppStore? store;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +100,8 @@ class HardwareCollectionScreen extends StatelessWidget {
                               width: 82,
                               height: 82,
                             ),
-                            onTap: () => _openCatalog(context),
+                            onTap: () =>
+                                _openCatalog(context, ProductCategory.laptops),
                           ),
                           _HardwareCategory(
                             title: context.l10n.homeDesktops,
@@ -105,7 +110,8 @@ class HardwareCollectionScreen extends StatelessWidget {
                               width: 82,
                               height: 82,
                             ),
-                            onTap: () => _openCatalog(context),
+                            onTap: () =>
+                                _openCatalog(context, ProductCategory.desktops),
                           ),
                           _HardwareCategory(
                             title: context.l10n.homeComponents,
@@ -115,7 +121,10 @@ class HardwareCollectionScreen extends StatelessWidget {
                               size: 58,
                               color: gearix.primary,
                             ),
-                            onTap: () => _openCatalog(context),
+                            onTap: () => _openCatalog(
+                              context,
+                              ProductCategory.components,
+                            ),
                           ),
                         ],
                       );
@@ -137,8 +146,13 @@ class HardwareCollectionScreen extends StatelessWidget {
     );
   }
 
-  void _openCatalog(BuildContext context) {
-    Navigator.pushReplacementNamed(context, AppRoutes.products);
+  void _openCatalog(BuildContext context, ProductCategory category) {
+    store?.selectCategory(category);
+    Navigator.pushReplacementNamed(
+      context,
+      AppRoutes.products,
+      arguments: category,
+    );
   }
 }
 

@@ -171,6 +171,8 @@ class GradientButton extends StatefulWidget {
     this.icon,
     this.height = 48,
     this.expanded = true,
+    this.loading = false,
+    this.radius = 12,
   });
 
   final String label;
@@ -178,6 +180,8 @@ class GradientButton extends StatefulWidget {
   final IconData? icon;
   final double height;
   final bool expanded;
+  final bool loading;
+  final double radius;
 
   @override
   State<GradientButton> createState() => _GradientButtonState();
@@ -186,12 +190,15 @@ class GradientButton extends StatefulWidget {
 class _GradientButtonState extends State<GradientButton> {
   bool _pressed = false;
   bool _hovered = false;
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final gearix = context.gearix;
-    final enabled = widget.onPressed != null;
-    final scale = _pressed ? 0.98 : (_hovered ? 1.012 : 1.0);
+    final enabled = widget.onPressed != null && !widget.loading;
+    final scale = _pressed && enabled && !context.reduceMotion
+        ? GearixMotion.pressScale
+        : 1.0;
     final button = MouseRegion(
       cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: enabled ? (_) => setState(() => _hovered = true) : null,
@@ -206,17 +213,26 @@ class _GradientButtonState extends State<GradientButton> {
         duration: GearixMotion.adaptive(context, GearixMotion.quick),
         curve: GearixMotion.entrance,
         child: Opacity(
-          opacity: enabled ? 1 : .55,
-          child: DecoratedBox(
+          opacity: enabled || widget.loading ? 1 : .55,
+          child: AnimatedContainer(
+            duration: GearixMotion.adaptive(context, GearixMotion.hover),
+            curve: GearixMotion.entrance,
             decoration: ShapeDecoration(
               gradient: gearix.buttonGradient,
-              shape: const GearixCutBorder(radius: 12, cut: 14),
+              shape: GearixCutBorder(
+                radius: widget.radius,
+                cut: 14,
+                side: BorderSide(
+                  color: gearix.accent.withValues(alpha: _focused ? 1 : 0),
+                  width: 2,
+                ),
+              ),
               shadows: [
                 BoxShadow(
                   color: gearix.primary.withValues(
-                    alpha: context.isDark ? 0.35 : 0.28,
+                    alpha: (_hovered || _focused) && enabled ? .32 : .18,
                   ),
-                  blurRadius: _hovered ? 18 : 12,
+                  blurRadius: _hovered || _focused ? 14 : 8,
                   offset: const Offset(0, 4),
                 ),
               ],
@@ -224,11 +240,12 @@ class _GradientButtonState extends State<GradientButton> {
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                onTap: widget.onPressed,
+                onTap: enabled ? widget.onPressed : null,
+                onFocusChange: (value) => setState(() => _focused = value),
                 onHighlightChanged: enabled
                     ? (value) => setState(() => _pressed = value)
                     : null,
-                customBorder: const GearixCutBorder(radius: 12, cut: 14),
+                customBorder: GearixCutBorder(radius: widget.radius, cut: 14),
                 child: SizedBox(
                   height: widget.height,
                   child: Padding(
@@ -239,8 +256,22 @@ class _GradientButtonState extends State<GradientButton> {
                           : MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (widget.icon != null) ...[
-                          Icon(widget.icon, color: Colors.white, size: 20),
+                        if (widget.loading || widget.icon != null) ...[
+                          if (widget.loading)
+                            Semantics(
+                              label: context.l10n.coreLoading,
+                              liveRegion: true,
+                              child: SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  value: context.reduceMotion ? .72 : null,
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            )
+                          else
+                            Icon(widget.icon, color: Colors.white, size: 20),
                           const SizedBox(width: 8),
                         ],
                         Flexible(

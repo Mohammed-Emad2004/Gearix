@@ -1,5 +1,9 @@
 {
   "@@locale": "ar",
+  "coreLoading": "جارٍ التحميل",
+  "homeAssistant": "مساعد Gearix",
+  "homePreviousItems": "العناصر السابقة",
+  "homeNextItems": "العناصر التالية",
   "acctSettings": "الإعدادات",
   "acctAppearance": "المظهر",
   "acctAppearanceHint": "اختر مظهر Gearix على هذا الجهاز.",

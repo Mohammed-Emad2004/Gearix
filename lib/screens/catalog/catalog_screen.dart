@@ -10,6 +10,7 @@ import '../../navigation/main_navigation.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/cart_motion.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/design_tokens.dart';
 import '../../widgets/catalog/catalog_filter_sheet.dart';
 import '../../widgets/catalog/catalog_header.dart';
 import '../../widgets/catalog/catalog_formatters.dart';
@@ -26,6 +27,7 @@ class CatalogScreen extends StatefulWidget {
     this.onProductSelected,
     this.onCartRequested,
     this.showBottomBar = true,
+    this.autofocusSearch = false,
   });
 
   final AppStore store;
@@ -34,6 +36,7 @@ class CatalogScreen extends StatefulWidget {
   final ValueChanged<Product>? onProductSelected;
   final VoidCallback? onCartRequested;
   final bool showBottomBar;
+  final bool autofocusSearch;
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -110,6 +113,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 AdaptiveContent(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   child: CatalogSearchBar(
+                    autofocus: widget.autofocusSearch,
                     controller: _searchController,
                     hasActiveFilters: widget.store.hasActiveFilters,
                     onChanged: widget.store.setSearchQuery,
@@ -133,6 +137,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     onFavoritePressed: widget.store.toggleFavorite,
                     onAddToCart: _addToCart,
                     onProductPressed: _openProduct,
+                    emptyAction:
+                        widget.store.hasActiveFilters ||
+                            widget.store.searchQuery.isNotEmpty
+                        ? FilledButton.icon(
+                            onPressed: () {
+                              _searchController.clear();
+                              widget.store.setSearchQuery('');
+                              widget.store.resetFilters();
+                            },
+                            icon: const Icon(Icons.restart_alt_rounded),
+                            label: Text(context.l10n.catReset),
+                          )
+                        : null,
                   ),
                 ),
               ],
@@ -281,11 +298,12 @@ class _CatalogToolbar extends StatelessWidget {
             Semantics(
               liveRegion: true,
               label: context.l10n.catProductsFound(productCount),
+              excludeSemantics: true,
               child: AnimatedSwitcher(
                 duration:
                     MediaQuery.maybeOf(context)?.disableAnimations ?? false
                     ? Duration.zero
-                    : const Duration(milliseconds: 180),
+                    : GearixMotion.quick,
                 child: Text(
                   context.l10n.catResults(productCount),
                   key: ValueKey(productCount),
@@ -352,9 +370,9 @@ class _CategoryPill extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: AnimatedContainer(
-          duration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 180),
+          duration: reduceMotion ? Duration.zero : GearixMotion.quick,
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
             color: selected
