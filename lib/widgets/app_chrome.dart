@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 import '../theme/gearix_shapes.dart';
+import 'cart_motion.dart';
 import 'gearix_surface.dart';
 
 class GradientHeader extends StatelessWidget {
@@ -346,6 +347,13 @@ class GearixBottomBar extends StatelessWidget {
                 children: _items(context)
                     .map((item) {
                       final selected = current == item.destination;
+                      final icon = Icon(
+                        item.icon,
+                        color: selected ? gearix.primary : gearix.textSecondary,
+                        size: item.destination == MainDestination.home
+                            ? 27
+                            : 24,
+                      );
                       return Expanded(
                         child: Semantics(
                           button: true,
@@ -356,87 +364,85 @@ class GearixBottomBar extends StatelessWidget {
                             containedInkWell: true,
                             highlightShape: BoxShape.rectangle,
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              margin: EdgeInsets.symmetric(
-                                horizontal: 2,
-                                vertical: selected ? 4 : 8,
+                              duration: GearixMotion.adaptive(
+                                context,
+                                GearixMotion.standard,
                               ),
-                              decoration: selected
-                                  ? ShapeDecoration(
-                                      gradient: isDark
-                                          ? LinearGradient(
-                                              colors: [
-                                                gearix.primary.withValues(
-                                                  alpha: 0.22,
-                                                ),
-                                                gearix.accent.withValues(
-                                                  alpha: 0.08,
-                                                ),
-                                              ],
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                            )
-                                          : LinearGradient(
-                                              colors: [
-                                                gearix.primary.withValues(
-                                                  alpha: 0.14,
-                                                ),
-                                                gearix.primary.withValues(
-                                                  alpha: 0.04,
-                                                ),
-                                              ],
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                            ),
-                                      shape: GearixCutBorder(
-                                        radius: 10,
-                                        cut: 10,
-                                        side: BorderSide(
-                                          color: gearix.primary.withValues(
-                                            alpha: 0.35,
+                              curve: GearixMotion.entrance,
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                                vertical: 4,
+                              ),
+                              decoration: ShapeDecoration(
+                                gradient: isDark
+                                    ? LinearGradient(
+                                        colors: [
+                                          gearix.primary.withValues(
+                                            alpha: selected ? 0.22 : 0,
                                           ),
-                                          width: 1,
-                                        ),
+                                          gearix.accent.withValues(
+                                            alpha: selected ? 0.08 : 0,
+                                          ),
+                                        ],
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                      )
+                                    : LinearGradient(
+                                        colors: [
+                                          gearix.primary.withValues(
+                                            alpha: selected ? 0.14 : 0,
+                                          ),
+                                          gearix.primary.withValues(
+                                            alpha: selected ? 0.04 : 0,
+                                          ),
+                                        ],
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
                                       ),
-                                    )
-                                  : null,
+                                shape: GearixCutBorder(
+                                  radius: 10,
+                                  cut: 10,
+                                  side: BorderSide(
+                                    color: gearix.primary.withValues(
+                                      alpha: selected ? 0.35 : 0,
+                                    ),
+                                    width: 1,
+                                  ),
+                                ),
+                              ),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  AnimatedScale(
-                                    scale: selected ? 1.08 : 1,
+                                  AnimatedSlide(
+                                    offset: context.reduceMotion || !selected
+                                        ? Offset.zero
+                                        : const Offset(0, -.055),
                                     duration: GearixMotion.adaptive(
                                       context,
                                       GearixMotion.quick,
                                     ),
                                     curve: GearixMotion.entrance,
-                                    child: Badge(
-                                      isLabelVisible:
+                                    child: AnimatedScale(
+                                      scale: selected ? 1.08 : 1,
+                                      duration: GearixMotion.adaptive(
+                                        context,
+                                        GearixMotion.quick,
+                                      ),
+                                      curve: GearixMotion.entrance,
+                                      child:
                                           item.destination ==
-                                              MainDestination.cart &&
-                                          cartCount > 0,
-                                      backgroundColor: gearix.accent,
-                                      textColor: isDark
-                                          ? Colors.black
-                                          : Colors.white,
-                                      label: Text(
-                                        cartCount > 99 ? '99+' : '$cartCount',
-                                        style: const TextStyle(
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      child: Icon(
-                                        item.icon,
-                                        color: selected
-                                            ? gearix.primary
-                                            : gearix.textSecondary,
-                                        size:
-                                            item.destination ==
-                                                MainDestination.home
-                                            ? 27
-                                            : 24,
-                                      ),
+                                              MainDestination.cart
+                                          ? CartMotionTarget(
+                                              count: cartCount,
+                                              priority: 10,
+                                              compact: true,
+                                              backgroundColor: gearix.accent,
+                                              textColor: isDark
+                                                  ? Colors.black
+                                                  : Colors.white,
+                                              child: icon,
+                                            )
+                                          : icon,
                                     ),
                                   ),
                                   const SizedBox(height: 3),
@@ -488,41 +494,53 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gearix = context.gearix;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GearixIconTile(
-              icon: icon,
-              size: 90,
-              iconSize: 44,
-              cut: 22,
-              radius: 12,
-            ),
-            const SizedBox(height: 20),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: gearix.textPrimary,
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: context.reduceMotion ? 1 : 0, end: 1),
+      duration: GearixMotion.adaptive(context, GearixMotion.standard),
+      curve: GearixMotion.entrance,
+      builder: (context, progress, child) => Opacity(
+        opacity: progress,
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - progress)),
+          child: child,
+        ),
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GearixIconTile(
+                icon: icon,
+                size: 90,
+                iconSize: 44,
+                cut: 22,
+                radius: 12,
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13.5,
-                color: gearix.textSecondary,
-                height: 1.4,
+              const SizedBox(height: 20),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: gearix.textPrimary,
+                ),
               ),
-            ),
-            if (action != null) ...[const SizedBox(height: 24), action!],
-          ],
+              const SizedBox(height: 8),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: gearix.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+              if (action != null) ...[const SizedBox(height: 24), action!],
+            ],
+          ),
         ),
       ),
     );

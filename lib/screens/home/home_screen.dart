@@ -14,6 +14,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
+import '../../widgets/cart_motion.dart';
 import '../../widgets/catalog/catalog_formatters.dart';
 import '../../widgets/catalog/product_artwork.dart';
 import '../../widgets/catalog/product_card.dart';
@@ -349,26 +350,31 @@ class _HomeScreenState extends State<HomeScreen>
                         onFavoritePressed: () =>
                             widget.store.toggleFavorite(product),
                         onAddToCart: () {
-                          widget.store.addToCart(product);
+                          final added = widget.store.addToCart(product);
                           ScaffoldMessenger.of(context)
                             ..hideCurrentSnackBar()
                             ..showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  context.l10n.homeAdded(product.brand),
+                                  added
+                                      ? context.l10n.homeAdded(product.brand)
+                                      : context.l10n.catCartStockUpdated,
                                 ),
-                                action: SnackBarAction(
-                                  label: context.l10n.homeViewCart,
-                                  textColor: gearix.accent,
-                                  onPressed: () => Navigator.pushNamed(
-                                    context,
-                                    AppRoutes.cart,
-                                  ),
-                                ),
+                                action: added
+                                    ? SnackBarAction(
+                                        label: context.l10n.homeViewCart,
+                                        textColor: gearix.accent,
+                                        onPressed: () => Navigator.pushNamed(
+                                          context,
+                                          AppRoutes.cart,
+                                        ),
+                                      )
+                                    : null,
                                 behavior: SnackBarBehavior.floating,
                                 duration: const Duration(seconds: 2),
                               ),
                             );
+                          return added;
                         },
                         onPressed: () => _openProduct(product),
                       );
@@ -505,9 +511,8 @@ class _HomeHeader extends StatelessWidget {
                     ),
                     IconButton(
                       tooltip: context.l10n.coreCart,
-                      icon: Badge(
-                        isLabelVisible: store.cartItemCount > 0,
-                        label: Text('${store.cartItemCount}'),
+                      icon: CartMotionTarget(
+                        count: store.cartItemCount,
                         backgroundColor: gearix.accent,
                         textColor: isDark ? Colors.black : Colors.white,
                         child: const Icon(

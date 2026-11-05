@@ -10,6 +10,8 @@ import '../../theme/app_theme.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
+import '../../widgets/cart_motion.dart';
+import '../../widgets/cart_add_feedback.dart';
 import '../../widgets/catalog/catalog_formatters.dart';
 import '../../widgets/catalog/product_artwork.dart';
 import '../../widgets/catalog/product_reviews_section.dart';
@@ -36,6 +38,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   int _activeGalleryIndex = 0; // 0: Main, 1: Angled, 2: Detail
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _reviewsKey = GlobalKey();
+  final GlobalKey _artworkKey = GlobalKey();
+  final GlobalKey _purchaseKey = GlobalKey();
 
   @override
   void dispose() {
@@ -58,12 +62,22 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     }
   }
 
-  void _onAddToCart() {
-    if (!widget.product.isInStock) return;
+  bool _onAddToCart() {
+    if (!widget.product.isInStock) return false;
+    final before = widget.store.quantityFor(widget.product);
     final added = widget.store.addToCart(
       widget.product,
       quantity: _selectedQty,
     );
+    if (added) {
+      CartMotionScope.maybeOf(context)?.flyToCart(
+        sourceContext: context,
+        sourceKey: _artworkKey,
+        fallbackKey: _purchaseKey,
+        product: widget.product,
+        angleIndex: _activeGalleryIndex,
+      );
+    }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -71,7 +85,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           content: Text(
             added
                 ? context.l10n.catQuantityAdded(
-                    _selectedQty,
+                    widget.store.quantityFor(widget.product) - before,
                     widget.product.brand,
                   )
                 : context.l10n.catCartStockUpdated,
@@ -87,6 +101,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           duration: const Duration(seconds: 2),
         ),
       );
+    return added;
   }
 
   @override
@@ -182,15 +197,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           widget.store.cartItemCount,
                         ),
                         onPressed: widget.onCartRequested,
-                        icon: Badge(
-                          isLabelVisible: widget.store.cartItemCount > 0,
+                        icon: CartMotionTarget(
+                          count: widget.store.cartItemCount,
                           backgroundColor: context.gearix.error,
-                          label: Text(
-                            localizedNumber(
-                              context,
-                              widget.store.cartItemCount,
-                            ),
-                          ),
                           child: const Icon(Icons.shopping_cart_outlined),
                         ),
                       ),
@@ -216,6 +225,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               product: widget.product,
               cartQuantity: cartQty,
               selectedQuantity: _selectedQty,
+              sourceFallbackKey: _purchaseKey,
               onAdd: _onAddToCart,
               onViewCart: widget.onCartRequested,
             );
@@ -500,6 +510,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 ),
                 Positioned.fill(
                   child: Padding(
+                    key: _artworkKey,
                     padding: const EdgeInsets.all(24),
                     child: Hero(
                       tag: 'product-artwork-${widget.product.id}',
@@ -1063,13 +1074,15 @@ class _StickyPurchaseBar extends StatelessWidget {
     required this.cartQuantity,
     required this.selectedQuantity,
     required this.onAdd,
+    required this.sourceFallbackKey,
     this.onViewCart,
   });
 
   final Product product;
   final int cartQuantity;
   final int selectedQuantity;
-  final VoidCallback onAdd;
+  final bool Function() onAdd;
+  final GlobalKey sourceFallbackKey;
   final VoidCallback? onViewCart;
 
   @override
@@ -1152,66 +1165,80 @@ class _StickyPurchaseBar extends StatelessWidget {
                   ],
                   Expanded(
                     child: inStock
-                        ? Container(
-                            height: 48,
-                            decoration: ShapeDecoration(
-                              gradient: gearix.buttonGradient,
-                              shape: const GearixCutBorder(radius: 12, cut: 14),
-                              shadows: [
-                                BoxShadow(
-                                  color: gearix.primary.withValues(alpha: 0.35),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                customBorder: const GearixCutBorder(
+                        ? CartAddFeedback(
+                            onAdd: onAdd,
+                            builder: (context, added, submit) => Container(
+                              key: sourceFallbackKey,
+                              height: 48,
+                              decoration: ShapeDecoration(
+                                gradient: gearix.buttonGradient,
+                                shape: const GearixCutBorder(
                                   radius: 12,
                                   cut: 14,
                                 ),
-                                onTap: onAdd,
-                                child: Center(
-                                  child: AnimatedSwitcher(
-                                    duration:
-                                        MediaQuery.maybeOf(context)
-                                                ?.disableAnimations ??
-                                            false
-                                        ? Duration.zero
-                                        : GearixMotion.quick,
-                                    child: Row(
-                                      key: ValueKey(cartQuantity),
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(
-                                          Icons.add_shopping_cart_rounded,
-                                          color: Colors.white,
-                                          size: 19,
-                                        ),
-                                        const SizedBox(width: 7),
-                                        Flexible(
-                                          child: Text(
-                                            compact
-                                                ? context.l10n.catAddQuantity(
-                                                    selectedQuantity,
-                                                  )
-                                                : cartQuantity > 0
-                                                ? context.l10n.catAddMore(
-                                                    selectedQuantity,
-                                                  )
-                                                : context.l10n.catAddToCart,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 14.5,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: 0.3,
-                                            ),
-                                            textAlign: TextAlign.center,
+                                shadows: [
+                                  BoxShadow(
+                                    color: gearix.primary.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  customBorder: const GearixCutBorder(
+                                    radius: 12,
+                                    cut: 14,
+                                  ),
+                                  onTap: submit,
+                                  child: Center(
+                                    child: AnimatedSwitcher(
+                                      duration:
+                                          MediaQuery.maybeOf(context)
+                                                  ?.disableAnimations ??
+                                              false
+                                          ? Duration.zero
+                                          : GearixMotion.quick,
+                                      child: Row(
+                                        key: ValueKey(added),
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            added
+                                                ? Icons.check_rounded
+                                                : Icons
+                                                      .add_shopping_cart_rounded,
+                                            color: Colors.white,
+                                            size: 19,
                                           ),
-                                        ),
-                                      ],
+                                          const SizedBox(width: 7),
+                                          Flexible(
+                                            child: Text(
+                                              added
+                                                  ? context.l10n.catAdded
+                                                  : compact
+                                                  ? context.l10n.catAddQuantity(
+                                                      selectedQuantity,
+                                                    )
+                                                  : cartQuantity > 0
+                                                  ? context.l10n.catAddMore(
+                                                      selectedQuantity,
+                                                    )
+                                                  : context.l10n.catAddToCart,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 14.5,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 0.3,
+                                              ),
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),

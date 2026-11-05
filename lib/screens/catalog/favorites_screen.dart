@@ -8,6 +8,7 @@ import '../../models/product.dart';
 import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_chrome.dart';
+import '../../widgets/cart_motion.dart';
 import '../../widgets/catalog/catalog_formatters.dart';
 import '../../widgets/catalog/catalog_header.dart';
 import '../../widgets/catalog/catalog_product_grid.dart';
@@ -62,11 +63,8 @@ class FavoritesScreen extends StatelessWidget {
                           ),
                           onPressed: onCartRequested,
                           color: Colors.white,
-                          icon: Badge(
-                            isLabelVisible: store.cartItemCount > 0,
-                            label: Text(
-                              localizedNumber(context, store.cartItemCount),
-                            ),
+                          icon: CartMotionTarget(
+                            count: store.cartItemCount,
                             child: const Icon(Icons.shopping_bag_outlined),
                           ),
                         ),
@@ -111,16 +109,21 @@ class FavoritesScreen extends StatelessWidget {
     );
   }
 
-  void _addToCart(BuildContext context, Product product) {
-    store.addToCart(product);
+  bool _addToCart(BuildContext context, Product product) {
+    final added = store.addToCart(product);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(context.l10n.catAddedToCart(product.brand)),
+          content: Text(
+            added
+                ? context.l10n.catAddedToCart(product.brand)
+                : context.l10n.catCartStockUpdated,
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
+    return added;
   }
 }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
@@ -10,6 +12,7 @@ import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
+import '../../widgets/cart_motion.dart';
 import '../../widgets/catalog/catalog_formatters.dart';
 import '../../widgets/catalog/product_artwork.dart';
 
@@ -342,23 +345,47 @@ class _SuggestedProductTile extends StatefulWidget {
 }
 
 class _SuggestedProductTileState extends State<_SuggestedProductTile> {
+  final _artworkKey = GlobalKey();
+  final _buttonKey = GlobalKey();
+  Timer? _feedbackTimer;
   bool _added = false;
 
-  Future<void> _add() async {
+  @override
+  void dispose() {
+    _feedbackTimer?.cancel();
+    super.dispose();
+  }
+
+  void _add() {
     final added = widget.store.addToCart(widget.product);
-    if (!added) return;
-    setState(() => _added = true);
+    if (added) {
+      CartMotionScope.maybeOf(context)?.flyToCart(
+        sourceContext: context,
+        sourceKey: _artworkKey,
+        fallbackKey: _buttonKey,
+        product: widget.product,
+      );
+    }
+    _feedbackTimer?.cancel();
+    setState(() => _added = added);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(context.l10n.shopAddedToCart(widget.product.brand)),
+          content: Text(
+            added
+                ? context.l10n.shopAddedToCart(widget.product.brand)
+                : context.l10n.catCartStockUpdated,
+          ),
           duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
         ),
       );
-    await Future<void>.delayed(_motionDuration(context, 900));
-    if (mounted) setState(() => _added = false);
+    if (added) {
+      _feedbackTimer = Timer(const Duration(milliseconds: 900), () {
+        if (mounted) setState(() => _added = false);
+      });
+    }
   }
 
   @override
@@ -376,9 +403,12 @@ class _SuggestedProductTileState extends State<_SuggestedProductTile> {
         child: Row(
           children: [
             SizedBox(
+              key: _artworkKey,
               width: 58,
               height: 48,
-              child: ProductArtwork(product: widget.product),
+              child: RepaintBoundary(
+                child: ProductArtwork(product: widget.product),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -409,10 +439,11 @@ class _SuggestedProductTileState extends State<_SuggestedProductTile> {
             ),
             const SizedBox(width: 8),
             IconButton.filledTonal(
+              key: _buttonKey,
               tooltip: _added
                   ? context.l10n.shopAdded
                   : context.l10n.shopAddToCart,
-              onPressed: _add,
+              onPressed: widget.product.isInStock ? _add : null,
               icon: AnimatedSwitcher(
                 duration: _motionDuration(context, 180),
                 transitionBuilder: (child, animation) =>

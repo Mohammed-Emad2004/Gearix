@@ -11,6 +11,7 @@ import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
+import '../../widgets/cart_motion.dart';
 import '../../widgets/catalog/catalog_header.dart';
 import '../../widgets/catalog/catalog_formatters.dart';
 import '../../widgets/catalog/catalog_product_grid.dart';
@@ -79,11 +80,8 @@ class _DealsScreenState extends State<DealsScreen> {
                     tooltip: context.l10n.catCartItems(
                       widget.store.cartItemCount,
                     ),
-                    icon: Badge(
-                      isLabelVisible: widget.store.cartItemCount > 0,
-                      label: Text(
-                        localizedNumber(context, widget.store.cartItemCount),
-                      ),
+                    icon: CartMotionTarget(
+                      count: widget.store.cartItemCount,
                       child: const Icon(
                         Icons.shopping_cart_outlined,
                         color: Colors.white,
@@ -118,32 +116,42 @@ class _DealsScreenState extends State<DealsScreen> {
             );
           },
         ),
-        bottomNavigationBar: GearixBottomBar(
-          current: MainDestination.deals,
-          cartCount: widget.store.cartItemCount,
-          onSelected: (destination) =>
-              openMainDestination(context, destination),
+        bottomNavigationBar: AnimatedBuilder(
+          animation: widget.store,
+          builder: (context, _) => GearixBottomBar(
+            current: MainDestination.deals,
+            cartCount: widget.store.cartItemCount,
+            onSelected: (destination) =>
+                openMainDestination(context, destination),
+          ),
         ),
       ),
     );
   }
 
-  void _addToCart(Product product, GearixColors gearix) {
-    widget.store.addToCart(product);
+  bool _addToCart(Product product, GearixColors gearix) {
+    final added = widget.store.addToCart(product);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(context.l10n.catAddedToCart(product.brand)),
-          action: SnackBarAction(
-            label: context.l10n.catViewCart,
-            textColor: gearix.accent,
-            onPressed: () => Navigator.pushNamed(context, AppRoutes.cart),
+          content: Text(
+            added
+                ? context.l10n.catAddedToCart(product.brand)
+                : context.l10n.catCartStockUpdated,
           ),
+          action: added
+              ? SnackBarAction(
+                  label: context.l10n.catViewCart,
+                  textColor: gearix.accent,
+                  onPressed: () => Navigator.pushNamed(context, AppRoutes.cart),
+                )
+              : null,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 2),
         ),
       );
+    return added;
   }
 }
 

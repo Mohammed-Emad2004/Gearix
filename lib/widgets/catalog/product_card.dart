@@ -8,6 +8,7 @@ import '../../models/product.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
 import '../gearix_surface.dart';
+import '../cart_motion.dart';
 import 'catalog_formatters.dart';
 import 'product_artwork.dart';
 import 'rating_stars.dart';
@@ -25,7 +26,7 @@ class ProductCard extends StatefulWidget {
   final Product product;
   final bool isFavorite;
   final VoidCallback onFavoritePressed;
-  final VoidCallback onAddToCart;
+  final bool Function() onAddToCart;
   final VoidCallback onPressed;
 
   @override
@@ -37,6 +38,7 @@ class _ProductCardState extends State<ProductCard> {
   bool _pressed = false;
   bool _showAdded = false;
   Timer? _feedbackTimer;
+  final _artworkKey = GlobalKey();
 
   @override
   void dispose() {
@@ -45,9 +47,16 @@ class _ProductCardState extends State<ProductCard> {
   }
 
   void _addToCart() {
-    widget.onAddToCart();
+    final added = widget.onAddToCart();
     _feedbackTimer?.cancel();
-    if (mounted) setState(() => _showAdded = true);
+    if (!mounted) return;
+    setState(() => _showAdded = added);
+    if (!added) return;
+    CartMotionScope.maybeOf(context)?.flyToCart(
+      sourceContext: context,
+      sourceKey: _artworkKey,
+      product: widget.product,
+    );
     _feedbackTimer = Timer(const Duration(milliseconds: 850), () {
       if (mounted) setState(() => _showAdded = false);
     });
@@ -94,16 +103,28 @@ class _ProductCardState extends State<ProductCard> {
                       children: [
                         Positioned.fill(
                           top: 3,
-                          child: Hero(
-                            tag: 'product-artwork-${widget.product.id}',
-                            flightShuttleBuilder:
-                                (_, animation, _, _, toHeroContext) =>
-                                    FadeTransition(
-                                      opacity: animation,
-                                      child: toHeroContext.widget,
-                                    ),
-                            child: RepaintBoundary(
-                              child: ProductArtwork(product: widget.product),
+                          child: KeyedSubtree(
+                            key: _artworkKey,
+                            child: Hero(
+                              tag: 'product-artwork-${widget.product.id}',
+                              flightShuttleBuilder:
+                                  (_, animation, _, _, toHeroContext) =>
+                                      FadeTransition(
+                                        opacity: animation,
+                                        child: toHeroContext.widget,
+                                      ),
+                              child: RepaintBoundary(
+                                child: AnimatedScale(
+                                  scale: _hovered && !reduceMotion ? 1.045 : 1,
+                                  duration: reduceMotion
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 220),
+                                  curve: Curves.easeOutCubic,
+                                  child: ProductArtwork(
+                                    product: widget.product,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -327,7 +348,7 @@ class _ProductCardState extends State<ProductCard> {
           builder: (context, entrance, child) => Opacity(
             opacity: entrance,
             child: AnimatedScale(
-              scale: _pressed
+              scale: _pressed && !reduceMotion
                   ? .985
                   : _hovered && !reduceMotion
                   ? 1.012

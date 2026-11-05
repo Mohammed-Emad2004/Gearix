@@ -28,6 +28,7 @@ import 'screens/welcome_screen.dart';
 import 'state/app_store.dart';
 import 'theme/app_theme.dart';
 import 'theme/design_tokens.dart';
+import 'widgets/cart_motion.dart';
 
 class GearixApp extends StatefulWidget {
   const GearixApp({
@@ -228,7 +229,7 @@ class _GearixAppState extends State<GearixApp> {
                       ),
                     )
                   : theme,
-              child: child!,
+              child: CartMotionScope(child: child!),
             );
           },
           themeAnimationDuration: GearixMotion.expressive,

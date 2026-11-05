@@ -26,7 +26,7 @@ class CatalogProductGrid extends StatelessWidget {
   final List<Product> products;
   final bool Function(Product product) isFavorite;
   final ValueChanged<Product> onFavoritePressed;
-  final ValueChanged<Product> onAddToCart;
+  final bool Function(Product product) onAddToCart;
   final ValueChanged<Product> onProductPressed;
   final double topPadding;
   final double bottomPadding;

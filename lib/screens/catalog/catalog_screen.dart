@@ -8,6 +8,7 @@ import '../../models/product.dart';
 import '../../state/app_store.dart';
 import '../../navigation/main_navigation.dart';
 import '../../widgets/app_chrome.dart';
+import '../../widgets/cart_motion.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/catalog/catalog_filter_sheet.dart';
 import '../../widgets/catalog/catalog_header.dart';
@@ -139,11 +140,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
           },
         ),
         bottomNavigationBar: widget.showBottomBar
-            ? GearixBottomBar(
-                current: MainDestination.products,
-                cartCount: widget.store.cartItemCount,
-                onSelected: (destination) =>
-                    openMainDestination(context, destination),
+            ? AnimatedBuilder(
+                animation: widget.store,
+                builder: (context, _) => GearixBottomBar(
+                  current: MainDestination.products,
+                  cartCount: widget.store.cartItemCount,
+                  onSelected: (destination) =>
+                      openMainDestination(context, destination),
+                ),
               )
             : null,
       ),
@@ -167,14 +171,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
-  void _addToCart(Product product) {
-    widget.store.addToCart(product);
+  bool _addToCart(Product product) {
+    final added = widget.store.addToCart(product);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(context.l10n.catAddedToCart(product.brand)),
-          action: widget.onCartRequested == null
+          content: Text(
+            added
+                ? context.l10n.catAddedToCart(product.brand)
+                : context.l10n.catCartStockUpdated,
+          ),
+          action: !added || widget.onCartRequested == null
               ? null
               : SnackBarAction(
                   label: context.l10n.catView,
@@ -184,6 +192,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           duration: const Duration(seconds: 2),
         ),
       );
+    return added;
   }
 }
 
@@ -225,16 +234,11 @@ class _CartButton extends StatelessWidget {
       tooltip: context.l10n.catCartItems(itemCount),
       onPressed: onPressed,
       color: Colors.white,
-      icon: Badge(
-        isLabelVisible: itemCount > 0,
+      icon: CartMotionTarget(
+        count: itemCount,
+        compact: true,
         backgroundColor: gearix.accent,
         textColor: context.isDark ? Colors.black : Colors.white,
-        label: Text(
-          itemCount > 99
-              ? '${localizedNumber(context, 99)}+'
-              : localizedNumber(context, itemCount),
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
         child: AnimatedSwitcher(
           duration: MediaQuery.maybeOf(context)?.disableAnimations ?? false
               ? Duration.zero
