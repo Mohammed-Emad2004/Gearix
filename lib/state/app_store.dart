@@ -336,7 +336,7 @@ class AppStore extends ChangeNotifier {
   }
 
   List<Product> get filteredProducts {
-    final normalizedQuery = _searchQuery.trim().toLowerCase();
+    final normalizedQuery = _normalizeCatalogSearch(_searchQuery);
     final range = priceRange;
     final result = _products.where((product) {
       if (_selectedCategory != null && product.category != _selectedCategory) {
@@ -348,10 +348,15 @@ class AppStore extends ChangeNotifier {
       if (product.price < range.start || product.price > range.end) {
         return false;
       }
-      if (normalizedQuery.isNotEmpty &&
-          !product.searchableText.contains(normalizedQuery) &&
-          !_arabicCategory(product.category).contains(normalizedQuery)) {
-        return false;
+      if (normalizedQuery.isNotEmpty) {
+        final searchableText = _normalizeCatalogSearch(product.searchableText);
+        final localizedCategory = _normalizeCatalogSearch(
+          _arabicCategory(product.category),
+        );
+        if (!searchableText.contains(normalizedQuery) &&
+            !localizedCategory.contains(normalizedQuery)) {
+          return false;
+        }
       }
       return true;
     }).toList();
@@ -819,6 +824,9 @@ class AppStore extends ChangeNotifier {
       ProductCategory.unclassified => labels.catUnclassified,
     };
   }
+
+  static String _normalizeCatalogSearch(String value) =>
+      value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 }
 
 class _RecommendationKey {

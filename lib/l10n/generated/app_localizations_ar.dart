@@ -657,6 +657,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get catNoProductsMessage => 'جرّب بحثًا آخر أو عدّل الفلاتر.';
 
   @override
+  String get catNoCategoryProductsTitle => 'لا توجد منتجات في هذه الفئة بعد';
+
+  @override
+  String get catNoCategoryProductsMessage =>
+      'جرّب فئة أخرى أو تصفح كل المنتجات.';
+
+  @override
   String get catFavorites => 'المفضلة';
 
   @override

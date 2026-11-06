@@ -240,6 +240,8 @@
   "catSubmitSearch": "بحث",
   "catNoProducts": "لم يتم العثور على منتجات",
   "catNoProductsMessage": "جرّب بحثًا آخر أو عدّل الفلاتر.",
+  "catNoCategoryProductsTitle": "لا توجد منتجات في هذه الفئة بعد",
+  "catNoCategoryProductsMessage": "جرّب فئة أخرى أو تصفح كل المنتجات.",
   "catFavorites": "المفضلة",
   "catNoFavorites": "لا توجد منتجات مفضلة بعد",
   "catNoFavoritesMessage": "اضغط على رمز القلب لحفظ المنتج في المفضلة.",

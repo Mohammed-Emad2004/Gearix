@@ -147,7 +147,7 @@ class CatalogFilterSheet extends StatelessWidget {
                       selected: store.selectedCategory == null,
                       onSelected: () => store.selectCategory(null),
                     ),
-                    ...ProductCategory.values.map(
+                    ...catalogCategories.map(
                       (category) => _CategoryChip(
                         label: productCategoryLabel(context, category),
                         selected: store.selectedCategory == category,
@@ -186,7 +186,8 @@ class CatalogFilterSheet extends StatelessWidget {
                   items: ProductSort.values
                       .where(
                         (sort) =>
-                            !store.isRemoteCatalog || sort != ProductSort.rating,
+                            !store.isRemoteCatalog ||
+                            sort != ProductSort.rating,
                       )
                       .map(
                         (sort) => DropdownMenuItem(

@@ -10,6 +10,15 @@ enum ProductCategory {
   final String label;
 }
 
+/// Categories exposed by the catalog UI. `unclassified` remains available as
+/// a model fallback but is intentionally not presented as a selectable facet.
+const catalogCategories = <ProductCategory>[
+  ProductCategory.laptops,
+  ProductCategory.desktops,
+  ProductCategory.components,
+  ProductCategory.accessories,
+];
+
 enum ProductVisual {
   gamingLaptop,
   slimLaptop,

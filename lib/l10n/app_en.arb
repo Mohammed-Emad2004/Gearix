@@ -240,6 +240,8 @@
   "catSubmitSearch": "Submit search",
   "catNoProducts": "No products found",
   "catNoProductsMessage": "Try another search or adjust your filters.",
+  "catNoCategoryProductsTitle": "No products in this category yet",
+  "catNoCategoryProductsMessage": "Try another category or browse All Gear.",
   "catFavorites": "Favorites",
   "catNoFavorites": "No favorites yet",
   "catNoFavoritesMessage": "Tap the heart on a product to keep it close at hand.",

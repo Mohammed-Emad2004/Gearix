@@ -659,6 +659,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Try another search or adjust your filters.';
 
   @override
+  String get catNoCategoryProductsTitle => 'No products in this category yet';
+
+  @override
+  String get catNoCategoryProductsMessage =>
+      'Try another category or browse All Gear.';
+
+  @override
   String get catFavorites => 'Favorites';
 
   @override

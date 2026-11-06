@@ -1328,6 +1328,18 @@ abstract class AppLocalizations {
   /// **'Try another search or adjust your filters.'**
   String get catNoProductsMessage;
 
+  /// No description provided for @catNoCategoryProductsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No products in this category yet'**
+  String get catNoCategoryProductsTitle;
+
+  /// No description provided for @catNoCategoryProductsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another category or browse All Gear.'**
+  String get catNoCategoryProductsMessage;
+
   /// No description provided for @catFavorites.
   ///
   /// In en, this message translates to:

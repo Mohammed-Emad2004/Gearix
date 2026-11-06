@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
@@ -44,6 +46,9 @@ class CatalogScreen extends StatefulWidget {
 
 class _CatalogScreenState extends State<CatalogScreen> {
   late final TextEditingController _searchController;
+  Timer? _searchDebounce;
+
+  static const _searchDebounceDuration = Duration(milliseconds: 180);
 
   @override
   void initState() {
@@ -64,6 +69,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
   void didUpdateWidget(covariant CatalogScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.store != widget.store) {
+      _searchDebounce?.cancel();
+      _searchDebounce = null;
       _searchController.text = widget.store.searchQuery;
     }
     if (oldWidget.initialCategory != widget.initialCategory &&
@@ -76,8 +83,26 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   @override
   void dispose() {
+    if (_searchDebounce != null) {
+      _searchDebounce!.cancel();
+      widget.store.setSearchQuery(_searchController.text);
+    }
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(_searchDebounceDuration, () {
+      _searchDebounce = null;
+      widget.store.setSearchQuery(value);
+    });
+  }
+
+  void _commitSearch(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = null;
+    widget.store.setSearchQuery(value);
   }
 
   @override
@@ -116,10 +141,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     autofocus: widget.autofocusSearch,
                     controller: _searchController,
                     hasActiveFilters: widget.store.hasActiveFilters,
-                    onChanged: widget.store.setSearchQuery,
-                    onSubmitted: (_) {
-                      FocusManager.instance.primaryFocus?.unfocus();
-                    },
+                    onChanged: _onSearchChanged,
+                    onSubmitted: _commitSearch,
                     onFilterPressed: () =>
                         showCatalogFilterSheet(context, store: widget.store),
                   ),
@@ -140,9 +163,17 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     isLoading: widget.store.isLoadingProducts,
                     emptyTitle: widget.store.productsError != null
                         ? context.l10n.catalogLoadFailedTitle
+                        : widget.store.filteredProducts.isEmpty &&
+                              widget.store.searchQuery.trim().isEmpty &&
+                              widget.store.selectedCategory != null
+                        ? context.l10n.catNoCategoryProductsTitle
                         : null,
                     emptyMessage: widget.store.productsError != null
                         ? context.l10n.catalogLoadFailedMessage
+                        : widget.store.filteredProducts.isEmpty &&
+                              widget.store.searchQuery.trim().isEmpty &&
+                              widget.store.selectedCategory != null
+                        ? context.l10n.catNoCategoryProductsMessage
                         : null,
                     emptyAction: widget.store.productsError != null
                         ? FilledButton.icon(
@@ -150,12 +181,22 @@ class _CatalogScreenState extends State<CatalogScreen> {
                             icon: const Icon(Icons.refresh_rounded),
                             label: Text(context.l10n.catRetry),
                           )
-                        : widget.store.hasActiveFilters ||
-                              widget.store.searchQuery.isNotEmpty
+                        : widget.store.searchQuery.trim().isNotEmpty &&
+                              widget.store.selectedCategory != null
                         ? FilledButton.icon(
                             onPressed: () {
                               _searchController.clear();
-                              widget.store.setSearchQuery('');
+                              _commitSearch('');
+                            },
+                            icon: const Icon(Icons.clear_rounded),
+                            label: Text(context.l10n.catClearSearch),
+                          )
+                        : widget.store.hasActiveFilters ||
+                              widget.store.searchQuery.trim().isNotEmpty
+                        ? FilledButton.icon(
+                            onPressed: () {
+                              _searchController.clear();
+                              _commitSearch('');
                               widget.store.resetFilters();
                             },
                             icon: const Icon(Icons.restart_alt_rounded),
@@ -342,7 +383,7 @@ class _CatalogToolbar extends StatelessWidget {
                       selected: store.selectedCategory == null,
                       onTap: () => store.selectCategory(null),
                     ),
-                    for (final category in ProductCategory.values) ...[
+                    for (final category in catalogCategories) ...[
                       const SizedBox(width: 7),
                       _CategoryPill(
                         label: productCategoryLabel(context, category),
