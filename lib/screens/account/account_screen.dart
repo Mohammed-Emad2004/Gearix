@@ -41,13 +41,22 @@ class AccountScreen extends StatelessWidget {
           ),
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: colors.error),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(dialogContext);
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                AppRoutes.signIn,
-                (_) => false,
-              );
+              final navigator = Navigator.of(context);
+              try {
+                await store.logout();
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(context.l10n.authLogoutFailed)),
+                  );
+                }
+                return;
+              }
+              if (context.mounted) {
+                navigator.pushNamedAndRemoveUntil(AppRoutes.signIn, (_) => false);
+              }
             },
             icon: const Icon(Icons.logout_rounded, size: 18),
             label: Text(context.l10n.acctSignOut),

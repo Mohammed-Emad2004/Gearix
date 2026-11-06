@@ -1160,6 +1160,78 @@ abstract class AppLocalizations {
   /// **'Enter a valid email'**
   String get authEmailError;
 
+  /// No description provided for @authFullNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your first and last name'**
+  String get authFullNameRequired;
+
+  /// No description provided for @authPhoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid Egyptian mobile number or leave this field blank'**
+  String get authPhoneInvalid;
+
+  /// No description provided for @authPasswordRequirements.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 6 characters with uppercase, lowercase, a number, and a symbol'**
+  String get authPasswordRequirements;
+
+  /// No description provided for @authInvalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'The email or password is incorrect'**
+  String get authInvalidCredentials;
+
+  /// No description provided for @authDuplicateAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'An account already exists for these details'**
+  String get authDuplicateAccount;
+
+  /// No description provided for @authServerValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the entered information and try again'**
+  String get authServerValidation;
+
+  /// No description provided for @authRegistrationSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Account created. Sign in to continue'**
+  String get authRegistrationSuccess;
+
+  /// No description provided for @authLogoutFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved session could not be cleared. Please retry'**
+  String get authLogoutFailed;
+
+  /// No description provided for @authNetworkFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach Gearix. Check your connection and try again'**
+  String get authNetworkFailure;
+
+  /// No description provided for @authTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The request timed out. Please try again'**
+  String get authTimeout;
+
+  /// No description provided for @authProviderUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in provider is not configured on this build'**
+  String get authProviderUnavailable;
+
+  /// No description provided for @authRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication could not be completed. Please try again'**
+  String get authRequestFailed;
+
   /// No description provided for @authYourEmail.
   ///
   /// In en, this message translates to:

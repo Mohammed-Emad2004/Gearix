@@ -562,6 +562,47 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authEmailError => 'أدخل بريدًا إلكترونيًا صحيحًا';
 
   @override
+  String get authFullNameRequired => 'أدخل اسمك الأول واسم العائلة';
+
+  @override
+  String get authPhoneInvalid =>
+      'أدخل رقم هاتف محمول مصريًا صحيحًا أو اترك الحقل فارغًا';
+
+  @override
+  String get authPasswordRequirements =>
+      'استخدم 6 أحرف على الأقل تتضمن حرفًا كبيرًا وصغيرًا ورقمًا ورمزًا';
+
+  @override
+  String get authInvalidCredentials =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+
+  @override
+  String get authDuplicateAccount => 'يوجد حساب بهذه البيانات بالفعل';
+
+  @override
+  String get authServerValidation => 'تحقق من البيانات المدخلة وحاول مجددًا';
+
+  @override
+  String get authRegistrationSuccess => 'تم إنشاء الحساب. سجّل الدخول للمتابعة';
+
+  @override
+  String get authLogoutFailed => 'تعذر مسح الجلسة المحفوظة. حاول مجددًا';
+
+  @override
+  String get authNetworkFailure =>
+      'تعذر الاتصال بـ Gearix. تحقق من الاتصال وحاول مجددًا';
+
+  @override
+  String get authTimeout => 'انتهت مهلة الطلب. حاول مجددًا';
+
+  @override
+  String get authProviderUnavailable =>
+      'مزود تسجيل الدخول غير مُعدّ في هذا الإصدار';
+
+  @override
+  String get authRequestFailed => 'تعذر إكمال المصادقة. حاول مجددًا';
+
+  @override
   String get authYourEmail => 'بريدك الإلكتروني';
 
   @override

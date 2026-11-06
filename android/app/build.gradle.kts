@@ -17,6 +17,9 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.hardware_app"
+        manifestPlaceholders["facebookAppId"] = providers.gradleProperty("FACEBOOK_APP_ID").orElse("0").get()
+        manifestPlaceholders["facebookClientToken"] = providers.gradleProperty("FACEBOOK_CLIENT_TOKEN").orElse("0").get()
+        manifestPlaceholders["facebookLoginScheme"] = "fb" + providers.gradleProperty("FACEBOOK_APP_ID").orElse("0").get()
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

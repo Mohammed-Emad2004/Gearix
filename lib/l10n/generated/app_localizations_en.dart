@@ -564,6 +564,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authEmailError => 'Enter a valid email';
 
   @override
+  String get authFullNameRequired => 'Enter your first and last name';
+
+  @override
+  String get authPhoneInvalid =>
+      'Enter a valid Egyptian mobile number or leave this field blank';
+
+  @override
+  String get authPasswordRequirements =>
+      'Use at least 6 characters with uppercase, lowercase, a number, and a symbol';
+
+  @override
+  String get authInvalidCredentials => 'The email or password is incorrect';
+
+  @override
+  String get authDuplicateAccount =>
+      'An account already exists for these details';
+
+  @override
+  String get authServerValidation =>
+      'Check the entered information and try again';
+
+  @override
+  String get authRegistrationSuccess => 'Account created. Sign in to continue';
+
+  @override
+  String get authLogoutFailed =>
+      'The saved session could not be cleared. Please retry';
+
+  @override
+  String get authNetworkFailure =>
+      'Could not reach Gearix. Check your connection and try again';
+
+  @override
+  String get authTimeout => 'The request timed out. Please try again';
+
+  @override
+  String get authProviderUnavailable =>
+      'This sign-in provider is not configured on this build';
+
+  @override
+  String get authRequestFailed =>
+      'Authentication could not be completed. Please try again';
+
+  @override
   String get authYourEmail => 'your email';
 
   @override

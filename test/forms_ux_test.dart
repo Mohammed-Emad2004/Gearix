@@ -48,7 +48,7 @@ void main() {
         expect(find.text(l10n.authEmailError), findsOneWidget);
         expect(find.text(l10n.authPasswordError), findsOneWidget);
         expect(tester.getCenter(email).dy, lessThan(500));
-        await tester.enterText(email, 'buyer@example.com');
+        await tester.enterText(email, 'buyer@gmail.com');
         await tester.pumpAndSettle();
         expect(find.text(l10n.authEmailError), findsNothing);
         expect(find.text(l10n.authPasswordError), findsOneWidget);

@@ -10,6 +10,8 @@ import '../data/mock_products.dart';
 import '../data/mock_reviews.dart';
 import '../data/repositories/product_repository.dart';
 import '../data/repositories/recommendation_repository.dart';
+import '../data/repositories/auth_repository.dart';
+import '../data/dto/auth_dto.dart';
 import '../models/address.dart';
 import '../models/cart_line.dart';
 import '../models/product.dart';
@@ -22,6 +24,8 @@ class AppStore extends ChangeNotifier {
     List<Product> products = mockProducts,
     ProductRepository? productRepository,
     RecommendationRepository? recommendationRepository,
+    AuthRepository? authRepository,
+    ExternalCredentialProvider? externalCredentialProvider,
     ProductCategory? initialCategory,
     bool enablePersistence = true,
   }) : _products = List<Product>.of(products),
@@ -29,6 +33,11 @@ class AppStore extends ChangeNotifier {
        // Keep the public named constructor argument available to callers.
        // ignore: prefer_initializing_formals
        _recommendationRepository = recommendationRepository,
+       // Keep dependency constructor parameter names stable for composition/tests.
+       // ignore: prefer_initializing_formals
+       _authRepository = authRepository,
+       // ignore: prefer_initializing_formals
+       _externalCredentialProvider = externalCredentialProvider,
        // Keep the public constructor name stable for existing callers.
        // ignore: prefer_initializing_formals
        _enablePersistence = enablePersistence,
@@ -49,6 +58,8 @@ class AppStore extends ChangeNotifier {
   final List<Product> _products;
   final ProductRepository? _productRepository;
   final RecommendationRepository? _recommendationRepository;
+  final AuthRepository? _authRepository;
+  final ExternalCredentialProvider? _externalCredentialProvider;
   final Map<_RecommendationKey, RecommendationState> _recommendationStates = {};
   final Map<_RecommendationKey, Future<void>> _recommendationRequests = {};
   final Map<_RecommendationKey, DateTime> _recommendationLoadedAt = {};
@@ -94,6 +105,10 @@ class AppStore extends ChangeNotifier {
   RangeValues? _priceRange;
   bool _onlyInStock = false;
   bool _storeDisposed = false;
+  AuthenticationStatus _authenticationStatus = AuthenticationStatus.unauthenticated;
+  AuthSession? _authSession;
+  String? _authenticationError;
+  Future<void>? _authenticationRequest;
 
   String? _appliedPromoCode;
   double _promoDiscountAmount = 0.0;
@@ -103,6 +118,11 @@ class AppStore extends ChangeNotifier {
   bool get isLoadingProducts => _isLoadingProducts;
   bool get productsLoaded => _productsLoaded;
   String? get productsError => _productsError;
+  AuthenticationStatus get authenticationStatus => _authenticationStatus;
+  bool get isAuthenticated => _authenticationStatus == AuthenticationStatus.authenticated;
+  bool get isAuthenticating => _authenticationStatus == AuthenticationStatus.authenticating;
+  String? get authenticationError => _authenticationError;
+  String? get authenticatedEmail => _authSession?.email;
   bool get isRemoteCatalog => _productRepository != null;
 
   RecommendationState recommendationsFor(
@@ -186,6 +206,122 @@ class AppStore extends ChangeNotifier {
   }
 
   Future<void> loadProducts() => _loadProducts(force: false);
+
+  Future<void> restoreAuthenticationSession() async {
+    final repository = _authRepository;
+    if (repository == null || _storeDisposed) return;
+    try {
+      _authSession = await repository.restoreSession();
+      _authenticationStatus = _authSession == null
+          ? AuthenticationStatus.unauthenticated
+          : AuthenticationStatus.authenticated;
+    } catch (_) {
+      _authSession = null;
+      _authenticationStatus = AuthenticationStatus.unauthenticated;
+    }
+    if (!_storeDisposed) notifyListeners();
+  }
+
+  Future<bool> login(String email, String password) => _runAuthentication(() async {
+    _authSession = await _requiredAuthRepository.login(email, password);
+    _authenticationStatus = AuthenticationStatus.authenticated;
+  });
+
+  Future<bool> register(RegisterRequest request) => _runAuthentication(() async {
+    await _requiredAuthRepository.register(request);
+    _authenticationStatus = AuthenticationStatus.unauthenticated;
+  }, keepUnauthenticated: true);
+
+  Future<bool> signInWithProvider(ExternalAuthProvider provider) async {
+    final credentialProvider = _externalCredentialProvider;
+    if (credentialProvider == null) {
+      _authenticationError = 'Social sign-in is not configured for this build.';
+      notifyListeners();
+      return false;
+    }
+    return _runAuthentication(() async {
+      final credential = await credentialProvider.getCredential(provider);
+      if (credential == null) throw const _AuthenticationCancelled();
+      _authSession = await _requiredAuthRepository.externalLogin(provider, credential);
+      _authenticationStatus = AuthenticationStatus.authenticated;
+    });
+  }
+
+  AuthRepository get _requiredAuthRepository => _authRepository ??
+      (throw StateError('Authentication API is not configured.'));
+
+  Future<bool> _runAuthentication(Future<void> Function() action, {
+    bool keepUnauthenticated = false,
+  }) async {
+    if (_authenticationRequest != null || _storeDisposed) return false;
+    final completer = Completer<bool>();
+    final request = Completer<void>();
+    _authenticationRequest = request.future;
+    _authenticationError = null;
+    _authenticationStatus = AuthenticationStatus.authenticating;
+    notifyListeners();
+    try {
+      await action();
+      if (!_storeDisposed && !keepUnauthenticated) {
+        _authenticationStatus = AuthenticationStatus.authenticated;
+      }
+      completer.complete(true);
+    } on _AuthenticationCancelled {
+      _authenticationStatus = AuthenticationStatus.unauthenticated;
+      completer.complete(false);
+    } catch (error) {
+      _authSession = null;
+      _authenticationStatus = AuthenticationStatus.unauthenticated;
+      _authenticationError = _safeAuthMessage(error);
+      completer.complete(false);
+    } finally {
+      if (identical(_authenticationRequest, request.future)) {
+        _authenticationRequest = null;
+      }
+      request.complete();
+      if (!_storeDisposed) notifyListeners();
+    }
+    return completer.future;
+  }
+
+  String _safeAuthMessage(Object error) {
+    if (error is ApiTimeoutException) return 'timeout';
+    if (error is ApiNetworkException) return 'networkFailure';
+    if (error is ApiHttpException) {
+      if (error.statusCode == 401) return 'invalidCredentials';
+      if (error.statusCode == 409) return 'duplicateAccount';
+      if (error.statusCode == 400) {
+        final message = error.message.toLowerCase();
+        if (message.contains('already taken') || message.contains('already exists')) {
+          return 'duplicateAccount';
+        }
+        return 'serverValidation';
+      }
+      if (error.statusCode == 503 || error.statusCode == 404) {
+        return 'providerUnavailable';
+      }
+      return 'requestFailure';
+    }
+    if (error is AuthProviderUnavailableException) {
+      return 'providerUnavailable';
+    }
+    return 'requestFailure';
+  }
+
+  Future<void> logout() async {
+    try {
+      await _authRepository?.logout();
+    } finally {
+      _authSession = null;
+      _authenticationError = null;
+      _authenticationStatus = AuthenticationStatus.unauthenticated;
+      if (!_storeDisposed) notifyListeners();
+    }
+  }
+
+  Future<void> handleUnauthorizedSession() async {
+    await logout();
+  }
 
   Future<void> retryLoadProducts() => _loadProducts(force: true);
 
@@ -827,6 +963,12 @@ class AppStore extends ChangeNotifier {
 
   static String _normalizeCatalogSearch(String value) =>
       value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+}
+
+enum AuthenticationStatus { unauthenticated, authenticating, authenticated }
+
+final class _AuthenticationCancelled implements Exception {
+  const _AuthenticationCancelled();
 }
 
 class _RecommendationKey {

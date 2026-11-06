@@ -10,6 +10,9 @@ import 'models/product.dart';
 import 'models/product_recommendation.dart';
 import 'data/repositories/product_repository.dart';
 import 'data/repositories/recommendation_repository.dart';
+import 'data/repositories/auth_repository.dart';
+import 'data/repositories/native_external_credential_provider.dart';
+import 'data/dto/auth_dto.dart';
 import 'state/app_store.dart';
 
 Future<void> main() async {
@@ -17,23 +20,35 @@ Future<void> main() async {
   final dependencies = _createRepositories();
   final store = AppStore(
     products: const [],
-    productRepository: dependencies.$1,
-    recommendationRepository: dependencies.$2,
+    productRepository: dependencies.products,
+    recommendationRepository: dependencies.recommendations,
+    authRepository: dependencies.auth,
+    externalCredentialProvider: NativeExternalCredentialProvider(),
   );
+  dependencies.apiClient?.onUnauthorized =
+      () => unawaited(store.handleUnauthorizedSession());
   await store.hydrated;
+  await store.restoreAuthenticationSession();
   runApp(GearixApp(store: store, showSplash: true));
   unawaited(store.loadProducts());
 }
 
-(ProductRepository, RecommendationRepository) _createRepositories() {
+({ProductRepository products, RecommendationRepository recommendations, AuthRepository auth, ApiClient? apiClient}) _createRepositories() {
   try {
     final apiClient = ApiClient(baseUri: ApiEnvironment.baseUri);
     final products = ApiProductRepository(apiClient);
-    return (products, ApiRecommendationRepository(apiClient, products));
+    return (
+      products: products,
+      recommendations: ApiRecommendationRepository(apiClient, products),
+      auth: ApiAuthRepository(apiClient, SecureSessionStorage()),
+      apiClient: apiClient,
+    );
   } on ArgumentError {
     return (
-      _MissingApiConfigurationRepository(),
-      _MissingRecommendationConfigurationRepository(),
+      products: _MissingApiConfigurationRepository(),
+      recommendations: _MissingRecommendationConfigurationRepository(),
+      auth: _MissingAuthConfigurationRepository(),
+      apiClient: null,
     );
   }
 }
@@ -65,4 +80,29 @@ class _MissingRecommendationConfigurationRepository
       'Configure API_BASE_URL before loading recommendations.',
     ),
   );
+}
+
+class _MissingAuthConfigurationRepository implements AuthRepository {
+  const _MissingAuthConfigurationRepository();
+
+  @override
+  Future<AuthSession> login(String email, String password) => Future.error(
+    const ApiContractException('Configure API_BASE_URL before authentication.'),
+  );
+
+  @override
+  Future<void> register(RegisterRequest request) => Future.error(
+    const ApiContractException('Configure API_BASE_URL before authentication.'),
+  );
+
+  @override
+  Future<AuthSession> externalLogin(ExternalAuthProvider provider, String credential) => Future.error(
+    const ApiContractException('Configure API_BASE_URL before authentication.'),
+  );
+
+  @override
+  Future<AuthSession?> restoreSession() async => null;
+
+  @override
+  Future<void> logout() async {}
 }

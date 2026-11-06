@@ -5,6 +5,9 @@ import '../../l10n/l10n.dart';
 import 'package:flutter/services.dart';
 
 import '../../navigation/app_routes.dart';
+import '../../state/app_store.dart';
+import '../../data/dto/auth_dto.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
@@ -12,7 +15,9 @@ import '../../widgets/gearix_account_ui.dart';
 import '../../widgets/hardware_illustrations.dart';
 
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key});
+  const SignInScreen({super.key, this.store});
+
+  final AppStore? store;
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
@@ -21,9 +26,10 @@ class SignInScreen extends StatefulWidget {
 class _SignInScreenState extends State<SignInScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _validationAttempted = false;
-  final _email = TextEditingController(text: 'customer@gearix.app');
-  final _password = TextEditingController(text: 'password');
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   bool _obscure = true;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -32,11 +38,41 @@ class _SignInScreenState extends State<SignInScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_busy) return;
     setState(() => _validationAttempted = true);
     if (!validateGearixForm(_formKey)) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
+    if (widget.store == null) {
+      _showAuthError(context.l10n.authRequestFailed);
+      return;
+    }
+    setState(() => _busy = true);
+    final success = await widget.store!.login(_email.text.trim().toLowerCase(), _password.text);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (success) {
+      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
+    } else {
+      _showAuthError(_localizedAuthError(context, widget.store!.authenticationError));
+    }
+  }
+
+  Future<void> _social(ExternalAuthProvider provider) async {
+    if (_busy || widget.store == null) return;
+    setState(() => _busy = true);
+    final success = await widget.store!.signInWithProvider(provider);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (success) {
+      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
+    } else if (widget.store!.authenticationError != null) {
+      _showAuthError(_localizedAuthError(context, widget.store!.authenticationError));
+    }
+  }
+
+  void _showAuthError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -105,11 +141,19 @@ class _SignInScreenState extends State<SignInScreen> {
                 child: Text(context.l10n.authForgotPasswordLink),
               ),
             ),
-            GradientButton(label: context.l10n.authSignIn, onPressed: _submit),
+            GradientButton(
+              label: context.l10n.authSignIn,
+              onPressed: _busy ? null : _submit,
+              loading: _busy,
+            ),
             const SizedBox(height: 18),
             _DividerLabel(label: context.l10n.authOrContinueWith),
             const SizedBox(height: 14),
-            _SocialSignInButtons(onPressed: _submit),
+            _SocialSignInButtons(
+              busy: _busy,
+              onGoogle: () => _social(ExternalAuthProvider.google),
+              onFacebook: () => _social(ExternalAuthProvider.facebook),
+            ),
             const SizedBox(height: 18),
             Wrap(
               alignment: WrapAlignment.center,
@@ -139,7 +183,9 @@ class _SignInScreenState extends State<SignInScreen> {
 }
 
 class SignUpScreen extends StatefulWidget {
-  const SignUpScreen({super.key});
+  const SignUpScreen({super.key, this.store});
+
+  final AppStore? store;
 
   @override
   State<SignUpScreen> createState() => _SignUpScreenState();
@@ -152,8 +198,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
   bool _obscure = true;
   bool _accepted = true;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -161,10 +209,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _email.dispose();
     _phone.dispose();
     _password.dispose();
+    _confirmPassword.dispose();
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_busy) return;
     if (!_accepted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.authAcceptTermsError)),
@@ -173,8 +223,41 @@ class _SignUpScreenState extends State<SignUpScreen> {
     }
     setState(() => _validationAttempted = true);
     if (!validateGearixForm(_formKey)) return;
+    final nameParts = _name.text.trim().split(RegExp(r'\s+'));
+    if (nameParts.length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.authFullNameRequired)),
+      );
+      return;
+    }
     FocusManager.instance.primaryFocus?.unfocus();
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
+    if (widget.store == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.authRequestFailed)),
+      );
+      return;
+    }
+    setState(() => _busy = true);
+    final success = await widget.store!.register(RegisterRequest(
+      firstName: nameParts.first,
+      lastName: nameParts.skip(1).join(' '),
+      email: _email.text.trim().toLowerCase(),
+      phoneNumber: _phone.text.replaceAll(RegExp(r'\s+'), ''),
+      password: _password.text,
+      confirmPassword: _confirmPassword.text,
+    ));
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.authRegistrationSuccess)),
+      );
+      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.signIn, (_) => false);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_localizedAuthError(context, widget.store!.authenticationError))),
+      );
+    }
   }
 
   @override
@@ -201,8 +284,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   color: context.gearix.accent,
                 ),
               ),
-              validator: (value) => (value?.trim().length ?? 0) < 2
-                  ? context.l10n.acctFullNameError
+              validator: (value) => (value?.trim().split(RegExp(r'\s+')).length ?? 0) < 2
+                  ? context.l10n.authFullNameRequired
                   : null,
             ),
             const SizedBox(height: 12),
@@ -238,9 +321,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   color: context.gearix.accent,
                 ),
               ),
-              validator: (value) => (value?.replaceAll(' ', '').length ?? 0) < 8
-                  ? context.l10n.acctPhoneError
-                  : null,
+              validator: (value) {
+                final phone = value?.replaceAll(RegExp(r'\s+'), '') ?? '';
+                return phone.isEmpty || RegExp(r'^(010|011|012|015)\d{8}$').hasMatch(phone)
+                    ? null
+                    : context.l10n.authPhoneInvalid;
+              },
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -268,8 +354,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                 ),
               ),
-              validator: (value) => (value?.length ?? 0) < 6
-                  ? context.l10n.authPasswordError
+              validator: (value) => _passwordValid(value ?? '')
+                  ? null
+                  : context.l10n.authPasswordRequirements,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _confirmPassword,
+              obscureText: _obscure,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.newPassword],
+              onFieldSubmitted: (_) => _submit(),
+              decoration: InputDecoration(
+                labelText: context.l10n.authConfirmPassword,
+                prefixIcon: Icon(Icons.lock_reset_rounded, color: context.gearix.accent),
+              ),
+              validator: (value) => value != _password.text
+                  ? context.l10n.authPasswordMismatch
                   : null,
             ),
             CheckboxListTile(
@@ -283,7 +384,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 style: TextStyle(fontSize: 12),
               ),
             ),
-            GradientButton(label: context.l10n.authSignUp, onPressed: _submit),
+            GradientButton(
+              label: context.l10n.authSignUp,
+              onPressed: _busy ? null : _submit,
+              loading: _busy,
+            ),
             const SizedBox(height: 12),
             Wrap(
               alignment: WrapAlignment.center,
@@ -880,14 +985,16 @@ class _DividerLabel extends StatelessWidget {
 }
 
 class _SocialSignInButtons extends StatelessWidget {
-  const _SocialSignInButtons({required this.onPressed});
+  const _SocialSignInButtons({required this.onGoogle, required this.onFacebook, this.busy = false});
 
-  final VoidCallback onPressed;
+  final VoidCallback onGoogle;
+  final VoidCallback onFacebook;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
     final google = OutlinedButton.icon(
-      onPressed: onPressed,
+      onPressed: busy ? null : onGoogle,
       icon: const Text(
         'G',
         style: TextStyle(
@@ -899,7 +1006,7 @@ class _SocialSignInButtons extends StatelessWidget {
       label: Text(context.l10n.authGoogle),
     );
     final facebook = OutlinedButton.icon(
-      onPressed: onPressed,
+      onPressed: busy ? null : onFacebook,
       icon: const Icon(Icons.facebook_rounded),
       label: Text(context.l10n.authFacebook),
     );
@@ -922,8 +1029,24 @@ class _SocialSignInButtons extends StatelessWidget {
 
 String? _emailValidator(BuildContext context, String? value) {
   final email = value?.trim() ?? '';
-  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+  if (!RegExp(r'^[A-Za-z0-9._%+-]+@(gmail\.com|yahoo\.com)$', caseSensitive: false).hasMatch(email)) {
     return context.l10n.authEmailError;
   }
   return null;
 }
+
+bool _passwordValid(String password) => password.length >= 6 &&
+    RegExp(r'[a-z]').hasMatch(password) &&
+    RegExp(r'[A-Z]').hasMatch(password) &&
+    RegExp(r'\d').hasMatch(password) &&
+    RegExp(r'[^A-Za-z0-9]').hasMatch(password);
+
+String _localizedAuthError(BuildContext context, String? code) => switch (code) {
+  'invalidCredentials' => context.l10n.authInvalidCredentials,
+  'duplicateAccount' => context.l10n.authDuplicateAccount,
+  'serverValidation' => context.l10n.authServerValidation,
+  'networkFailure' => context.l10n.authNetworkFailure,
+  'timeout' => context.l10n.authTimeout,
+  'providerUnavailable' => context.l10n.authProviderUnavailable,
+  _ => context.l10n.authRequestFailed,
+};

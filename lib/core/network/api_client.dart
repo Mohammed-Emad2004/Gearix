@@ -26,19 +26,19 @@ class ApiClient {
   final Uri baseUri;
   final Duration timeout;
   final http.Client _client;
+  String? _bearerToken;
+  void Function()? onUnauthorized;
 
-  Future<Object?> getJson(String path) async {
+  void setBearerToken(String? token) {
+    _bearerToken = (token?.trim().isEmpty ?? true) ? null : token!.trim();
+  }
+
+  Future<Object?> getJson(String path, {bool authenticated = false}) async {
     final uri = _uriFor(path);
     late final http.Response response;
     try {
       response = await _client
-          .get(
-            uri,
-            headers: const {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-            },
-          )
+          .get(uri, headers: _headers(authenticated: authenticated))
           .timeout(timeout);
     } on TimeoutException {
       throw const ApiTimeoutException('The request timed out. Please retry.');
@@ -53,6 +53,7 @@ class ApiClient {
     }
 
     final body = response.body.trim();
+    if (authenticated && response.statusCode == 401) onUnauthorized?.call();
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiHttpException(
         statusCode: response.statusCode,
@@ -69,6 +70,53 @@ class ApiClient {
       );
     }
   }
+
+  Future<Object?> postJson(
+    String path,
+    Map<String, Object?> payload, {
+    bool authenticated = false,
+  }) async {
+    final uri = _uriFor(path);
+    late final http.Response response;
+    try {
+      response = await _client
+          .post(uri, headers: _headers(authenticated: authenticated), body: jsonEncode(payload))
+          .timeout(timeout);
+    } on TimeoutException {
+      throw const ApiTimeoutException('The request timed out. Please retry.');
+    } on http.ClientException {
+      throw const ApiNetworkException(
+        'Could not reach the Gearix API. Check the network and API address.',
+      );
+    } on Exception {
+      throw const ApiNetworkException(
+        'Could not reach the Gearix API. Check the network and API address.',
+      );
+    }
+    if (authenticated && response.statusCode == 401) onUnauthorized?.call();
+    final body = response.body.trim();
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiHttpException(
+        statusCode: response.statusCode,
+        message: _errorMessage(response.headers['content-type'], body),
+      );
+    }
+    if (body.isEmpty) return null;
+    try {
+      return jsonDecode(body);
+    } on FormatException {
+      throw const ApiContractException(
+        'The Gearix API returned malformed JSON.',
+      );
+    }
+  }
+
+  Map<String, String> _headers({required bool authenticated}) => {
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+    if (authenticated && _bearerToken != null)
+      'Authorization': 'Bearer $_bearerToken',
+  };
 
   Uri _uriFor(String path) {
     final normalized = path.startsWith('/') ? path.substring(1) : path;
@@ -91,6 +139,17 @@ class ApiClient {
             if (value is String && value.trim().isNotEmpty) {
               return _limitMessage(value.trim());
             }
+          }
+          final errors = decoded['errors'];
+          if (errors is Map<String, dynamic>) {
+            final messages = <String>[];
+            for (final value in errors.values) {
+              if (value is String && value.trim().isNotEmpty) messages.add(value.trim());
+              if (value is List) {
+                messages.addAll(value.whereType<String>().where((item) => item.trim().isNotEmpty));
+              }
+            }
+            if (messages.isNotEmpty) return _limitMessage(messages.join(' '));
           }
         }
       } on FormatException {

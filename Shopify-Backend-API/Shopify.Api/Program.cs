@@ -15,6 +15,7 @@ using Shopify.Infrastructure.Identity;
 using Shopify.Infrastructure.Persistence;
 using Shopify.Infrastructure.Reposatory;
 using Shopify.Infrastructure.Services;
+using Shopify.Api.Auth;
 
 namespace Shopify.Api
 {
@@ -123,6 +124,12 @@ namespace Shopify.Api
                 ProductService>();
 
             builder.Services.AddScoped<ProductIdValidation>();
+            builder.Services.AddHttpClient("FacebookGraph", client =>
+            {
+                client.BaseAddress = new Uri("https://graph.facebook.com");
+                client.Timeout = TimeSpan.FromSeconds(8);
+            });
+            builder.Services.AddScoped<IExternalCredentialVerifier, ExternalCredentialVerifier>();
 
             // Recommendation Service Integration
             var recBaseUrl = builder.Configuration["RecommendationService:BaseUrl"] ?? "http://localhost:8000";

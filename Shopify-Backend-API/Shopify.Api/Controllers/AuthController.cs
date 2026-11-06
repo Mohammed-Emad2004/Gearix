@@ -7,6 +7,7 @@ using Shopify.Infrastructure.Identity;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Shopify.Api.Auth;
 
 namespace Shopify.Api.Controllers
 {
@@ -16,11 +17,19 @@ namespace Shopify.Api.Controllers
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IConfiguration _configuration;
+        private readonly IExternalCredentialVerifier _externalCredentialVerifier;
+        private readonly ILogger<AuthController> _logger;
 
-        public AuthController(UserManager<ApplicationUser> userManager, IConfiguration configuration)
+        public AuthController(
+            UserManager<ApplicationUser> userManager,
+            IConfiguration configuration,
+            IExternalCredentialVerifier externalCredentialVerifier,
+            ILogger<AuthController> logger)
         {
             _userManager = userManager;
             _configuration = configuration;
+            _externalCredentialVerifier = externalCredentialVerifier;
+            _logger = logger;
         }
 
         
@@ -90,59 +99,120 @@ namespace Shopify.Api.Controllers
             }
 
             // 4. Create the user's claims
-            var userClaims = new List<Claim>
-    {
-        new Claim(ClaimTypes.NameIdentifier, userDb.Id),
-        new Claim(ClaimTypes.Name, userDb.UserName ?? string.Empty),
-        new Claim(ClaimTypes.Email, userDb.Email ?? string.Empty),
-        new Claim(
-            JwtRegisteredClaimNames.Jti,
-            Guid.NewGuid().ToString()
-        )
-    };
+            return CreateGearixToken(userDb);
+        }
 
-            // 5. Read JWT settings from configuration
+        [HttpPost("ExternalLogin")]
+        public async Task<IActionResult> ExternalLogin(
+            [FromBody] ExternalLoginDTO model,
+            CancellationToken cancellationToken)
+        {
+            var provider = model.Provider.Trim();
+            if (!provider.Equals("google", StringComparison.OrdinalIgnoreCase) &&
+                !provider.Equals("facebook", StringComparison.OrdinalIgnoreCase))
+                return Problem(statusCode: StatusCodes.Status400BadRequest,
+                    title: "Unsupported sign-in provider.");
+
+            VerifiedExternalIdentity identity;
+            try
+            {
+                identity = await _externalCredentialVerifier.VerifyAsync(
+                    provider, model.Credential, cancellationToken);
+            }
+            catch (InvalidExternalCredentialException)
+            {
+                _logger.LogInformation("External authentication rejected for provider {Provider}.", provider);
+                return Problem(statusCode: StatusCodes.Status401Unauthorized,
+                    title: "External credential is invalid or expired.");
+            }
+            catch (ExternalProviderConfigurationException)
+            {
+                _logger.LogError("External authentication provider {Provider} is unavailable or not configured.", provider);
+                return Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
+                    title: "External sign-in is currently unavailable.");
+            }
+            catch (ExternalProviderTimeoutException)
+            {
+                _logger.LogWarning("External authentication provider {Provider} timed out.", provider);
+                return Problem(statusCode: StatusCodes.Status504GatewayTimeout,
+                    title: "External sign-in timed out. Please retry.");
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+
+            var loginProvider = identity.Provider;
+            var existingLogin = await _userManager.FindByLoginAsync(loginProvider, identity.ProviderUserId);
+            if (existingLogin != null) return CreateGearixToken(existingLogin);
+
+            if (!string.IsNullOrWhiteSpace(identity.Email) &&
+                await _userManager.FindByEmailAsync(identity.Email) is not null)
+            {
+                _logger.LogInformation("External sign-in for provider {Provider} requires account linking.", loginProvider);
+                return Problem(statusCode: StatusCodes.Status409Conflict,
+                    title: "An account already exists for this email. Sign in with that account first.");
+            }
+
+            var user = new ApplicationUser
+            {
+                UserName = $"{loginProvider.ToLowerInvariant()}:{identity.ProviderUserId}",
+                Email = identity.Email,
+                EmailConfirmed = identity.EmailVerified,
+                FirstName = identity.FirstName ?? string.Empty,
+                LastName = identity.LastName ?? string.Empty
+            };
+            var created = await _userManager.CreateAsync(user);
+            if (!created.Succeeded)
+            {
+                _logger.LogWarning("External account creation was rejected for provider {Provider}.", loginProvider);
+                return Problem(statusCode: StatusCodes.Status409Conflict,
+                    title: "The external account could not be created.");
+            }
+
+            var linked = await _userManager.AddLoginAsync(user,
+                new UserLoginInfo(loginProvider, identity.ProviderUserId, loginProvider));
+            if (!linked.Succeeded)
+            {
+                await _userManager.DeleteAsync(user);
+                var concurrentLogin = await _userManager.FindByLoginAsync(loginProvider, identity.ProviderUserId);
+                if (concurrentLogin != null) return CreateGearixToken(concurrentLogin);
+                _logger.LogWarning("External identity could not be linked for provider {Provider}.", loginProvider);
+                return Problem(statusCode: StatusCodes.Status409Conflict,
+                    title: "The external identity could not be linked.");
+            }
+
+            _logger.LogInformation("External account authenticated with provider {Provider}.", loginProvider);
+            return CreateGearixToken(user);
+        }
+
+        private IActionResult CreateGearixToken(ApplicationUser user)
+        {
             var secretKey = _configuration["Jwt:SecretKey"];
             var issuer = _configuration["Jwt:Issuer"];
             var audience = _configuration["Jwt:Audience"];
-
             if (string.IsNullOrWhiteSpace(secretKey))
+                return Problem(statusCode: StatusCodes.Status500InternalServerError,
+                    title: "Authentication is not configured.");
+
+            var claims = new List<Claim>
             {
-                return StatusCode(500, new
-                {
-                    Message = "JWT secret key is not configured."
-                });
-            }
-
-            // 6. Create the signing key and credentials
-            var authSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(secretKey)
-            );
-
-            var signingCredentials = new SigningCredentials(
-                authSigningKey,
-                SecurityAlgorithms.HmacSha256
-            );
-
-            // 7. Set token expiration
-            var expiration = DateTime.UtcNow.AddHours(3);
-
-            // 8. Create the JWT
+                new(ClaimTypes.NameIdentifier, user.Id),
+                new(ClaimTypes.Name, user.UserName ?? string.Empty),
+                new(ClaimTypes.Email, user.Email ?? string.Empty),
+                new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            };
+            var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
+            var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
             var token = new JwtSecurityToken(
                 issuer: issuer,
                 audience: audience,
-                claims: userClaims,
-                expires: expiration,
-                signingCredentials: signingCredentials
-            );
-
-            // 9. Convert the JWT object into a string
-            var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
-
-            // 10. Return the token to the client
+                claims: claims,
+                expires: DateTime.UtcNow.AddHours(3),
+                signingCredentials: credentials);
             return Ok(new
             {
-                Token = tokenString,
+                Token = new JwtSecurityTokenHandler().WriteToken(token),
                 Expiration = token.ValidTo
             });
         }

@@ -79,19 +79,23 @@ class _GearixAppState extends State<GearixApp> {
       switch (settings.name) {
         case AppRoutes.splash:
           return SplashScreen(
-            nextRoute: _store.onboardingCompleted
+            nextRoute: _store.isAuthenticated
+                ? AppRoutes.home
+                : _store.onboardingCompleted
                 ? AppRoutes.signIn
                 : AppRoutes.onboarding,
             themeMode: _store.themeMode,
           );
         case AppRoutes.onboarding:
-          return _store.onboardingCompleted
-              ? const SignInScreen()
+          return _store.isAuthenticated
+              ? HomeScreen(store: _store)
+              : _store.onboardingCompleted
+              ? SignInScreen(store: _store)
               : WelcomeScreen(onCompleted: _store.completeOnboarding);
         case AppRoutes.signIn:
-          return const SignInScreen();
+          return SignInScreen(store: _store);
         case AppRoutes.signUp:
-          return const SignUpScreen();
+          return SignUpScreen(store: _store);
         case AppRoutes.forgotPassword:
           return const ForgotPasswordScreen();
         case AppRoutes.verifyCode:
@@ -207,6 +211,8 @@ class _GearixAppState extends State<GearixApp> {
             widget.initialRoute ??
             (widget.showSplash
                 ? AppRoutes.splash
+                : _store.isAuthenticated
+                ? AppRoutes.home
                 : _store.onboardingCompleted
                 ? AppRoutes.signIn
                 : AppRoutes.onboarding);
