@@ -137,9 +137,21 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     onFavoritePressed: widget.store.toggleFavorite,
                     onAddToCart: _addToCart,
                     onProductPressed: _openProduct,
-                    emptyAction:
-                        widget.store.hasActiveFilters ||
-                            widget.store.searchQuery.isNotEmpty
+                    isLoading: widget.store.isLoadingProducts,
+                    emptyTitle: widget.store.productsError != null
+                        ? context.l10n.catalogLoadFailedTitle
+                        : null,
+                    emptyMessage: widget.store.productsError != null
+                        ? context.l10n.catalogLoadFailedMessage
+                        : null,
+                    emptyAction: widget.store.productsError != null
+                        ? FilledButton.icon(
+                            onPressed: widget.store.retryLoadProducts,
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: Text(context.l10n.catRetry),
+                          )
+                        : widget.store.hasActiveFilters ||
+                              widget.store.searchQuery.isNotEmpty
                         ? FilledButton.icon(
                             onPressed: () {
                               _searchController.clear();
@@ -196,7 +208,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
         SnackBar(
           content: Text(
             added
-                ? context.l10n.catAddedToCart(product.brand)
+                ? context.l10n.catAddedToCart(
+                    product.brand.isEmpty ? product.name : product.brand,
+                  )
                 : context.l10n.catCartStockUpdated,
           ),
           action: !added || widget.onCartRequested == null

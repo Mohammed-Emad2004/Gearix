@@ -703,6 +703,175 @@ class AppLocalizationsAr extends AppLocalizations {
   String get catOverview => 'نظرة عامة على المنتج';
 
   @override
+  String get detailsTypeCpu => 'المعالج';
+
+  @override
+  String get detailsTypeGpu => 'بطاقة الرسوميات';
+
+  @override
+  String get detailsTypeLaptop => 'كمبيوتر محمول';
+
+  @override
+  String get detailsTypeRam => 'الذاكرة';
+
+  @override
+  String get detailsTypeStorage => 'التخزين';
+
+  @override
+  String get detailsTypeMotherboard => 'اللوحة الأم';
+
+  @override
+  String get detailsTypePsu => 'مزود الطاقة';
+
+  @override
+  String get detailsTypeCooling => 'تبريد المعالج';
+
+  @override
+  String get detailsTypeOther => 'عتاد الحاسوب';
+
+  @override
+  String get detailsSpecsProcessor => 'مواصفات المعالج';
+
+  @override
+  String get detailsSpecsGraphics => 'مواصفات الرسوميات';
+
+  @override
+  String get detailsSpecsMemory => 'مواصفات الذاكرة';
+
+  @override
+  String get detailsSpecsStorage => 'مواصفات التخزين';
+
+  @override
+  String get detailsSpecsMotherboard => 'مواصفات اللوحة الأم';
+
+  @override
+  String get detailsSpecsPower => 'مواصفات الطاقة';
+
+  @override
+  String get detailsSpecsCooling => 'مواصفات التبريد';
+
+  @override
+  String get detailsSpecsGeneric => 'المواصفات';
+
+  @override
+  String get detailsSpecCores => 'الأنوية';
+
+  @override
+  String get detailsSpecThreads => 'المسارات';
+
+  @override
+  String get detailsSpecArchitecture => 'المعمارية';
+
+  @override
+  String get detailsSpecSocket => 'المقبس';
+
+  @override
+  String get detailsSpecCache => 'الذاكرة المؤقتة';
+
+  @override
+  String get detailsSpecTdp => 'القدرة الحرارية';
+
+  @override
+  String get detailsSpecBaseClock => 'التردد الأساسي';
+
+  @override
+  String get detailsSpecBoostClock => 'التردد المعزز';
+
+  @override
+  String get detailsSpecVramCapacity => 'ذاكرة الرسوميات';
+
+  @override
+  String get detailsSpecVramType => 'نوع الذاكرة';
+
+  @override
+  String get detailsSpecMemoryBus => 'ناقل الذاكرة';
+
+  @override
+  String get detailsSpecCoreClock => 'تردد النواة';
+
+  @override
+  String get detailsSpecPowerConsumption => 'استهلاك الطاقة';
+
+  @override
+  String get detailsSpecRecommendedPsu => 'مزود الطاقة الموصى به';
+
+  @override
+  String get detailsSpecCapacity => 'السعة';
+
+  @override
+  String get detailsSpecMemoryGeneration => 'جيل الذاكرة';
+
+  @override
+  String get detailsSpecMemorySpeed => 'سرعة الذاكرة';
+
+  @override
+  String get detailsSpecFormFactor => 'عامل الشكل';
+
+  @override
+  String get detailsSpecCasLatency => 'زمن تأخير CAS';
+
+  @override
+  String get detailsSpecVoltage => 'الجهد';
+
+  @override
+  String get detailsSpecModuleCount => 'عدد الوحدات';
+
+  @override
+  String get detailsSpecStorageType => 'نوع التخزين';
+
+  @override
+  String get detailsSpecStorageInterface => 'الواجهة';
+
+  @override
+  String get detailsSpecPcieGeneration => 'جيل PCIe';
+
+  @override
+  String get detailsSpecReadSpeed => 'سرعة القراءة';
+
+  @override
+  String get detailsSpecWriteSpeed => 'سرعة الكتابة';
+
+  @override
+  String get detailsSpecEndurance => 'عمر التحمل';
+
+  @override
+  String get detailsSpecChipset => 'الشريحة الرئيسية';
+
+  @override
+  String get detailsSpecWirelessConnectivity => 'الاتصال اللاسلكي';
+
+  @override
+  String get detailsSpecRatedWattage => 'القدرة الاسمية';
+
+  @override
+  String get detailsSpecEfficiency => 'الكفاءة';
+
+  @override
+  String get detailsSpecModularType => 'تصميم الكابلات';
+
+  @override
+  String get detailsSpecCoolerType => 'نوع المبرد';
+
+  @override
+  String get detailsSpecRadiatorSize => 'حجم المشع';
+
+  @override
+  String get detailsSpecFanSize => 'حجم المروحة';
+
+  @override
+  String get detailsSpecFanSpeed => 'سرعة المروحة';
+
+  @override
+  String get detailsSpecNoiseLevel => 'مستوى الضجيج';
+
+  @override
+  String get detailsSpecGraphics => 'الرسوميات';
+
+  @override
+  String get detailsLocalReviewsNotice =>
+      'تُحفظ هذه التقييمات على هذا الجهاز ولا تتم مزامنتها مع Gearix.';
+
+  @override
   String get catQuantity => 'الكمية';
 
   @override
@@ -805,6 +974,48 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get catAccessories => 'ملحقات';
+
+  @override
+  String get catUnclassified => 'أخرى';
+
+  @override
+  String get catCatalogOrder => 'ترتيب الكتالوج';
+
+  @override
+  String get catRetry => 'إعادة المحاولة';
+
+  @override
+  String get catalogLoadFailedTitle => 'تعذر تحميل المنتجات';
+
+  @override
+  String get catalogLoadFailedMessage => 'تحقق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get homeCatalogProducts => 'المنتجات المتاحة';
+
+  @override
+  String get homeCatalogTag => 'الكتالوج';
+
+  @override
+  String get homeBrowseLaptopsSubtitle =>
+      'تصفح منتجات الحواسيب المحمولة المتاحة';
+
+  @override
+  String get productDetailsLoading => 'تفاصيل المنتج';
+
+  @override
+  String get productDetailsLoadingMessage =>
+      'جارٍ تحميل تفاصيل المنتج الحالية…';
+
+  @override
+  String get productDetailsFailedTitle => 'تعذر تحميل تفاصيل المنتج';
+
+  @override
+  String get productDetailsFailedMessage =>
+      'لم نتمكن من تحميل هذا المنتج. تحقق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get productDetailsRetry => 'إعادة المحاولة';
 
   @override
   String get catFeatured => 'المميزة';
@@ -1121,12 +1332,12 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString تقييم موثّق',
-      many: '$countString تقييمًا موثّقًا',
-      few: '$countString تقييمات موثّقة',
-      two: 'تقييمان موثّقان',
-      one: 'تقييم موثّق واحد',
-      zero: 'لا توجد تقييمات موثّقة',
+      other: '$countString تقييم',
+      many: '$countString تقييمًا',
+      few: '$countString تقييمات',
+      two: 'تقييمان',
+      one: 'تقييم واحد',
+      zero: 'لا توجد تقييمات',
     );
     return '$_temp0';
   }
@@ -1289,13 +1500,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get catSpecCoolingInformation => 'معلومات التبريد';
 
   @override
-  String catArtworkSemantics(String product, int view) {
-    final intl.NumberFormat viewNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
-    final String viewString = viewNumberFormat.format(view);
-
-    return 'صورة المنتج $product، العرض $viewString';
+  String catArtworkSemantics(String product) {
+    return 'رسم توضيحي عام لمكوّن الحاسوب $product';
   }
 
   @override

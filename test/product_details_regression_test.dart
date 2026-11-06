@@ -99,15 +99,16 @@ void main() {
     await tester.tap(find.text(product.name).first);
     await tester.pumpAndSettle();
     expect(find.byType(ProductDetailsScreen), findsOneWidget);
-    await tester.tap(find.text('Isometric'));
-    await tester.pumpAndSettle();
+    expect(find.text('Front View'), findsNothing);
+    expect(find.text('Isometric'), findsNothing);
+    expect(find.text('Ports & I/O'), findsNothing);
     final artwork = tester.widget<ProductArtwork>(
       find.descendant(
         of: find.byType(Hero).first,
         matching: find.byType(ProductArtwork),
       ),
     );
-    expect(artwork.angleIndex, 1);
+    expect(artwork.angleIndex, 0);
     await tester.ensureVisible(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.add));

@@ -5,6 +5,7 @@ import '../../l10n/l10n.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/product.dart';
+import '../../models/hardware_specifications.dart';
 import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/design_tokens.dart';
@@ -16,6 +17,7 @@ import '../../widgets/catalog/catalog_formatters.dart';
 import '../../widgets/catalog/product_artwork.dart';
 import '../../widgets/catalog/product_reviews_section.dart';
 import '../../widgets/catalog/rating_stars.dart';
+import '../../widgets/catalog/hardware_specifications_section.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   const ProductDetailsScreen({
@@ -35,11 +37,51 @@ class ProductDetailsScreen extends StatefulWidget {
 
 class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   int _selectedQty = 1;
-  int _activeGalleryIndex = 0; // 0: Main, 1: Angled, 2: Detail
+  final int _activeGalleryIndex = 0;
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _reviewsKey = GlobalKey();
   final GlobalKey _artworkKey = GlobalKey();
   final GlobalKey _purchaseKey = GlobalKey();
+  Product? _loadedProduct;
+  bool _detailsLoading = false;
+  bool _detailsFailed = false;
+
+  Product get _detailProduct => _loadedProduct ?? widget.product;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.store.isRemoteCatalog) {
+      _detailsLoading = true;
+      _fetchDetails();
+    }
+  }
+
+  Future<void> _fetchDetails() async {
+    try {
+      final product = await widget.store.getProductById(widget.product.id);
+      if (!mounted) return;
+      setState(() {
+        _loadedProduct = product;
+        _detailsFailed = false;
+        _detailsLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _detailsFailed = true;
+        _detailsLoading = false;
+      });
+    }
+  }
+
+  void _retryDetails() {
+    setState(() {
+      _detailsFailed = false;
+      _detailsLoading = true;
+    });
+    _fetchDetails();
+  }
 
   @override
   void dispose() {
@@ -63,18 +105,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   }
 
   bool _onAddToCart() {
-    if (!widget.product.isInStock) return false;
-    final before = widget.store.quantityFor(widget.product);
-    final added = widget.store.addToCart(
-      widget.product,
-      quantity: _selectedQty,
-    );
+    final product = _detailProduct;
+    if (!product.isInStock) return false;
+    final before = widget.store.quantityFor(product);
+    final added = widget.store.addToCart(product, quantity: _selectedQty);
     if (added) {
       CartMotionScope.maybeOf(context)?.flyToCart(
         sourceContext: context,
         sourceKey: _artworkKey,
         fallbackKey: _purchaseKey,
-        product: widget.product,
+        product: product,
         angleIndex: _activeGalleryIndex,
       );
     }
@@ -85,8 +125,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           content: Text(
             added
                 ? context.l10n.catQuantityAdded(
-                    widget.store.quantityFor(widget.product) - before,
-                    widget.product.brand,
+                    widget.store.quantityFor(product) - before,
+                    product.brand.isEmpty ? product.name : product.brand,
                   )
                 : context.l10n.catCartStockUpdated,
           ),
@@ -122,10 +162,26 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         body: AnimatedBuilder(
           animation: widget.store,
           builder: (context, _) {
-            final isFavorite = widget.store.isFavorite(widget.product);
-            final cartQuantity = widget.store.quantityFor(widget.product);
-            final avgRating = widget.store.getAverageRatingFor(widget.product);
-            final reviewCount = widget.store.getReviewCountFor(widget.product);
+            if (widget.store.isRemoteCatalog && _detailsLoading) {
+              return _buildDetailsState(
+                title: context.l10n.productDetailsLoading,
+                message: context.l10n.productDetailsLoadingMessage,
+                loading: true,
+              );
+            }
+            if (widget.store.isRemoteCatalog && _detailsFailed) {
+              return _buildDetailsState(
+                title: context.l10n.productDetailsFailedTitle,
+                message: context.l10n.productDetailsFailedMessage,
+                loading: false,
+              );
+            }
+
+            final product = _detailProduct;
+            final isFavorite = widget.store.isFavorite(product);
+            final cartQuantity = widget.store.quantityFor(product);
+            final avgRating = widget.store.getAverageRatingFor(product);
+            final reviewCount = widget.store.getReviewCountFor(product);
 
             return CustomScrollView(
               controller: _scrollController,
@@ -142,7 +198,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     ),
                   ),
                   title: Text(
-                    widget.product.brand.toUpperCase(),
+                    product.brand.isEmpty
+                        ? product.name
+                        : product.brand.toUpperCase(),
                     textDirection: TextDirection.ltr,
                     style: const TextStyle(
                       color: Colors.white,
@@ -157,7 +215,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           ? context.l10n.catRemoveFavorite
                           : context.l10n.catAddFavorite,
                       onPressed: () {
-                        widget.store.toggleFavorite(widget.product);
+                        widget.store.toggleFavorite(product);
                         ScaffoldMessenger.of(context)
                           ..hideCurrentSnackBar()
                           ..showSnackBar(
@@ -220,9 +278,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         bottomNavigationBar: AnimatedBuilder(
           animation: widget.store,
           builder: (context, _) {
-            final cartQty = widget.store.quantityFor(widget.product);
+            if (widget.store.isRemoteCatalog &&
+                (_detailsLoading || _detailsFailed)) {
+              return const SizedBox.shrink();
+            }
+            final product = _detailProduct;
+            final cartQty = widget.store.quantityFor(product);
             return _StickyPurchaseBar(
-              product: widget.product,
+              product: product,
               cartQuantity: cartQty,
               selectedQuantity: _selectedQty,
               sourceFallbackKey: _purchaseKey,
@@ -232,6 +295,69 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           },
         ),
       ),
+    );
+  }
+
+  Widget _buildDetailsState({
+    required String title,
+    required String message,
+    required bool loading,
+  }) {
+    final gearix = context.gearix;
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar(
+          pinned: true,
+          expandedHeight: 92,
+          foregroundColor: Colors.white,
+          backgroundColor: Colors.transparent,
+          flexibleSpace: FlexibleSpaceBar(
+            background: DecoratedBox(
+              decoration: BoxDecoration(gradient: gearix.brandGradient),
+            ),
+          ),
+          title: Text(title),
+        ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (loading)
+                    const CircularProgressIndicator()
+                  else
+                    Icon(
+                      Icons.cloud_off_rounded,
+                      color: gearix.textSecondary,
+                      size: 42,
+                    ),
+                  const SizedBox(height: 18),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: gearix.textSecondary,
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
+                  ),
+                  if (!loading) ...[
+                    const SizedBox(height: 18),
+                    FilledButton.icon(
+                      onPressed: _retryDetails,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text(context.l10n.productDetailsRetry),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -272,41 +398,42 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 summary,
               ],
               SizedBox(height: wide ? 38 : 28),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: ShapeDecoration(
-                  color: gearix.card,
-                  shape: GearixCutBorder(
-                    radius: 14,
-                    cut: 16,
-                    side: BorderSide(color: gearix.border),
+              if (_detailProduct.description.trim().isNotEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18),
+                  decoration: ShapeDecoration(
+                    color: gearix.card,
+                    shape: GearixCutBorder(
+                      radius: 14,
+                      cut: 16,
+                      side: BorderSide(color: gearix.border),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.l10n.catOverview,
+                        style: TextStyle(
+                          color: gearix.textPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _detailProduct.description,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                          color: gearix.textSecondary,
+                          fontSize: 14,
+                          height: 1.55,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.catOverview,
-                      style: TextStyle(
-                        color: gearix.textPrimary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      widget.product.description,
-                      textDirection: TextDirection.ltr,
-                      style: TextStyle(
-                        color: gearix.textSecondary,
-                        fontSize: 14,
-                        height: 1.55,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               const SizedBox(height: 28),
               _buildHardwareSpecifications(),
               const SizedBox(height: 34),
@@ -314,8 +441,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               const SizedBox(height: 36),
               SizedBox(key: _reviewsKey),
               ProductReviewsSection(
-                product: widget.product,
+                product: _detailProduct,
                 store: widget.store,
+                showRatingsWhenEmpty: !widget.store.isRemoteCatalog,
               ),
             ],
           );
@@ -338,33 +466,63 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
+            if (_detailProduct.brand.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: ShapeDecoration(
+                  color: gearix.accent.withValues(alpha: .12),
+                  shape: const GearixCutBorder(radius: 10, cut: 10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.verified_rounded,
+                      size: 14,
+                      color: gearix.accent,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      context.l10n.catOfficialBrand(
+                        isolateLtr(_detailProduct.brand),
+                      ),
+                      style: TextStyle(
+                        color: gearix.accent,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .65,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: ShapeDecoration(
-                color: gearix.accent.withValues(alpha: .12),
-                shape: const GearixCutBorder(radius: 10, cut: 10),
+                color: gearix.subtleFill,
+                shape: GearixCutBorder(
+                  radius: 10,
+                  cut: 10,
+                  side: BorderSide(color: gearix.border),
+                ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.verified_rounded, size: 14, color: gearix.accent),
-                  const SizedBox(width: 4),
-                  Text(
-                    context.l10n.catOfficialBrand(
-                      isolateLtr(widget.product.brand),
-                    ),
-                    style: TextStyle(
-                      color: gearix.accent,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: .65,
-                    ),
-                  ),
-                ],
+              child: Text(
+                _hardwareTypeLabel(
+                  context,
+                  HardwareTypeResolver.resolve(_detailProduct),
+                ),
+                style: TextStyle(
+                  color: gearix.textSecondary,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             Text(
-              context.l10n.catSku(isolateLtr(widget.product.id)),
+              context.l10n.catSku(isolateLtr(_detailProduct.id)),
               style: TextStyle(
                 fontSize: 10.5,
                 color: gearix.textSecondary,
@@ -375,7 +533,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ),
         const SizedBox(height: 11),
         Text(
-          widget.product.name,
+          _detailProduct.name,
           textDirection: TextDirection.ltr,
           style: TextStyle(
             color: gearix.textPrimary,
@@ -391,38 +549,39 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           runSpacing: 10,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            InkWell(
-              onTap: _scrollToReviews,
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    RatingStars(
-                      rating: averageRating,
-                      size: 16,
-                      showValue: true,
-                      reviewCount: reviewCount,
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 17,
-                      color: gearix.accent,
-                    ),
-                  ],
+            if (reviewCount > 0 || averageRating > 0)
+              InkWell(
+                onTap: _scrollToReviews,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      RatingStars(
+                        rating: averageRating,
+                        size: 16,
+                        showValue: true,
+                        reviewCount: reviewCount,
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 17,
+                        color: gearix.accent,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
             _buildStockBadge(),
           ],
         ),
         const SizedBox(height: 18),
         _buildPricingSection(),
         const SizedBox(height: 13),
-        _buildInstallmentBanner(),
-        if (widget.product.isInStock) ...[
+        if (!widget.store.isRemoteCatalog) _buildInstallmentBanner(),
+        if (_detailProduct.isInStock) ...[
           const SizedBox(height: 20),
           Wrap(
             spacing: 14,
@@ -513,7 +672,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     key: _artworkKey,
                     padding: const EdgeInsets.all(24),
                     child: Hero(
-                      tag: 'product-artwork-${widget.product.id}',
+                      tag: 'product-artwork-${_detailProduct.id}',
                       child: AnimatedSwitcher(
                         duration:
                             MediaQuery.maybeOf(context)?.disableAnimations ??
@@ -534,7 +693,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         child: RepaintBoundary(
                           key: ValueKey(_activeGalleryIndex),
                           child: ProductArtwork(
-                            product: widget.product,
+                            product: _detailProduct,
                             fit: BoxFit.contain,
                             angleIndex: _activeGalleryIndex,
                           ),
@@ -543,7 +702,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     ),
                   ),
                 ),
-                if (widget.product.discountPercent > 0)
+                if (_detailProduct.discountPercent > 0)
                   PositionedDirectional(
                     start: 14,
                     top: 14,
@@ -558,7 +717,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ),
                       child: Text(
                         context.l10n.catSavePercent(
-                          widget.product.discountPercent,
+                          _detailProduct.discountPercent,
                         ),
                         style: const TextStyle(
                           color: Colors.white,
@@ -571,33 +730,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               ],
             ),
           ),
-          // Angle thumbnails
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              runSpacing: 8,
-              children: [
-                _GalleryThumb(
-                  label: context.l10n.catFrontView,
-                  isSelected: _activeGalleryIndex == 0,
-                  onTap: () => setState(() => _activeGalleryIndex = 0),
-                ),
-                const SizedBox(width: 8),
-                _GalleryThumb(
-                  label: context.l10n.catIsometric,
-                  isSelected: _activeGalleryIndex == 1,
-                  onTap: () => setState(() => _activeGalleryIndex = 1),
-                ),
-                const SizedBox(width: 8),
-                _GalleryThumb(
-                  label: context.l10n.catPorts,
-                  isSelected: _activeGalleryIndex == 2,
-                  onTap: () => setState(() => _activeGalleryIndex = 2),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -605,8 +737,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   Widget _buildStockBadge() {
     final gearix = context.gearix;
-    final stock = widget.product.stockCount;
-    final inStock = widget.product.isInStock;
+    final stock = _detailProduct.stockCount;
+    final inStock = _detailProduct.isInStock;
     final isLowStock = inStock && stock <= 4;
 
     return Container(
@@ -674,7 +806,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       runSpacing: 6,
       children: [
         Text(
-          formatEgp(widget.product.price, context: context),
+          formatEgp(_detailProduct.price, context: context),
           style: TextStyle(
             color: context.isDark ? gearix.accent : gearix.primary,
             fontSize: 27,
@@ -682,10 +814,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             letterSpacing: -0.5,
           ),
         ),
-        if (widget.product.originalPrice != null) ...[
+        if (_detailProduct.originalPrice != null) ...[
           const SizedBox(width: 10),
           Text(
-            formatEgp(widget.product.originalPrice!, context: context),
+            formatEgp(_detailProduct.originalPrice!, context: context),
             style: TextStyle(
               color: gearix.textSecondary,
               fontSize: 15,
@@ -699,7 +831,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   Widget _buildInstallmentBanner() {
     final gearix = context.gearix;
-    final monthly = (widget.product.price / 12).round();
+    final monthly = (_detailProduct.price / 12).round();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: ShapeDecoration(
@@ -733,7 +865,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   Widget _buildQuantityControls() {
     final gearix = context.gearix;
-    final maxStock = widget.product.stockCount;
+    final maxStock = _detailProduct.stockCount;
     return Container(
       decoration: ShapeDecoration(
         color: gearix.subtleFill,
@@ -799,149 +931,18 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  Widget _buildHardwareSpecifications() {
-    final specs = widget.product.specifications;
-    if (specs.isEmpty) return const SizedBox.shrink();
-
-    // Map spec keys to hardware icons
-    IconData getSpecIcon(String key) {
-      final lower = key.toLowerCase();
-      if (lower.contains('processor') || lower.contains('cpu')) {
-        return Icons.memory_rounded;
-      }
-      if (lower.contains('graphics') || lower.contains('gpu')) {
-        return Icons.videogame_asset_outlined;
-      }
-      if (lower.contains('ram') || lower.contains('memory')) {
-        return Icons.straighten_rounded;
-      }
-      if (lower.contains('storage') || lower.contains('ssd')) {
-        return Icons.storage_rounded;
-      }
-      if (lower.contains('display') || lower.contains('screen')) {
-        return Icons.laptop_chromebook_rounded;
-      }
-      if (lower.contains('refresh')) {
-        return Icons.speed_rounded;
-      }
-      if (lower.contains('connectivity') || lower.contains('wi-fi')) {
-        return Icons.wifi_rounded;
-      }
-      if (lower.contains('ports')) {
-        return Icons.usb_rounded;
-      }
-      if (lower.contains('cooling')) {
-        return Icons.ac_unit_rounded;
-      }
-      if (lower.contains('warranty')) {
-        return Icons.verified_user_outlined;
-      }
-      return Icons.tune_rounded;
-    }
-
-    Widget buildSpecTile(MapEntry<String, String> entry) {
-      final gearix = context.gearix;
-      return Container(
-        padding: const EdgeInsets.all(14),
-        decoration: ShapeDecoration(
-          color: gearix.subtleFill,
-          shape: GearixCutBorder(
-            radius: 11,
-            cut: 12,
-            side: BorderSide(color: gearix.border),
-          ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: ShapeDecoration(
-                color: gearix.accent.withValues(alpha: .1),
-                shape: const GearixCutBorder(radius: 7, cut: 8),
-              ),
-              child: Icon(
-                getSpecIcon(entry.key),
-                size: 18,
-                color: gearix.accent,
-              ),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    productSpecificationLabel(context, entry.key).toUpperCase(),
-                    style: TextStyle(
-                      color: gearix.textSecondary,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: .7,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    entry.value,
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(
-                      color: gearix.textPrimary,
-                      fontSize: 13,
-                      height: 1.25,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.catSpecifications,
-          style: TextStyle(
-            color: context.gearix.textPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 10),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 760 ? 2 : 1;
-            const gap = 12.0;
-            final tileWidth =
-                (constraints.maxWidth - gap * (columns - 1)) / columns;
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: specs.entries
-                  .map(
-                    (entry) =>
-                        SizedBox(width: tileWidth, child: buildSpecTile(entry)),
-                  )
-                  .toList(),
-            );
-          },
-        ),
-      ],
-    );
-  }
+  Widget _buildHardwareSpecifications() => HardwareSpecificationsSection(
+    groups: HardwareSpecificationExtractor.extract(_detailProduct),
+  );
 
   Widget _buildRelatedProducts() {
     final gearix = context.gearix;
+    final productType = HardwareTypeResolver.resolve(_detailProduct);
     final related = widget.store.products
         .where(
           (p) =>
-              p.id != widget.product.id &&
-              (p.category == widget.product.category ||
-                  p.brand == widget.product.brand),
+              p.id != _detailProduct.id &&
+              HardwareTypeResolver.resolve(p) == productType,
         )
         .take(5)
         .toList();
@@ -1000,19 +1001,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         child: Center(child: ProductArtwork(product: rel)),
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        rel.brand.toUpperCase(),
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(
-                          color: context.gearix.accent,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
+                      if (rel.brand.isNotEmpty)
+                        Text(
+                          rel.brand.toUpperCase(),
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            color: context.gearix.accent,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
                       Text(
                         rel.name,
                         textDirection: TextDirection.ltr,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12,
@@ -1040,61 +1042,18 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   }
 }
 
-class _GalleryThumb extends StatelessWidget {
-  const _GalleryThumb({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final gearix = context.gearix;
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      label: context.l10n.catProductImage(label),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const GearixCutBorder(radius: 10, cut: 10),
-        child: AnimatedContainer(
-          duration: reduceMotion ? Duration.zero : GearixMotion.quick,
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-          decoration: ShapeDecoration(
-            color: isSelected ? gearix.primary : gearix.subtleFill,
-            shape: GearixCutBorder(
-              radius: 10,
-              cut: 10,
-              side: BorderSide(
-                color: isSelected ? gearix.primary : gearix.border,
-                width: isSelected ? 1.4 : 0.8,
-              ),
-            ),
-          ),
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: isSelected ? Colors.white : gearix.textSecondary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
+String _hardwareTypeLabel(BuildContext context, HardwareType type) =>
+    switch (type) {
+      HardwareType.processor => context.l10n.detailsTypeCpu,
+      HardwareType.graphicsCard => context.l10n.detailsTypeGpu,
+      HardwareType.laptop => context.l10n.detailsTypeLaptop,
+      HardwareType.memory => context.l10n.detailsTypeRam,
+      HardwareType.storage => context.l10n.detailsTypeStorage,
+      HardwareType.motherboard => context.l10n.detailsTypeMotherboard,
+      HardwareType.powerSupply => context.l10n.detailsTypePsu,
+      HardwareType.cooling => context.l10n.detailsTypeCooling,
+      HardwareType.other => context.l10n.detailsTypeOther,
+    };
 
 class _StickyPurchaseBar extends StatelessWidget {
   const _StickyPurchaseBar({

@@ -2,7 +2,8 @@ enum ProductCategory {
   laptops('Laptops'),
   desktops('Desktop PCs'),
   components('Components'),
-  accessories('Accessories');
+  accessories('Accessories'),
+  unclassified('Unclassified');
 
   const ProductCategory(this.label);
 
@@ -15,6 +16,12 @@ enum ProductVisual {
   desktopTower,
   graphicsCard,
   processor,
+  memory,
+  storage,
+  motherboard,
+  powerSupply,
+  cooling,
+  genericHardware,
   keyboard,
   mouse,
   headset,
@@ -48,6 +55,7 @@ class Product {
     this.visualVariant = 0,
     this.specifications = const {},
     this.searchTags = const [],
+    this.backendCategoryId,
   });
 
   final String id;
@@ -66,6 +74,9 @@ class Product {
   final Map<String, String> specifications;
   final List<String> searchTags;
 
+  /// Numeric ASP.NET category, retained for accurate hardware classification.
+  final int? backendCategoryId;
+
   bool get isInStock => stockCount > 0;
 
   int get discountPercent {
@@ -77,6 +88,7 @@ class Product {
   String get searchableText => [
     name,
     brand,
+    description,
     category.label,
     ...specifications.values,
     ...searchTags,

@@ -4,8 +4,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/network/api_exception.dart';
 import '../data/mock_products.dart';
 import '../data/mock_reviews.dart';
+import '../data/repositories/product_repository.dart';
 import '../models/address.dart';
 import '../models/cart_line.dart';
 import '../models/product.dart';
@@ -15,12 +17,18 @@ import '../l10n/generated/app_localizations_ar.dart';
 class AppStore extends ChangeNotifier {
   AppStore({
     List<Product> products = mockProducts,
+    ProductRepository? productRepository,
     ProductCategory? initialCategory,
-    this._enablePersistence = true,
-  }) : _products = List.unmodifiable(products),
+    bool enablePersistence = true,
+  }) : _products = List<Product>.of(products),
+       _productRepository = productRepository,
+       // Keep the public constructor name stable for existing callers.
+       // ignore: prefer_initializing_formals
+       _enablePersistence = enablePersistence,
        _selectedCategory = initialCategory {
     _reviews.addAll(getInitialMockReviews());
     _isHydrated = !_enablePersistence;
+    _productsLoaded = productRepository == null;
     _hydration = _enablePersistence ? _loadPersistedData() : Future.value();
   }
 
@@ -32,9 +40,11 @@ class AppStore extends ChangeNotifier {
   static const String _prefLocaleKey = 'gearix_locale_v1';
 
   final List<Product> _products;
+  final ProductRepository? _productRepository;
   final bool _enablePersistence;
   final Set<String> _favoriteIds = <String>{};
   final Map<String, int> _cartQuantities = <String, int>{};
+  final Map<String, int> _unresolvedPersistedCart = <String, int>{};
   final List<Review> _reviews = <Review>[];
   final List<AddressItem> _addresses = [
     AddressItem(
@@ -63,17 +73,116 @@ class AppStore extends ChangeNotifier {
   Locale? _locale;
   bool _onboardingCompleted = false;
   bool _isHydrated = false;
+  bool _isLoadingProducts = false;
+  bool _productsLoaded = false;
+  String? _productsError;
+  Future<void>? _productsRequest;
   String _searchQuery = '';
   ProductCategory? _selectedCategory;
   ProductSort _selectedSort = ProductSort.featured;
   RangeValues? _priceRange;
   bool _onlyInStock = false;
+  bool _storeDisposed = false;
 
   String? _appliedPromoCode;
   double _promoDiscountAmount = 0.0;
 
   ThemeMode get themeMode => _themeMode;
   Locale? get locale => _locale;
+  bool get isLoadingProducts => _isLoadingProducts;
+  bool get productsLoaded => _productsLoaded;
+  String? get productsError => _productsError;
+  bool get isRemoteCatalog => _productRepository != null;
+
+  Future<void> loadProducts() => _loadProducts(force: false);
+
+  Future<void> retryLoadProducts() => _loadProducts(force: true);
+
+  Future<Product> getProductById(String rawId) async {
+    final id = int.tryParse(rawId);
+    if (id == null || id <= 0) {
+      throw const ApiContractException(
+        'The product ID must be a positive integer.',
+      );
+    }
+    final repository = _productRepository;
+    if (repository != null) {
+      final product = await repository.getProductById(id);
+      if (_storeDisposed) return product;
+      final index = _products.indexWhere((item) => item.id == product.id);
+      if (index < 0) {
+        _products.add(product);
+      } else {
+        _products[index] = product;
+      }
+      _reconcilePersistedCart();
+      notifyListeners();
+      return product;
+    }
+
+    final product = _productById(id.toString());
+    if (product == null) {
+      throw const ApiContractException('The requested product was not found.');
+    }
+    return product;
+  }
+
+  Future<void> _loadProducts({required bool force}) {
+    if (_storeDisposed) return Future.value();
+    final repository = _productRepository;
+    if (repository == null) return Future.value();
+    if (_productsRequest != null) return _productsRequest!;
+    if (_productsLoaded && !force) return Future.value();
+
+    final request = _fetchProducts(repository);
+    _productsRequest = request;
+    return request.whenComplete(() {
+      if (identical(_productsRequest, request)) _productsRequest = null;
+    });
+  }
+
+  Future<void> _fetchProducts(ProductRepository repository) async {
+    _isLoadingProducts = true;
+    _productsError = null;
+    notifyListeners();
+    try {
+      final loaded = await repository.getProducts();
+      if (_storeDisposed) return;
+      _products
+        ..clear()
+        ..addAll(loaded);
+      _reconcilePersistedCart();
+      _productsLoaded = true;
+    } on ApiException catch (error) {
+      _productsError = error.message;
+    } catch (_) {
+      _productsError = 'The catalog could not be loaded. Please retry.';
+    } finally {
+      _isLoadingProducts = false;
+      if (!_storeDisposed) notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _storeDisposed = true;
+    super.dispose();
+  }
+
+  void _reconcilePersistedCart() {
+    final resolvedKeys = <String>[];
+    for (final entry in _unresolvedPersistedCart.entries) {
+      final product = _productById(entry.key);
+      if (product == null) continue;
+      if (product.isInStock) {
+        _cartQuantities[entry.key] = entry.value.clamp(1, product.stockCount);
+      }
+      resolvedKeys.add(entry.key);
+    }
+    for (final key in resolvedKeys) {
+      _unresolvedPersistedCart.remove(key);
+    }
+  }
 
   Future<void> setLocale(Locale? locale) async {
     if (locale != null && !const ['ar', 'en'].contains(locale.languageCode)) {
@@ -158,6 +267,7 @@ class AppStore extends ChangeNotifier {
 
     switch (_selectedSort) {
       case ProductSort.featured:
+        if (_productRepository != null) break;
         result.sort((a, b) {
           final featured = (b.featured ? 1 : 0).compareTo(a.featured ? 1 : 0);
           if (featured != 0) return featured;
@@ -168,6 +278,7 @@ class AppStore extends ChangeNotifier {
       case ProductSort.priceHighToLow:
         result.sort((a, b) => b.price.compareTo(a.price));
       case ProductSort.rating:
+        if (_productRepository != null) break;
         result.sort((a, b) => b.rating.compareTo(a.rating));
     }
     return result;
@@ -511,7 +622,11 @@ class AppStore extends ChangeNotifier {
     if (!_enablePersistence) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final jsonString = jsonEncode(_cartQuantities);
+      final persisted = <String, int>{
+        ..._unresolvedPersistedCart,
+        ..._cartQuantities,
+      };
+      final jsonString = jsonEncode(persisted);
       await prefs.setString(_prefCartKey, jsonString);
     } catch (_) {
       // Local storage fallback
@@ -574,7 +689,10 @@ class AppStore extends ChangeNotifier {
         decoded.forEach((key, value) {
           final qty = value is int ? value : int.tryParse('$value') ?? 0;
           final product = _productById(key);
-          if (product != null && product.isInStock && qty > 0) {
+          if (qty <= 0) return;
+          if (product == null || !product.isInStock) {
+            _unresolvedPersistedCart[key] = qty;
+          } else {
             _cartQuantities[key] = qty.clamp(1, product.stockCount);
           }
         });
@@ -607,6 +725,7 @@ class AppStore extends ChangeNotifier {
       ProductCategory.desktops => labels.catDesktops,
       ProductCategory.components => labels.catComponents,
       ProductCategory.accessories => labels.catAccessories,
+      ProductCategory.unclassified => labels.catUnclassified,
     };
   }
 }

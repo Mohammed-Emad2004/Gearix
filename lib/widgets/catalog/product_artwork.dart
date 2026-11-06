@@ -22,7 +22,7 @@ class ProductArtwork extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       image: true,
-      label: context.l10n.catArtworkSemantics(product.name, angleIndex + 1),
+      label: context.l10n.catArtworkSemantics(product.name),
       child: FittedBox(
         fit: fit,
         child: SizedBox(
@@ -68,7 +68,7 @@ class _ProductArtworkPainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / 210, size.height / 145);
 
-    if (angleIndex == 2) {
+    if (angleIndex == 2 && visual != ProductVisual.genericHardware) {
       _paintPortsAndCooling(canvas);
       canvas.restore();
       return;
@@ -91,6 +91,18 @@ class _ProductArtworkPainter extends CustomPainter {
         _paintGraphicsCard(canvas);
       case ProductVisual.processor:
         _paintProcessor(canvas);
+      case ProductVisual.memory:
+        _paintMemory(canvas);
+      case ProductVisual.storage:
+        _paintStorage(canvas);
+      case ProductVisual.motherboard:
+        _paintMotherboard(canvas);
+      case ProductVisual.powerSupply:
+        _paintPowerSupply(canvas);
+      case ProductVisual.cooling:
+        _paintCooling(canvas);
+      case ProductVisual.genericHardware:
+        _paintGenericHardware(canvas);
       case ProductVisual.keyboard:
         _paintKeyboard(canvas);
       case ProductVisual.mouse:
@@ -99,6 +111,218 @@ class _ProductArtworkPainter extends CustomPainter {
         _paintHeadset(canvas);
     }
     canvas.restore();
+  }
+
+  void _paintGenericHardware(Canvas canvas) {
+    final board = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(43, 20, 124, 105),
+      const Radius.circular(12),
+    );
+    canvas.drawRRect(board, Paint()..color = const Color(0xFF1B2635));
+    canvas.drawRRect(
+      board,
+      Paint()
+        ..color = accent.withValues(alpha: .78)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    final module = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(77, 48, 56, 48),
+      const Radius.circular(7),
+    );
+    canvas.drawRRect(module, Paint()..color = const Color(0xFF263447));
+    canvas.drawRRect(
+      module,
+      Paint()
+        ..color = const Color(0xFF9AAFC5).withValues(alpha: .8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+    final tracePaint = Paint()
+      ..color = accent.withValues(alpha: .8)
+      ..strokeWidth = 2;
+    for (final x in [59.0, 69.0, 141.0, 151.0]) {
+      canvas.drawLine(Offset(x, 35), Offset(x, 47), tracePaint);
+      canvas.drawLine(Offset(x, 97), Offset(x, 110), tracePaint);
+    }
+    for (final y in [39.0, 50.0, 94.0, 105.0]) {
+      canvas.drawLine(Offset(57, y), Offset(75, y), tracePaint);
+      canvas.drawLine(Offset(135, y), Offset(153, y), tracePaint);
+    }
+    for (final offset in const [
+      Offset(53, 30),
+      Offset(157, 30),
+      Offset(53, 115),
+      Offset(157, 115),
+    ]) {
+      canvas.drawCircle(offset, 2.6, Paint()..color = const Color(0xFFD6E0EA));
+    }
+  }
+
+  void _paintMemory(Canvas canvas) {
+    final body = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(28, 48, 154, 48),
+      const Radius.circular(8),
+    );
+    canvas.drawRRect(body, Paint()..color = const Color(0xFF172333));
+    canvas.drawRRect(
+      body,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    for (var i = 0; i < 8; i++) {
+      final x = 40.0 + i * 17;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, 57, 12, 28),
+          const Radius.circular(3),
+        ),
+        Paint()..color = const Color(0xFF27394D),
+      );
+    }
+    for (var i = 0; i < 14; i++) {
+      canvas.drawRect(
+        Rect.fromLTWH(43 + i * 9.2, 96, 5, 9),
+        Paint()..color = const Color(0xFFD8B45A),
+      );
+    }
+  }
+
+  void _paintStorage(Canvas canvas) {
+    final drive = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(48, 28, 114, 88),
+      const Radius.circular(12),
+    );
+    canvas.drawRRect(drive, Paint()..color = const Color(0xFF172333));
+    canvas.drawRRect(
+      drive,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(61, 42, 88, 55),
+        const Radius.circular(7),
+      ),
+      Paint()..color = const Color(0xFF25364A),
+    );
+    canvas.drawCircle(
+      const Offset(142, 104),
+      3,
+      Paint()..color = const Color(0xFFD8B45A),
+    );
+    canvas.drawCircle(
+      const Offset(57, 104),
+      3,
+      Paint()..color = const Color(0xFFD8B45A),
+    );
+  }
+
+  void _paintMotherboard(Canvas canvas) {
+    _paintGenericHardware(canvas);
+    final socket = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(82, 52, 45, 38),
+      const Radius.circular(4),
+    );
+    canvas.drawRRect(socket, Paint()..color = const Color(0xFF121B26));
+    canvas.drawRRect(
+      socket,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    for (var i = 0; i < 4; i++) {
+      canvas.drawLine(
+        Offset(137 + i * 4, 35),
+        Offset(137 + i * 4, 106),
+        Paint()
+          ..color = const Color(0xFF9AAFC5)
+          ..strokeWidth = 2,
+      );
+    }
+  }
+
+  void _paintPowerSupply(Canvas canvas) {
+    final unit = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(37, 29, 136, 88),
+      const Radius.circular(12),
+    );
+    canvas.drawRRect(unit, Paint()..color = const Color(0xFF17202B));
+    canvas.drawRRect(
+      unit,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    canvas.drawCircle(
+      const Offset(89, 72),
+      30,
+      Paint()..color = const Color(0xFF0E141C),
+    );
+    canvas.drawCircle(
+      const Offset(89, 72),
+      27,
+      Paint()
+        ..color = accent.withValues(alpha: .7)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    for (var i = 0; i < 8; i++) {
+      final angle = i * math.pi / 4;
+      canvas.drawLine(
+        Offset(89, 72),
+        Offset(89 + math.cos(angle) * 23, 72 + math.sin(angle) * 23),
+        Paint()
+          ..color = const Color(0xFF8292A4)
+          ..strokeWidth = 2,
+      );
+    }
+    canvas.drawRect(
+      const Rect.fromLTWH(132, 48, 25, 48),
+      Paint()..color = const Color(0xFF2C3948),
+    );
+  }
+
+  void _paintCooling(Canvas canvas) {
+    final plate = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(35, 31, 140, 84),
+      const Radius.circular(12),
+    );
+    canvas.drawRRect(plate, Paint()..color = const Color(0xFF17202B));
+    canvas.drawRRect(
+      plate,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    for (final center in const [Offset(78, 73), Offset(132, 73)]) {
+      canvas.drawCircle(center, 30, Paint()..color = const Color(0xFF0D141D));
+      canvas.drawCircle(
+        center,
+        27,
+        Paint()
+          ..color = accent.withValues(alpha: .7)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+      for (var i = 0; i < 6; i++) {
+        final angle = i * math.pi / 3;
+        canvas.drawLine(
+          center,
+          center + Offset(math.cos(angle) * 22, math.sin(angle) * 22),
+          Paint()
+            ..color = const Color(0xFF8292A4)
+            ..strokeWidth = 2,
+        );
+      }
+    }
   }
 
   void _paintPortsAndCooling(Canvas canvas) {

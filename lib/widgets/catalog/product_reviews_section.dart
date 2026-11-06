@@ -16,10 +16,12 @@ class ProductReviewsSection extends StatefulWidget {
     super.key,
     required this.product,
     required this.store,
+    this.showRatingsWhenEmpty = true,
   });
 
   final Product product;
   final AppStore store;
+  final bool showRatingsWhenEmpty;
 
   @override
   State<ProductReviewsSection> createState() => _ProductReviewsSectionState();
@@ -40,6 +42,8 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
         final allReviews = widget.store.getReviewsForProduct(widget.product.id);
         final avgRating = widget.store.getAverageRatingFor(widget.product);
         final reviewCount = widget.store.getReviewCountFor(widget.product);
+        final showRatingSummary =
+            widget.showRatingsWhenEmpty || reviewCount > 0;
         final distribution = widget.store.getRatingDistributionFor(
           widget.product,
         );
@@ -126,182 +130,194 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
             ),
             const SizedBox(height: 12),
 
-            // Rating Summary Box
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: ShapeDecoration(
-                color: gearix.subtleFill,
-                shape: GearixCutBorder(
-                  radius: 12,
-                  cut: 14,
-                  side: BorderSide(color: gearix.border, width: 1),
-                ),
+            Text(
+              context.l10n.detailsLocalReviewsNotice,
+              style: TextStyle(
+                color: gearix.textSecondary,
+                fontSize: 12,
+                height: 1.4,
               ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final compact = constraints.maxWidth < 330;
-                  final score = Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text(
-                        formatRating(context, avgRating),
-                        style: TextStyle(
-                          fontSize: 38,
-                          fontWeight: FontWeight.w900,
-                          color: gearix.textPrimary,
-                          height: 1,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      RatingStars(rating: avgRating, size: 14),
-                      const SizedBox(height: 6),
-                      Text(
-                        context.l10n.catVerifiedReviews(reviewCount),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: gearix.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  );
-                  final bars = Column(
-                    children: [5, 4, 3, 2, 1].map((star) {
-                      final count = distribution[star] ?? 0;
-                      final total = reviewCount > 0 ? reviewCount : 1;
-                      final ratio = (count / total).clamp(0.0, 1.0);
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Row(
-                          children: [
-                            Text(
-                              '${localizedNumber(context, star)}★',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: gearix.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: LinearProgressIndicator(
-                                  value: ratio,
-                                  backgroundColor: gearix.border,
-                                  valueColor: AlwaysStoppedAnimation(
-                                    gearix.accent,
-                                  ),
-                                  minHeight: 6,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              width: 22,
-                              child: Text(
-                                localizedNumber(context, count),
-                                textAlign: TextAlign.end,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: gearix.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-                  );
-                  if (compact) {
-                    return Column(
+            ),
+            const SizedBox(height: 12),
+
+            if (showRatingSummary) ...[
+              // Rating Summary Box
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: ShapeDecoration(
+                  color: gearix.subtleFill,
+                  shape: GearixCutBorder(
+                    radius: 12,
+                    cut: 14,
+                    side: BorderSide(color: gearix.border, width: 1),
+                  ),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxWidth < 330;
+                    final score = Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        score,
-                        const SizedBox(height: 14),
-                        Divider(height: 1, color: gearix.border),
-                        const SizedBox(height: 12),
-                        bars,
+                        Text(
+                          formatRating(context, avgRating),
+                          style: TextStyle(
+                            fontSize: 38,
+                            fontWeight: FontWeight.w900,
+                            color: gearix.textPrimary,
+                            height: 1,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        RatingStars(rating: avgRating, size: 14),
+                        const SizedBox(height: 6),
+                        Text(
+                          context.l10n.catVerifiedReviews(reviewCount),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: gearix.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ],
                     );
-                  }
-                  return Row(
-                    children: [
-                      score,
-                      const SizedBox(width: 20),
-                      Container(width: 1, height: 90, color: gearix.border),
-                      const SizedBox(width: 16),
-                      Expanded(child: bars),
-                    ],
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Filter Chips & Sort Dropdown
-            Row(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _FilterChip(
-                          label: context.l10n.catAllReviews(reviewCount),
-                          isSelected: _selectedFilterStar == 0,
-                          onSelected: () =>
-                              setState(() => _selectedFilterStar = 0),
-                        ),
-                        for (int star = 5; star >= 1; star--) ...[
-                          const SizedBox(width: 6),
-                          _FilterChip(
-                            label:
-                                '${localizedNumber(context, star)} ★ (${localizedNumber(context, distribution[star] ?? 0)})',
-                            isSelected: _selectedFilterStar == star,
-                            onSelected: () =>
-                                setState(() => _selectedFilterStar = star),
+                    final bars = Column(
+                      children: [5, 4, 3, 2, 1].map((star) {
+                        final count = distribution[star] ?? 0;
+                        final total = reviewCount > 0 ? reviewCount : 1;
+                        final ratio = (count / total).clamp(0.0, 1.0);
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            children: [
+                              Text(
+                                '${localizedNumber(context, star)}★',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: gearix.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: LinearProgressIndicator(
+                                    value: ratio,
+                                    backgroundColor: gearix.border,
+                                    valueColor: AlwaysStoppedAnimation(
+                                      gearix.accent,
+                                    ),
+                                    minHeight: 6,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: 22,
+                                child: Text(
+                                  localizedNumber(context, count),
+                                  textAlign: TextAlign.end,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: gearix.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
+                        );
+                      }).toList(),
+                    );
+                    if (compact) {
+                      return Column(
+                        children: [
+                          score,
+                          const SizedBox(height: 14),
+                          Divider(height: 1, color: gearix.border),
+                          const SizedBox(height: 12),
+                          bars,
                         ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        score,
+                        const SizedBox(width: 20),
+                        Container(width: 1, height: 90, color: gearix.border),
+                        const SizedBox(width: 16),
+                        Expanded(child: bars),
                       ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                DropdownButton<_ReviewSort>(
-                  value: _sortOption,
-                  underline: const SizedBox.shrink(),
-                  icon: Icon(
-                    Icons.sort_rounded,
-                    size: 18,
-                    color: gearix.accent,
-                  ),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: gearix.textPrimary,
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: _ReviewSort.highest,
-                      child: Text(context.l10n.catTopRated),
-                    ),
-                    DropdownMenuItem(
-                      value: _ReviewSort.newest,
-                      child: Text(context.l10n.catNewest),
-                    ),
-                    DropdownMenuItem(
-                      value: _ReviewSort.lowest,
-                      child: Text(context.l10n.catLowest),
-                    ),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) setState(() => _sortOption = val);
+                    );
                   },
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
+              ),
+              const SizedBox(height: 16),
+
+              // Filter Chips & Sort Dropdown
+              Row(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _FilterChip(
+                            label: context.l10n.catAllReviews(reviewCount),
+                            isSelected: _selectedFilterStar == 0,
+                            onSelected: () =>
+                                setState(() => _selectedFilterStar = 0),
+                          ),
+                          for (int star = 5; star >= 1; star--) ...[
+                            const SizedBox(width: 6),
+                            _FilterChip(
+                              label:
+                                  '${localizedNumber(context, star)} ★ (${localizedNumber(context, distribution[star] ?? 0)})',
+                              isSelected: _selectedFilterStar == star,
+                              onSelected: () =>
+                                  setState(() => _selectedFilterStar = star),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  DropdownButton<_ReviewSort>(
+                    value: _sortOption,
+                    underline: const SizedBox.shrink(),
+                    icon: Icon(
+                      Icons.sort_rounded,
+                      size: 18,
+                      color: gearix.accent,
+                    ),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: gearix.textPrimary,
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: _ReviewSort.highest,
+                        child: Text(context.l10n.catTopRated),
+                      ),
+                      DropdownMenuItem(
+                        value: _ReviewSort.newest,
+                        child: Text(context.l10n.catNewest),
+                      ),
+                      DropdownMenuItem(
+                        value: _ReviewSort.lowest,
+                        child: Text(context.l10n.catLowest),
+                      ),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) setState(() => _sortOption = val);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+            ],
 
             AnimatedSwitcher(
               duration: reduceMotion ? Duration.zero : GearixMotion.standard,
@@ -640,7 +656,7 @@ class _WriteReviewSheetState extends State<_WriteReviewSheet> {
       date: DateTime.now().toIso8601String(),
       title: _titleController.text.trim(),
       comment: _commentController.text.trim(),
-      isVerifiedPurchase: true,
+      isVerifiedPurchase: false,
       helpfulCount: 0,
     );
 

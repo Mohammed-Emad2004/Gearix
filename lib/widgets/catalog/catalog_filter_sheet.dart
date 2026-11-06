@@ -184,10 +184,19 @@ class CatalogFilterSheet extends StatelessWidget {
                     ),
                   ),
                   items: ProductSort.values
+                      .where(
+                        (sort) =>
+                            !store.isRemoteCatalog || sort != ProductSort.rating,
+                      )
                       .map(
                         (sort) => DropdownMenuItem(
                           value: sort,
-                          child: Text(productSortLabel(context, sort)),
+                          child: Text(
+                            store.isRemoteCatalog &&
+                                    sort == ProductSort.featured
+                                ? context.l10n.catCatalogOrder
+                                : productSortLabel(context, sort),
+                          ),
                         ),
                       )
                       .toList(),

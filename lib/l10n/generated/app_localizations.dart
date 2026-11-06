@@ -1418,6 +1418,342 @@ abstract class AppLocalizations {
   /// **'Hardware Overview'**
   String get catOverview;
 
+  /// No description provided for @detailsTypeCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Processor'**
+  String get detailsTypeCpu;
+
+  /// No description provided for @detailsTypeGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics card'**
+  String get detailsTypeGpu;
+
+  /// No description provided for @detailsTypeLaptop.
+  ///
+  /// In en, this message translates to:
+  /// **'Laptop'**
+  String get detailsTypeLaptop;
+
+  /// No description provided for @detailsTypeRam.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get detailsTypeRam;
+
+  /// No description provided for @detailsTypeStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get detailsTypeStorage;
+
+  /// No description provided for @detailsTypeMotherboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Motherboard'**
+  String get detailsTypeMotherboard;
+
+  /// No description provided for @detailsTypePsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Power supply'**
+  String get detailsTypePsu;
+
+  /// No description provided for @detailsTypeCooling.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU cooling'**
+  String get detailsTypeCooling;
+
+  /// No description provided for @detailsTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware'**
+  String get detailsTypeOther;
+
+  /// No description provided for @detailsSpecsProcessor.
+  ///
+  /// In en, this message translates to:
+  /// **'Processor specifications'**
+  String get detailsSpecsProcessor;
+
+  /// No description provided for @detailsSpecsGraphics.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics specifications'**
+  String get detailsSpecsGraphics;
+
+  /// No description provided for @detailsSpecsMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory specifications'**
+  String get detailsSpecsMemory;
+
+  /// No description provided for @detailsSpecsStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage specifications'**
+  String get detailsSpecsStorage;
+
+  /// No description provided for @detailsSpecsMotherboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Motherboard specifications'**
+  String get detailsSpecsMotherboard;
+
+  /// No description provided for @detailsSpecsPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Power specifications'**
+  String get detailsSpecsPower;
+
+  /// No description provided for @detailsSpecsCooling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooling specifications'**
+  String get detailsSpecsCooling;
+
+  /// No description provided for @detailsSpecsGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Specifications'**
+  String get detailsSpecsGeneric;
+
+  /// No description provided for @detailsSpecCores.
+  ///
+  /// In en, this message translates to:
+  /// **'Cores'**
+  String get detailsSpecCores;
+
+  /// No description provided for @detailsSpecThreads.
+  ///
+  /// In en, this message translates to:
+  /// **'Threads'**
+  String get detailsSpecThreads;
+
+  /// No description provided for @detailsSpecArchitecture.
+  ///
+  /// In en, this message translates to:
+  /// **'Architecture'**
+  String get detailsSpecArchitecture;
+
+  /// No description provided for @detailsSpecSocket.
+  ///
+  /// In en, this message translates to:
+  /// **'Socket'**
+  String get detailsSpecSocket;
+
+  /// No description provided for @detailsSpecCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache'**
+  String get detailsSpecCache;
+
+  /// No description provided for @detailsSpecTdp.
+  ///
+  /// In en, this message translates to:
+  /// **'TDP'**
+  String get detailsSpecTdp;
+
+  /// No description provided for @detailsSpecBaseClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Base clock'**
+  String get detailsSpecBaseClock;
+
+  /// No description provided for @detailsSpecBoostClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Boost clock'**
+  String get detailsSpecBoostClock;
+
+  /// No description provided for @detailsSpecVramCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics memory'**
+  String get detailsSpecVramCapacity;
+
+  /// No description provided for @detailsSpecVramType.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory type'**
+  String get detailsSpecVramType;
+
+  /// No description provided for @detailsSpecMemoryBus.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory bus'**
+  String get detailsSpecMemoryBus;
+
+  /// No description provided for @detailsSpecCoreClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Core clock'**
+  String get detailsSpecCoreClock;
+
+  /// No description provided for @detailsSpecPowerConsumption.
+  ///
+  /// In en, this message translates to:
+  /// **'Power consumption'**
+  String get detailsSpecPowerConsumption;
+
+  /// No description provided for @detailsSpecRecommendedPsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended PSU'**
+  String get detailsSpecRecommendedPsu;
+
+  /// No description provided for @detailsSpecCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity'**
+  String get detailsSpecCapacity;
+
+  /// No description provided for @detailsSpecMemoryGeneration.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory generation'**
+  String get detailsSpecMemoryGeneration;
+
+  /// No description provided for @detailsSpecMemorySpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory speed'**
+  String get detailsSpecMemorySpeed;
+
+  /// No description provided for @detailsSpecFormFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Form factor'**
+  String get detailsSpecFormFactor;
+
+  /// No description provided for @detailsSpecCasLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'CAS latency'**
+  String get detailsSpecCasLatency;
+
+  /// No description provided for @detailsSpecVoltage.
+  ///
+  /// In en, this message translates to:
+  /// **'Voltage'**
+  String get detailsSpecVoltage;
+
+  /// No description provided for @detailsSpecModuleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Modules'**
+  String get detailsSpecModuleCount;
+
+  /// No description provided for @detailsSpecStorageType.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage type'**
+  String get detailsSpecStorageType;
+
+  /// No description provided for @detailsSpecStorageInterface.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface'**
+  String get detailsSpecStorageInterface;
+
+  /// No description provided for @detailsSpecPcieGeneration.
+  ///
+  /// In en, this message translates to:
+  /// **'PCIe generation'**
+  String get detailsSpecPcieGeneration;
+
+  /// No description provided for @detailsSpecReadSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Read speed'**
+  String get detailsSpecReadSpeed;
+
+  /// No description provided for @detailsSpecWriteSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Write speed'**
+  String get detailsSpecWriteSpeed;
+
+  /// No description provided for @detailsSpecEndurance.
+  ///
+  /// In en, this message translates to:
+  /// **'Endurance'**
+  String get detailsSpecEndurance;
+
+  /// No description provided for @detailsSpecChipset.
+  ///
+  /// In en, this message translates to:
+  /// **'Chipset'**
+  String get detailsSpecChipset;
+
+  /// No description provided for @detailsSpecWirelessConnectivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Wireless connectivity'**
+  String get detailsSpecWirelessConnectivity;
+
+  /// No description provided for @detailsSpecRatedWattage.
+  ///
+  /// In en, this message translates to:
+  /// **'Rated wattage'**
+  String get detailsSpecRatedWattage;
+
+  /// No description provided for @detailsSpecEfficiency.
+  ///
+  /// In en, this message translates to:
+  /// **'Efficiency'**
+  String get detailsSpecEfficiency;
+
+  /// No description provided for @detailsSpecModularType.
+  ///
+  /// In en, this message translates to:
+  /// **'Cable design'**
+  String get detailsSpecModularType;
+
+  /// No description provided for @detailsSpecCoolerType.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooler type'**
+  String get detailsSpecCoolerType;
+
+  /// No description provided for @detailsSpecRadiatorSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Radiator size'**
+  String get detailsSpecRadiatorSize;
+
+  /// No description provided for @detailsSpecFanSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Fan size'**
+  String get detailsSpecFanSize;
+
+  /// No description provided for @detailsSpecFanSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fan speed'**
+  String get detailsSpecFanSpeed;
+
+  /// No description provided for @detailsSpecNoiseLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Noise level'**
+  String get detailsSpecNoiseLevel;
+
+  /// No description provided for @detailsSpecGraphics.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics'**
+  String get detailsSpecGraphics;
+
+  /// No description provided for @detailsLocalReviewsNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'These reviews are stored on this device and are not synced with Gearix.'**
+  String get detailsLocalReviewsNotice;
+
   /// No description provided for @catQuantity.
   ///
   /// In en, this message translates to:
@@ -1621,6 +1957,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Accessories'**
   String get catAccessories;
+
+  /// No description provided for @catUnclassified.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get catUnclassified;
+
+  /// No description provided for @catCatalogOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog order'**
+  String get catCatalogOrder;
+
+  /// No description provided for @catRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get catRetry;
+
+  /// No description provided for @catalogLoadFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Products could not be loaded'**
+  String get catalogLoadFailedTitle;
+
+  /// No description provided for @catalogLoadFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get catalogLoadFailedMessage;
+
+  /// No description provided for @homeCatalogProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Available products'**
+  String get homeCatalogProducts;
+
+  /// No description provided for @homeCatalogTag.
+  ///
+  /// In en, this message translates to:
+  /// **'CATALOG'**
+  String get homeCatalogTag;
+
+  /// No description provided for @homeBrowseLaptopsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse available laptop products'**
+  String get homeBrowseLaptopsSubtitle;
+
+  /// No description provided for @productDetailsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Product details'**
+  String get productDetailsLoading;
+
+  /// No description provided for @productDetailsLoadingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading current product details…'**
+  String get productDetailsLoadingMessage;
+
+  /// No description provided for @productDetailsFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Product details unavailable'**
+  String get productDetailsFailedTitle;
+
+  /// No description provided for @productDetailsFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load this product. Check your connection and try again.'**
+  String get productDetailsFailedMessage;
+
+  /// No description provided for @productDetailsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get productDetailsRetry;
 
   /// No description provided for @catFeatured.
   ///
@@ -1835,7 +2249,7 @@ abstract class AppLocalizations {
   /// No description provided for @catVerifiedReviews.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{1 verified review} other{{count} verified reviews}}'**
+  /// **'{count, plural, one{1 customer review} other{{count} customer reviews}}'**
   String catVerifiedReviews(int count);
 
   /// No description provided for @catAllReviews.
@@ -2111,8 +2525,8 @@ abstract class AppLocalizations {
   /// No description provided for @catArtworkSemantics.
   ///
   /// In en, this message translates to:
-  /// **'{product} product image view {view}'**
-  String catArtworkSemantics(String product, int view);
+  /// **'Generic hardware illustration for {product}'**
+  String catArtworkSemantics(String product);
 
   /// No description provided for @catIncreaseQuantity.
   ///

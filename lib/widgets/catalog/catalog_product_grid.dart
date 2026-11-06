@@ -108,7 +108,7 @@ class _CatalogProductGridState extends State<CatalogProductGrid>
             MediaQuery.maybeOf(context)?.disableAnimations ?? false;
         Widget content;
         if (widget.isLoading) {
-          content = _CatalogSkeletonGrid(
+          content = CatalogSkeletonGrid(
             key: const ValueKey('loading'),
             columns: columns,
             extent: extent,
@@ -116,7 +116,7 @@ class _CatalogProductGridState extends State<CatalogProductGrid>
             bottomPadding: widget.bottomPadding,
           );
         } else if (widget.products.isEmpty) {
-          content = _EmptyCatalog(
+          content = CatalogEmptyState(
             key: const ValueKey('empty'),
             title: widget.emptyTitle ?? context.l10n.catNoProducts,
             message: widget.emptyMessage ?? context.l10n.catNoProductsMessage,
@@ -191,8 +191,8 @@ class _CatalogProductGridState extends State<CatalogProductGrid>
   }
 }
 
-class _CatalogSkeletonGrid extends StatelessWidget {
-  const _CatalogSkeletonGrid({
+class CatalogSkeletonGrid extends StatelessWidget {
+  const CatalogSkeletonGrid({
     super.key,
     required this.columns,
     required this.extent,
@@ -222,13 +222,13 @@ class _CatalogSkeletonGrid extends StatelessWidget {
         mainAxisExtent: extent,
       ),
       itemCount: columns * 2,
-      itemBuilder: (context, _) => const _ProductCardSkeleton(),
+      itemBuilder: (context, _) => const ProductCardSkeleton(),
     );
   }
 }
 
-class _ProductCardSkeleton extends StatelessWidget {
-  const _ProductCardSkeleton();
+class ProductCardSkeleton extends StatelessWidget {
+  const ProductCardSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -260,8 +260,8 @@ class _ProductCardSkeleton extends StatelessWidget {
   }
 }
 
-class _EmptyCatalog extends StatelessWidget {
-  const _EmptyCatalog({
+class CatalogEmptyState extends StatelessWidget {
+  const CatalogEmptyState({
     super.key,
     required this.title,
     required this.message,

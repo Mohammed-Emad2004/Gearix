@@ -150,25 +150,27 @@ class _ProductCardState extends State<ProductCard> {
                   const SizedBox(height: 3),
                   Row(
                     children: [
-                      Expanded(
-                        child: Text(
-                          widget.product.brand.toUpperCase(),
-                          textDirection: TextDirection.ltr,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: gearix.accent,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1,
+                      if (widget.product.brand.isNotEmpty)
+                        Expanded(
+                          child: Text(
+                            widget.product.brand.toUpperCase(),
+                            textDirection: TextDirection.ltr,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: gearix.accent,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1,
+                            ),
                           ),
                         ),
-                      ),
-                      RatingStars(
-                        rating: widget.product.rating,
-                        size: 11,
-                        showValue: true,
-                      ),
+                      if (widget.product.rating > 0)
+                        RatingStars(
+                          rating: widget.product.rating,
+                          size: 11,
+                          showValue: true,
+                        ),
                     ],
                   ),
                   const SizedBox(height: 5),

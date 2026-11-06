@@ -705,6 +705,175 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catOverview => 'Hardware Overview';
 
   @override
+  String get detailsTypeCpu => 'Processor';
+
+  @override
+  String get detailsTypeGpu => 'Graphics card';
+
+  @override
+  String get detailsTypeLaptop => 'Laptop';
+
+  @override
+  String get detailsTypeRam => 'Memory';
+
+  @override
+  String get detailsTypeStorage => 'Storage';
+
+  @override
+  String get detailsTypeMotherboard => 'Motherboard';
+
+  @override
+  String get detailsTypePsu => 'Power supply';
+
+  @override
+  String get detailsTypeCooling => 'CPU cooling';
+
+  @override
+  String get detailsTypeOther => 'Hardware';
+
+  @override
+  String get detailsSpecsProcessor => 'Processor specifications';
+
+  @override
+  String get detailsSpecsGraphics => 'Graphics specifications';
+
+  @override
+  String get detailsSpecsMemory => 'Memory specifications';
+
+  @override
+  String get detailsSpecsStorage => 'Storage specifications';
+
+  @override
+  String get detailsSpecsMotherboard => 'Motherboard specifications';
+
+  @override
+  String get detailsSpecsPower => 'Power specifications';
+
+  @override
+  String get detailsSpecsCooling => 'Cooling specifications';
+
+  @override
+  String get detailsSpecsGeneric => 'Specifications';
+
+  @override
+  String get detailsSpecCores => 'Cores';
+
+  @override
+  String get detailsSpecThreads => 'Threads';
+
+  @override
+  String get detailsSpecArchitecture => 'Architecture';
+
+  @override
+  String get detailsSpecSocket => 'Socket';
+
+  @override
+  String get detailsSpecCache => 'Cache';
+
+  @override
+  String get detailsSpecTdp => 'TDP';
+
+  @override
+  String get detailsSpecBaseClock => 'Base clock';
+
+  @override
+  String get detailsSpecBoostClock => 'Boost clock';
+
+  @override
+  String get detailsSpecVramCapacity => 'Graphics memory';
+
+  @override
+  String get detailsSpecVramType => 'Memory type';
+
+  @override
+  String get detailsSpecMemoryBus => 'Memory bus';
+
+  @override
+  String get detailsSpecCoreClock => 'Core clock';
+
+  @override
+  String get detailsSpecPowerConsumption => 'Power consumption';
+
+  @override
+  String get detailsSpecRecommendedPsu => 'Recommended PSU';
+
+  @override
+  String get detailsSpecCapacity => 'Capacity';
+
+  @override
+  String get detailsSpecMemoryGeneration => 'Memory generation';
+
+  @override
+  String get detailsSpecMemorySpeed => 'Memory speed';
+
+  @override
+  String get detailsSpecFormFactor => 'Form factor';
+
+  @override
+  String get detailsSpecCasLatency => 'CAS latency';
+
+  @override
+  String get detailsSpecVoltage => 'Voltage';
+
+  @override
+  String get detailsSpecModuleCount => 'Modules';
+
+  @override
+  String get detailsSpecStorageType => 'Storage type';
+
+  @override
+  String get detailsSpecStorageInterface => 'Interface';
+
+  @override
+  String get detailsSpecPcieGeneration => 'PCIe generation';
+
+  @override
+  String get detailsSpecReadSpeed => 'Read speed';
+
+  @override
+  String get detailsSpecWriteSpeed => 'Write speed';
+
+  @override
+  String get detailsSpecEndurance => 'Endurance';
+
+  @override
+  String get detailsSpecChipset => 'Chipset';
+
+  @override
+  String get detailsSpecWirelessConnectivity => 'Wireless connectivity';
+
+  @override
+  String get detailsSpecRatedWattage => 'Rated wattage';
+
+  @override
+  String get detailsSpecEfficiency => 'Efficiency';
+
+  @override
+  String get detailsSpecModularType => 'Cable design';
+
+  @override
+  String get detailsSpecCoolerType => 'Cooler type';
+
+  @override
+  String get detailsSpecRadiatorSize => 'Radiator size';
+
+  @override
+  String get detailsSpecFanSize => 'Fan size';
+
+  @override
+  String get detailsSpecFanSpeed => 'Fan speed';
+
+  @override
+  String get detailsSpecNoiseLevel => 'Noise level';
+
+  @override
+  String get detailsSpecGraphics => 'Graphics';
+
+  @override
+  String get detailsLocalReviewsNotice =>
+      'These reviews are stored on this device and are not synced with Gearix.';
+
+  @override
   String get catQuantity => 'Quantity';
 
   @override
@@ -807,6 +976,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catAccessories => 'Accessories';
+
+  @override
+  String get catUnclassified => 'Other';
+
+  @override
+  String get catCatalogOrder => 'Catalog order';
+
+  @override
+  String get catRetry => 'Retry';
+
+  @override
+  String get catalogLoadFailedTitle => 'Products could not be loaded';
+
+  @override
+  String get catalogLoadFailedMessage => 'Check your connection and try again.';
+
+  @override
+  String get homeCatalogProducts => 'Available products';
+
+  @override
+  String get homeCatalogTag => 'CATALOG';
+
+  @override
+  String get homeBrowseLaptopsSubtitle => 'Browse available laptop products';
+
+  @override
+  String get productDetailsLoading => 'Product details';
+
+  @override
+  String get productDetailsLoadingMessage => 'Loading current product details…';
+
+  @override
+  String get productDetailsFailedTitle => 'Product details unavailable';
+
+  @override
+  String get productDetailsFailedMessage =>
+      'We could not load this product. Check your connection and try again.';
+
+  @override
+  String get productDetailsRetry => 'Retry';
 
   @override
   String get catFeatured => 'Featured';
@@ -1105,8 +1314,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString verified reviews',
-      one: '1 verified review',
+      other: '$countString customer reviews',
+      one: '1 customer review',
     );
     return '$_temp0';
   }
@@ -1269,13 +1478,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catSpecCoolingInformation => 'Cooling information';
 
   @override
-  String catArtworkSemantics(String product, int view) {
-    final intl.NumberFormat viewNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
-    final String viewString = viewNumberFormat.format(view);
-
-    return '$product product image view $viewString';
+  String catArtworkSemantics(String product) {
+    return 'Generic hardware illustration for $product';
   }
 
   @override

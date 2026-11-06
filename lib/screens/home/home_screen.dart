@@ -16,6 +16,7 @@ import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/cart_motion.dart';
 import '../../widgets/catalog/catalog_formatters.dart';
+import '../../widgets/catalog/catalog_product_grid.dart';
 import '../../widgets/catalog/product_artwork.dart';
 import '../../widgets/catalog/product_card.dart';
 import '../../widgets/gearix_surface.dart';
@@ -42,18 +43,26 @@ class _HomeScreenState extends State<HomeScreen> {
   >
   get _banners => [
     (
-      title: context.l10n.homeSuperDeals,
-      subtitle: context.l10n.catSaveUpTo(
-        widget.store.products
-            .where((product) => product.category == ProductCategory.laptops)
-            .fold<int>(
-              0,
-              (discount, product) => product.discountPercent > discount
-                  ? product.discountPercent
-                  : discount,
+      title: widget.store.isRemoteCatalog
+          ? context.l10n.homeCatalogProducts
+          : context.l10n.homeSuperDeals,
+      subtitle: widget.store.isRemoteCatalog
+          ? context.l10n.homeBrowseLaptopsSubtitle
+          : context.l10n.catSaveUpTo(
+              widget.store.products
+                  .where(
+                    (product) => product.category == ProductCategory.laptops,
+                  )
+                  .fold<int>(
+                    0,
+                    (discount, product) => product.discountPercent > discount
+                        ? product.discountPercent
+                        : discount,
+                  ),
             ),
-      ),
-      tag: context.l10n.homeLimited,
+      tag: widget.store.isRemoteCatalog
+          ? context.l10n.homeCatalogTag
+          : context.l10n.homeLimited,
       category: ProductCategory.laptops,
       gradient: const LinearGradient(
         colors: [Color(0xFF0A1428), Color(0xFF0F3E7A), Color(0xFF15B8FF)],
@@ -145,10 +154,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 .take(6)
                 .toList(growable: false);
 
-            final featuredProducts = widget.store.products
-                .where((p) => p.featured)
-                .take(6)
-                .toList(growable: false);
+            final featuredProducts = widget.store.isRemoteCatalog
+                ? widget.store.products.take(6).toList(growable: false)
+                : widget.store.products
+                      .where((p) => p.featured)
+                      .take(6)
+                      .toList(growable: false);
 
             return CustomScrollView(
               slivers: [
@@ -251,7 +262,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       12,
                     ),
                     child: _SectionHeader(
-                      title: context.l10n.homeFeatured,
+                      title: widget.store.isRemoteCatalog
+                          ? context.l10n.homeCatalogProducts
+                          : context.l10n.homeFeatured,
                       actionLabel: context.l10n.homeExplore,
                       onAction: () {
                         widget.store.resetFilters();
@@ -260,65 +273,112 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                SliverPadding(
-                  padding: EdgeInsets.symmetric(horizontal: contentSide),
-                  sliver: SliverGrid(
-                    gridDelegate: largeText
-                        ? SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount:
-                                ((viewportWidth - contentSide * 2) / 240)
-                                    .floor()
-                                    .clamp(1, 6),
-                            mainAxisExtent: 350,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                          )
-                        : SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 230,
-                            mainAxisExtent: 320,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                          ),
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final product = featuredProducts[index];
-                      final isFav = widget.store.isFavorite(product);
-                      return ProductCard(
-                        product: product,
-                        isFavorite: isFav,
-                        onFavoritePressed: () =>
-                            widget.store.toggleFavorite(product),
-                        onAddToCart: () {
-                          final added = widget.store.addToCart(product);
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  added
-                                      ? context.l10n.homeAdded(product.brand)
-                                      : context.l10n.catCartStockUpdated,
+                if (widget.store.isLoadingProducts)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: contentSide),
+                      child: const SizedBox(
+                        height: 320,
+                        child: CatalogSkeletonGrid(
+                          columns: 2,
+                          extent: 320,
+                          topPadding: 0,
+                          bottomPadding: 0,
+                        ),
+                      ),
+                    ),
+                  )
+                else if (widget.store.productsError != null &&
+                    featuredProducts.isEmpty)
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 220,
+                      child: CatalogEmptyState(
+                        title: context.l10n.catalogLoadFailedTitle,
+                        message: context.l10n.catalogLoadFailedMessage,
+                        action: FilledButton.icon(
+                          onPressed: widget.store.retryLoadProducts,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: Text(context.l10n.catRetry),
+                        ),
+                      ),
+                    ),
+                  )
+                else if (widget.store.productsLoaded &&
+                    featuredProducts.isEmpty)
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 220,
+                      child: CatalogEmptyState(
+                        title: context.l10n.catNoProducts,
+                        message: context.l10n.catNoProductsMessage,
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: EdgeInsets.symmetric(horizontal: contentSide),
+                    sliver: SliverGrid(
+                      gridDelegate: largeText
+                          ? SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount:
+                                  ((viewportWidth - contentSide * 2) / 240)
+                                      .floor()
+                                      .clamp(1, 6),
+                              mainAxisExtent: 350,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 12,
+                            )
+                          : SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 230,
+                              mainAxisExtent: 320,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 12,
+                            ),
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final product = featuredProducts[index];
+                        final isFav = widget.store.isFavorite(product);
+                        return ProductCard(
+                          product: product,
+                          isFavorite: isFav,
+                          onFavoritePressed: () =>
+                              widget.store.toggleFavorite(product),
+                          onAddToCart: () {
+                            final added = widget.store.addToCart(product);
+                            ScaffoldMessenger.of(context)
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    added
+                                        ? context.l10n.homeAdded(
+                                            product.brand.isEmpty
+                                                ? product.name
+                                                : product.brand,
+                                          )
+                                        : context.l10n.catCartStockUpdated,
+                                  ),
+                                  action: added
+                                      ? SnackBarAction(
+                                          label: context.l10n.homeViewCart,
+                                          textColor: gearix.accent,
+                                          onPressed: () => Navigator.pushNamed(
+                                            context,
+                                            AppRoutes.cart,
+                                          ),
+                                        )
+                                      : null,
+                                  behavior: SnackBarBehavior.floating,
+                                  duration: const Duration(seconds: 2),
                                 ),
-                                action: added
-                                    ? SnackBarAction(
-                                        label: context.l10n.homeViewCart,
-                                        textColor: gearix.accent,
-                                        onPressed: () => Navigator.pushNamed(
-                                          context,
-                                          AppRoutes.cart,
-                                        ),
-                                      )
-                                    : null,
-                                behavior: SnackBarBehavior.floating,
-                                duration: const Duration(seconds: 2),
-                              ),
-                            );
-                          return added;
-                        },
-                        onPressed: () => _openProduct(product),
-                      );
-                    }, childCount: featuredProducts.length),
+                              );
+                            return added;
+                          },
+                          onPressed: () => _openProduct(product),
+                        );
+                      }, childCount: featuredProducts.length),
+                    ),
                   ),
-                ),
                 const SliverToBoxAdapter(child: SizedBox(height: 28)),
               ],
             );

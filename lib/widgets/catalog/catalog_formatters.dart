@@ -26,6 +26,7 @@ String productCategoryLabel(BuildContext context, ProductCategory category) =>
       ProductCategory.desktops => context.l10n.catDesktops,
       ProductCategory.components => context.l10n.catComponents,
       ProductCategory.accessories => context.l10n.catAccessories,
+      ProductCategory.unclassified => context.l10n.catUnclassified,
     };
 
 String productSortLabel(BuildContext context, ProductSort sort) =>
