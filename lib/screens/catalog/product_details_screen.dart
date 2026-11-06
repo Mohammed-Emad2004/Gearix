@@ -5,6 +5,7 @@ import '../../l10n/l10n.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/product.dart';
+import '../../models/product_recommendation.dart';
 import '../../models/hardware_specifications.dart';
 import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
@@ -18,6 +19,7 @@ import '../../widgets/catalog/product_artwork.dart';
 import '../../widgets/catalog/product_reviews_section.dart';
 import '../../widgets/catalog/rating_stars.dart';
 import '../../widgets/catalog/hardware_specifications_section.dart';
+import '../../widgets/catalog/recommendation_section.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   const ProductDetailsScreen({
@@ -54,20 +56,48 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     if (widget.store.isRemoteCatalog) {
       _detailsLoading = true;
       _fetchDetails();
+      _loadRecommendations(widget.product.id);
     }
   }
 
+  @override
+  void didUpdateWidget(covariant ProductDetailsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.product.id != widget.product.id &&
+        widget.store.isRemoteCatalog) {
+      _loadedProduct = null;
+      _detailsLoading = true;
+      _detailsFailed = false;
+      _fetchDetails();
+      _loadRecommendations(widget.product.id);
+    }
+  }
+
+  void _loadRecommendations(String rawId) {
+    final id = int.tryParse(rawId);
+    if (id == null || id <= 0) return;
+    widget.store.loadRecommendations(
+      id,
+      RecommendationTrack.directReplacements,
+    );
+    widget.store.loadRecommendations(
+      id,
+      RecommendationTrack.purchaseAlternatives,
+    );
+  }
+
   Future<void> _fetchDetails() async {
+    final requestedId = widget.product.id;
     try {
-      final product = await widget.store.getProductById(widget.product.id);
-      if (!mounted) return;
+      final product = await widget.store.getProductById(requestedId);
+      if (!mounted || widget.product.id != requestedId) return;
       setState(() {
         _loadedProduct = product;
         _detailsFailed = false;
         _detailsLoading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || widget.product.id != requestedId) return;
       setState(() {
         _detailsFailed = true;
         _detailsLoading = false;
@@ -437,7 +467,17 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               const SizedBox(height: 28),
               _buildHardwareSpecifications(),
               const SizedBox(height: 34),
-              _buildRelatedProducts(),
+              if (widget.store.isRemoteCatalog) ...[
+                _buildRecommendationSection(
+                  RecommendationTrack.directReplacements,
+                ),
+                const SizedBox(height: 24),
+                _buildRecommendationSection(
+                  RecommendationTrack.purchaseAlternatives,
+                ),
+              ] else ...[
+                _buildRelatedProducts(),
+              ],
               const SizedBox(height: 36),
               SizedBox(key: _reviewsKey),
               ProductReviewsSection(
@@ -934,6 +974,28 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Widget _buildHardwareSpecifications() => HardwareSpecificationsSection(
     groups: HardwareSpecificationExtractor.extract(_detailProduct),
   );
+
+  Widget _buildRecommendationSection(RecommendationTrack track) {
+    final id = int.tryParse(_detailProduct.id);
+    if (id == null || id <= 0) return const SizedBox.shrink();
+    return RecommendationSection(
+      store: widget.store,
+      productId: id,
+      track: track,
+      onOpen: (recommendation) {
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => ProductDetailsScreen(
+              product: recommendation.product,
+              store: widget.store,
+              onCartRequested: widget.onCartRequested,
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   Widget _buildRelatedProducts() {
     final gearix = context.gearix;

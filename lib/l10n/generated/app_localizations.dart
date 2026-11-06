@@ -1790,6 +1790,102 @@ abstract class AppLocalizations {
   /// **'Related Equipment'**
   String get catRelatedEquipment;
 
+  /// No description provided for @recommendationsDirectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct Replacements'**
+  String get recommendationsDirectTitle;
+
+  /// No description provided for @recommendationsPurchaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Alternatives'**
+  String get recommendationsPurchaseTitle;
+
+  /// No description provided for @recommendationsDirectDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible products to replace this item. Review compatibility notes before choosing.'**
+  String get recommendationsDirectDescription;
+
+  /// No description provided for @recommendationsPurchaseDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Other choices to compare; price and specifications may differ.'**
+  String get recommendationsPurchaseDescription;
+
+  /// No description provided for @recommendationsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No recommendations are available for this product.'**
+  String get recommendationsEmpty;
+
+  /// No description provided for @recommendationsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommendations could not be loaded.'**
+  String get recommendationsError;
+
+  /// No description provided for @recommendationsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get recommendationsRetry;
+
+  /// No description provided for @recommendationsReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this product'**
+  String get recommendationsReason;
+
+  /// No description provided for @recommendationsCompatibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Compatibility'**
+  String get recommendationsCompatibility;
+
+  /// No description provided for @recommendationsCompatibilityConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed compatible'**
+  String get recommendationsCompatibilityConfirmed;
+
+  /// No description provided for @recommendationsCompatibilityConditional.
+  ///
+  /// In en, this message translates to:
+  /// **'Conditional compatibility'**
+  String get recommendationsCompatibilityConditional;
+
+  /// No description provided for @recommendationsCompatibilityIncompatible.
+  ///
+  /// In en, this message translates to:
+  /// **'Incompatible'**
+  String get recommendationsCompatibilityIncompatible;
+
+  /// No description provided for @recommendationsCompatibilityUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Compatibility not evaluated'**
+  String get recommendationsCompatibilityUnknown;
+
+  /// No description provided for @recommendationsWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get recommendationsWarnings;
+
+  /// No description provided for @recommendationsWarningsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Review compatibility notes'**
+  String get recommendationsWarningsAvailable;
+
+  /// No description provided for @recommendationsMoreDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommendation details'**
+  String get recommendationsMoreDetails;
+
   /// No description provided for @catTotalPrice.
   ///
   /// In en, this message translates to:

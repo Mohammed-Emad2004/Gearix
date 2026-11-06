@@ -890,6 +890,56 @@ class AppLocalizationsAr extends AppLocalizations {
   String get catRelatedEquipment => 'منتجات ذات صلة';
 
   @override
+  String get recommendationsDirectTitle => 'بدائل مباشرة';
+
+  @override
+  String get recommendationsPurchaseTitle => 'بدائل للشراء';
+
+  @override
+  String get recommendationsDirectDescription =>
+      'منتجات قد تحل محل هذا المنتج. راجع ملاحظات التوافق قبل الاختيار.';
+
+  @override
+  String get recommendationsPurchaseDescription =>
+      'خيارات أخرى للمقارنة؛ قد يختلف السعر والمواصفات.';
+
+  @override
+  String get recommendationsEmpty => 'لا توجد توصيات متاحة لهذا المنتج.';
+
+  @override
+  String get recommendationsError => 'تعذر تحميل التوصيات.';
+
+  @override
+  String get recommendationsRetry => 'إعادة المحاولة';
+
+  @override
+  String get recommendationsReason => 'سبب الاقتراح';
+
+  @override
+  String get recommendationsCompatibility => 'التوافق';
+
+  @override
+  String get recommendationsCompatibilityConfirmed => 'توافق مؤكد';
+
+  @override
+  String get recommendationsCompatibilityConditional => 'توافق مشروط';
+
+  @override
+  String get recommendationsCompatibilityIncompatible => 'غير متوافق';
+
+  @override
+  String get recommendationsCompatibilityUnknown => 'لم يتم تقييم التوافق';
+
+  @override
+  String get recommendationsWarnings => 'ملاحظات';
+
+  @override
+  String get recommendationsWarningsAvailable => 'راجع ملاحظات التوافق';
+
+  @override
+  String get recommendationsMoreDetails => 'تفاصيل التوصية';
+
+  @override
   String get catTotalPrice => 'السعر الإجمالي';
 
   @override

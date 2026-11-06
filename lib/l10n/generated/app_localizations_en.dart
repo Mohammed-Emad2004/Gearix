@@ -892,6 +892,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catRelatedEquipment => 'Related Equipment';
 
   @override
+  String get recommendationsDirectTitle => 'Direct Replacements';
+
+  @override
+  String get recommendationsPurchaseTitle => 'Purchase Alternatives';
+
+  @override
+  String get recommendationsDirectDescription =>
+      'Possible products to replace this item. Review compatibility notes before choosing.';
+
+  @override
+  String get recommendationsPurchaseDescription =>
+      'Other choices to compare; price and specifications may differ.';
+
+  @override
+  String get recommendationsEmpty =>
+      'No recommendations are available for this product.';
+
+  @override
+  String get recommendationsError => 'Recommendations could not be loaded.';
+
+  @override
+  String get recommendationsRetry => 'Retry';
+
+  @override
+  String get recommendationsReason => 'Why this product';
+
+  @override
+  String get recommendationsCompatibility => 'Compatibility';
+
+  @override
+  String get recommendationsCompatibilityConfirmed => 'Confirmed compatible';
+
+  @override
+  String get recommendationsCompatibilityConditional =>
+      'Conditional compatibility';
+
+  @override
+  String get recommendationsCompatibilityIncompatible => 'Incompatible';
+
+  @override
+  String get recommendationsCompatibilityUnknown =>
+      'Compatibility not evaluated';
+
+  @override
+  String get recommendationsWarnings => 'Notes';
+
+  @override
+  String get recommendationsWarningsAvailable => 'Review compatibility notes';
+
+  @override
+  String get recommendationsMoreDetails => 'Recommendation details';
+
+  @override
   String get catTotalPrice => 'TOTAL PRICE';
 
   @override

@@ -258,12 +258,112 @@ public class RecommendationMappingTests
         using var client = PythonClient(handler);
         var service = new RecommendationService(client, NullLogger<RecommendationService>.Instance);
 
-        var result = await service.GetDirectReplacementsAsync(43);
+        await Assert.ThrowsAsync<RecommendationServiceUnavailableException>(
+            () => service.GetDirectReplacementsAsync(43));
+    }
 
-        Assert.NotNull(result);
-        Assert.Equal(43, result.ProductId);
-        Assert.Equal("direct_replacement", result.Track);
-        Assert.Empty(result.Recommendations);
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.GatewayTimeout, HttpStatusCode.GatewayTimeout)]
+    [InlineData(HttpStatusCode.InternalServerError, HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.TooManyRequests, HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.NotFound, HttpStatusCode.NotFound)]
+    public async Task Upstream_http_failures_map_to_structured_public_errors(
+        HttpStatusCode pythonStatus,
+        HttpStatusCode publicStatus)
+    {
+        await using var host = await ApiHost.StartAsync((_, _) => Task.FromResult(
+            new HttpResponseMessage(pythonStatus)
+            {
+                Content = new StringContent("private.invalid internal secret")
+            }));
+
+        using var response = await host.Client.GetAsync("/api/Recommendations/replacements/43");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(publicStatus, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.DoesNotContain("private.invalid", body);
+        Assert.DoesNotContain("internal secret", body);
+    }
+
+    [Fact]
+    public async Task Python_timeout_returns_504_problem_details()
+    {
+        await using var host = await ApiHost.StartAsync(
+            async (_, cancellationToken) =>
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                return new HttpResponseMessage(HttpStatusCode.OK);
+            },
+            TimeSpan.FromMilliseconds(80));
+
+        using var response = await host.Client.GetAsync("/api/Recommendations/alternatives/43");
+        var problem = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
+
+        Assert.Equal(HttpStatusCode.GatewayTimeout, response.StatusCode);
+        Assert.Equal(504, problem["status"]!.GetValue<int>());
+        Assert.Equal("Recommendation service timed out", problem["title"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Caller_cancellation_is_propagated_and_not_reported_as_timeout()
+    {
+        using var handler = new PythonHandler(async (_, cancellationToken) =>
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        });
+        using var client = PythonClient(handler);
+        var service = new RecommendationService(client, NullLogger<RecommendationService>.Instance);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => service.GetPurchaseAlternativesAsync(43, cancellationToken: cancellation.Token));
+        Assert.True(handler.CancellationObserved);
+    }
+
+    [Fact]
+    public async Task Replacement_success_is_independent_of_alternative_failure()
+    {
+        var fixture = Fixture("direct_replacement");
+        var pythonHandler = new PythonHandler(async (request, cancellationToken) =>
+        {
+            var body = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!;
+            if (body["track"]!.GetValue<string>() == "direct_replacement")
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(fixture.ToJsonString(), Encoding.UTF8, "application/json")
+                };
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+            {
+                Content = new StringContent("Python unavailable")
+            };
+        });
+        await using var host = await ApiHost.StartAsync(pythonHandler);
+        var productId = fixture["product_id"]!.GetValue<int>();
+
+        using var replacement = await host.Client.GetAsync($"/api/Recommendations/replacements/{productId}");
+        using var alternative = await host.Client.GetAsync($"/api/Recommendations/alternatives/{productId}");
+
+        Assert.Equal(HttpStatusCode.OK, replacement.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, alternative.StatusCode);
+    }
+
+    [Fact]
+    public async Task Invalid_product_route_and_top_k_keep_existing_validation()
+    {
+        await using var host = await ApiHost.StartAsync(LoadFixture("direct_replacement"));
+
+        using var invalidId = await host.Client.GetAsync("/api/Recommendations/replacements/0");
+        using var invalidTopK = await host.Client.GetAsync("/api/Recommendations/replacements/43?topK=51");
+
+        Assert.Equal(HttpStatusCode.NotFound, invalidId.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidTopK.StatusCode);
+        Assert.Null(host.Handler.Method);
     }
 
     private static string LoadFixture(string track) => File.ReadAllText(Path.Combine(
@@ -272,9 +372,10 @@ public class RecommendationMappingTests
 
     private static JsonObject Fixture(string track) => JsonNode.Parse(LoadFixture(track))!.AsObject();
 
-    private static HttpClient PythonClient(PythonHandler handler) => new(handler, disposeHandler: false)
+    private static HttpClient PythonClient(PythonHandler handler, TimeSpan? timeout = null) => new(handler, disposeHandler: false)
     {
-        BaseAddress = new Uri("http://python-test")
+        BaseAddress = new Uri("http://python-test"),
+        Timeout = timeout ?? TimeSpan.FromSeconds(5)
     };
 
     private static async Task AssertInvalidResponse(HttpResponseMessage response, string? field = null)
@@ -283,8 +384,8 @@ public class RecommendationMappingTests
         var problem = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
         Assert.Equal(502, problem["status"]!.GetValue<int>());
         Assert.Equal("Invalid recommendation engine response", problem["title"]!.GetValue<string>());
-        Assert.Contains("Invalid recommendation engine response", problem["detail"]!.GetValue<string>());
-        if (field is not null) Assert.Contains(field, problem["detail"]!.GetValue<string>());
+        Assert.Equal("The recommendation service returned an invalid response.", problem["detail"]!.GetValue<string>());
+        if (field is not null) Assert.DoesNotContain(field, problem["detail"]!.GetValue<string>());
     }
 
     private static void AssertPublicResponse(JsonObject expected, JsonObject actual)
@@ -309,21 +410,35 @@ public class RecommendationMappingTests
         }
     }
 
-    private sealed class PythonHandler(string json, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
+    private sealed class PythonHandler : HttpMessageHandler
     {
+        private readonly Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> _respond;
+
+        public PythonHandler(string json, HttpStatusCode status = HttpStatusCode.OK)
+            : this((_, _) => Task.FromResult(new HttpResponseMessage(status)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            }))
+        {
+        }
+
+        public PythonHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond)
+        {
+            _respond = respond;
+        }
+
         public HttpMethod? Method { get; private set; }
         public string? Path { get; private set; }
         public string? RequestBody { get; private set; }
+        public bool CancellationObserved { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Method = request.Method;
             Path = request.RequestUri!.AbsolutePath;
             RequestBody = await request.Content!.ReadAsStringAsync(cancellationToken);
-            return new HttpResponseMessage(status)
-            {
-                Content = new StringContent(json, Encoding.UTF8, "application/json")
-            };
+            using var registration = cancellationToken.Register(() => CancellationObserved = true);
+            return await _respond(request, cancellationToken);
         }
     }
 
@@ -335,7 +450,16 @@ public class RecommendationMappingTests
         public static async Task<ApiHost> StartAsync(string pythonJson)
         {
             var handler = new PythonHandler(pythonJson);
-            var pythonClient = PythonClient(handler);
+            return await StartAsync(handler);
+        }
+
+        public static Task<ApiHost> StartAsync(
+            Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> responder,
+            TimeSpan? timeout = null) => StartAsync(new PythonHandler(responder), timeout);
+
+        public static async Task<ApiHost> StartAsync(PythonHandler handler, TimeSpan? timeout = null)
+        {
+            var pythonClient = PythonClient(handler, timeout);
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseTestServer();
             builder.Services.AddControllers().AddApplicationPart(typeof(RecommendationsController).Assembly);

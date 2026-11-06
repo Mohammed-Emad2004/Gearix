@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 
@@ -8,9 +9,11 @@ import '../core/network/api_exception.dart';
 import '../data/mock_products.dart';
 import '../data/mock_reviews.dart';
 import '../data/repositories/product_repository.dart';
+import '../data/repositories/recommendation_repository.dart';
 import '../models/address.dart';
 import '../models/cart_line.dart';
 import '../models/product.dart';
+import '../models/product_recommendation.dart';
 import '../models/review.dart';
 import '../l10n/generated/app_localizations_ar.dart';
 
@@ -18,10 +21,14 @@ class AppStore extends ChangeNotifier {
   AppStore({
     List<Product> products = mockProducts,
     ProductRepository? productRepository,
+    RecommendationRepository? recommendationRepository,
     ProductCategory? initialCategory,
     bool enablePersistence = true,
   }) : _products = List<Product>.of(products),
        _productRepository = productRepository,
+       // Keep the public named constructor argument available to callers.
+       // ignore: prefer_initializing_formals
+       _recommendationRepository = recommendationRepository,
        // Keep the public constructor name stable for existing callers.
        // ignore: prefer_initializing_formals
        _enablePersistence = enablePersistence,
@@ -41,6 +48,10 @@ class AppStore extends ChangeNotifier {
 
   final List<Product> _products;
   final ProductRepository? _productRepository;
+  final RecommendationRepository? _recommendationRepository;
+  final Map<_RecommendationKey, RecommendationState> _recommendationStates = {};
+  final Map<_RecommendationKey, Future<void>> _recommendationRequests = {};
+  final Map<_RecommendationKey, DateTime> _recommendationLoadedAt = {};
   final bool _enablePersistence;
   final Set<String> _favoriteIds = <String>{};
   final Map<String, int> _cartQuantities = <String, int>{};
@@ -93,6 +104,86 @@ class AppStore extends ChangeNotifier {
   bool get productsLoaded => _productsLoaded;
   String? get productsError => _productsError;
   bool get isRemoteCatalog => _productRepository != null;
+
+  RecommendationState recommendationsFor(
+    int productId,
+    RecommendationTrack track,
+  ) =>
+      _recommendationStates[_RecommendationKey(productId, track)] ??
+      const RecommendationState();
+
+  Future<void> loadRecommendations(int productId, RecommendationTrack track) =>
+      _loadRecommendations(productId, track, force: false);
+
+  Future<void> retryRecommendations(int productId, RecommendationTrack track) =>
+      _loadRecommendations(productId, track, force: true);
+
+  Future<void> _loadRecommendations(
+    int productId,
+    RecommendationTrack track, {
+    required bool force,
+  }) {
+    if (_storeDisposed || productId <= 0 || _recommendationRepository == null) {
+      return Future.value();
+    }
+    final key = _RecommendationKey(productId, track);
+    final pending = _recommendationRequests[key];
+    if (pending != null) return pending;
+    final previous = _recommendationStates[key] ?? const RecommendationState();
+    final loadedAt = _recommendationLoadedAt[key];
+    if (previous.hasLoaded &&
+        !force &&
+        loadedAt != null &&
+        DateTime.now().difference(loadedAt) < const Duration(minutes: 5)) {
+      return Future.value();
+    }
+    final completer = Completer<void>();
+    final request = completer.future;
+    _recommendationRequests[key] = request;
+    _recommendationStates[key] = RecommendationState(
+      isLoading: true,
+      items: previous.items,
+    );
+    notifyListeners();
+    _fetchRecommendations(key).whenComplete(() {
+      if (identical(_recommendationRequests[key], request)) {
+        _recommendationRequests.remove(key);
+      }
+      completer.complete();
+    });
+    return request;
+  }
+
+  Future<void> _fetchRecommendations(_RecommendationKey key) async {
+    try {
+      final items = await _recommendationRepository!.getRecommendations(
+        productId: key.productId,
+        track: key.track,
+      );
+      if (_storeDisposed) return;
+      _recommendationStates[key] = RecommendationState(
+        hasLoaded: true,
+        items: items,
+      );
+      _recommendationLoadedAt[key] = DateTime.now();
+    } on ApiException catch (error) {
+      if (_storeDisposed) return;
+      _recommendationLoadedAt.remove(key);
+      _recommendationStates[key] = RecommendationState(
+        hasLoaded: false,
+        items: const [],
+        error: error.message,
+      );
+    } catch (_) {
+      if (_storeDisposed) return;
+      _recommendationLoadedAt.remove(key);
+      _recommendationStates[key] = const RecommendationState(
+        error: 'Recommendations could not be loaded. Please retry.',
+      );
+    } finally {
+      if (!_storeDisposed) notifyListeners();
+    }
+  }
 
   Future<void> loadProducts() => _loadProducts(force: false);
 
@@ -728,4 +819,20 @@ class AppStore extends ChangeNotifier {
       ProductCategory.unclassified => labels.catUnclassified,
     };
   }
+}
+
+class _RecommendationKey {
+  const _RecommendationKey(this.productId, this.track);
+
+  final int productId;
+  final RecommendationTrack track;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _RecommendationKey &&
+      other.productId == productId &&
+      other.track == track;
+
+  @override
+  int get hashCode => Object.hash(productId, track);
 }

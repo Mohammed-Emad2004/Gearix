@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -23,8 +24,11 @@ namespace Shopify.Api.Controllers
         /// </summary>
         [HttpGet("replacements/{productId:int:min(1)}")]
         [ProducesResponseType(typeof(RecommendationResponseDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status504GatewayTimeout)]
         public async Task<IActionResult> GetDirectReplacements(
             int productId,
             [FromQuery] int topK = 5,
@@ -35,8 +39,12 @@ namespace Shopify.Api.Controllers
                 return BadRequest("topK must be between 1 and 50.");
             }
 
-            return await RecommendationResultAsync(() =>
-                _recommendationService.GetDirectReplacementsAsync(productId, topK, excludeOutOfStock));
+            return await RecommendationResultAsync(cancellationToken =>
+                _recommendationService.GetDirectReplacementsAsync(
+                    productId,
+                    topK,
+                    excludeOutOfStock,
+                    cancellationToken));
         }
 
         /// <summary>
@@ -44,8 +52,11 @@ namespace Shopify.Api.Controllers
         /// </summary>
         [HttpGet("alternatives/{productId:int:min(1)}")]
         [ProducesResponseType(typeof(RecommendationResponseDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status504GatewayTimeout)]
         public async Task<IActionResult> GetPurchaseAlternatives(
             int productId,
             [FromQuery] int topK = 5,
@@ -56,8 +67,12 @@ namespace Shopify.Api.Controllers
                 return BadRequest("topK must be between 1 and 50.");
             }
 
-            return await RecommendationResultAsync(() =>
-                _recommendationService.GetPurchaseAlternativesAsync(productId, topK, excludeOutOfStock));
+            return await RecommendationResultAsync(cancellationToken =>
+                _recommendationService.GetPurchaseAlternativesAsync(
+                    productId,
+                    topK,
+                    excludeOutOfStock,
+                    cancellationToken));
         }
 
         /// <summary>
@@ -79,26 +94,56 @@ namespace Shopify.Api.Controllers
                 return BadRequest("TopK must be between 1 and 50.");
             }
 
-            return await RecommendationResultAsync(() => _recommendationService.GetRecommendationsAsync(
-                request.ProductId,
-                request.Track,
-                request.TopK,
-                request.ExcludeOutOfStock
-            ));
+            return await RecommendationResultAsync(cancellationToken =>
+                _recommendationService.GetRecommendationsAsync(
+                    request.ProductId,
+                    request.Track,
+                    request.TopK,
+                    request.ExcludeOutOfStock,
+                    cancellationToken));
         }
 
-        private async Task<IActionResult> RecommendationResultAsync(Func<Task<RecommendationResponseDTO?>> getResult)
+        private async Task<IActionResult> RecommendationResultAsync(
+            Func<CancellationToken, Task<RecommendationResponseDTO?>> getResult)
         {
             try
             {
-                return Ok(await getResult());
+                return Ok(await getResult(HttpContext.RequestAborted));
             }
-            catch (RecommendationResponseException ex)
+            catch (RecommendationProductNotFoundException)
+            {
+                return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Product not found",
+                    detail: "The requested product was not found in the recommendation catalog.");
+            }
+            catch (RecommendationServiceUnavailableException)
+            {
+                return Problem(
+                    statusCode: StatusCodes.Status503ServiceUnavailable,
+                    title: "Recommendation service unavailable",
+                    detail: "Recommendations are temporarily unavailable. Please retry shortly.");
+            }
+            catch (RecommendationServiceTimeoutException)
+            {
+                return Problem(
+                    statusCode: StatusCodes.Status504GatewayTimeout,
+                    title: "Recommendation service timed out",
+                    detail: "The recommendation service did not respond in time. Please retry.");
+            }
+            catch (RecommendationResponseException)
             {
                 return Problem(
                     statusCode: StatusCodes.Status502BadGateway,
                     title: "Invalid recommendation engine response",
-                    detail: ex.Message);
+                    detail: "The recommendation service returned an invalid response.");
+            }
+            catch (RecommendationUpstreamException)
+            {
+                return Problem(
+                    statusCode: StatusCodes.Status502BadGateway,
+                    title: "Recommendation service error",
+                    detail: "The recommendation service returned an unexpected response.");
             }
         }
     }
