@@ -156,7 +156,7 @@ namespace Shopify.Api.Controllers
 
             var user = new ApplicationUser
             {
-                UserName = $"{loginProvider.ToLowerInvariant()}:{identity.ProviderUserId}",
+                UserName = $"{loginProvider.ToLowerInvariant()}_{identity.ProviderUserId}",
                 Email = identity.Email,
                 EmailConfirmed = identity.EmailVerified,
                 FirstName = identity.FirstName ?? string.Empty,
@@ -165,7 +165,11 @@ namespace Shopify.Api.Controllers
             var created = await _userManager.CreateAsync(user);
             if (!created.Succeeded)
             {
-                _logger.LogWarning("External account creation was rejected for provider {Provider}.", loginProvider);
+                foreach (var error in created.Errors)
+                    _logger.LogWarning(
+                        "External account creation was rejected for provider {Provider} with Identity error code {IdentityErrorCode}.",
+                        loginProvider,
+                        error.Code);
                 return Problem(statusCode: StatusCodes.Status409Conflict,
                     title: "The external account could not be created.");
             }
@@ -177,7 +181,11 @@ namespace Shopify.Api.Controllers
                 await _userManager.DeleteAsync(user);
                 var concurrentLogin = await _userManager.FindByLoginAsync(loginProvider, identity.ProviderUserId);
                 if (concurrentLogin != null) return CreateGearixToken(concurrentLogin);
-                _logger.LogWarning("External identity could not be linked for provider {Provider}.", loginProvider);
+                foreach (var error in linked.Errors)
+                    _logger.LogWarning(
+                        "External identity could not be linked for provider {Provider} with Identity error code {IdentityErrorCode}.",
+                        loginProvider,
+                        error.Code);
                 return Problem(statusCode: StatusCodes.Status409Conflict,
                     title: "The external identity could not be linked.");
             }

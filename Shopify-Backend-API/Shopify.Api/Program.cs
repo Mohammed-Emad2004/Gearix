@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Shopify.Api.Fillters;
 using Shopify.Application.IReposatory;
@@ -24,6 +25,15 @@ namespace Shopify.Api
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+
+            // The Windows Event Log source may be unavailable to non-admin developers.
+            // Keep local diagnostics without registering the Event Log provider.
+            if (builder.Environment.IsDevelopment())
+            {
+                builder.Logging.ClearProviders();
+                builder.Logging.AddConsole();
+                builder.Logging.AddDebug();
+            }
 
             // Controllers
             builder.Services.AddControllers();

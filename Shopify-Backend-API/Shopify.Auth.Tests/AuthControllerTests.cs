@@ -55,9 +55,13 @@ public sealed class AuthControllerTests
             .ExternalLogin(new ExternalLoginDTO { Provider = "google", Credential = "provider-token" }, CancellationToken.None));
         Assert.NotNull(result.Value!.GetType().GetProperty("Token")!.GetValue(result.Value));
         var user = Assert.Single(users.AllUsers);
+        Assert.Equal("google_google-subject", user.UserName);
+        Assert.DoesNotContain(':', user.UserName!);
         Assert.True(user.EmailConfirmed);
         Assert.Equal("Ada", user.FirstName);
-        Assert.Contains(users.Logins, login => login.Login.ProviderKey == "google-subject");
+        var login = Assert.Single(users.Logins).Login;
+        Assert.Equal("Google", login.LoginProvider);
+        Assert.Equal("google-subject", login.ProviderKey);
     }
 
     [Fact]
