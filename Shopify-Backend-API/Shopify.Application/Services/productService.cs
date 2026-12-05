@@ -17,7 +17,7 @@ namespace Shopify.Application.Services
             _productReposatory = productReposatory;
             
         }
-        public async Task<bool> CreateAsync(CreateProductDTO dto)
+        public async Task<ProductCreateResult?> CreateAsync(CreateProductDTO dto)
         {
             var product = new Product()
             {
@@ -27,9 +27,7 @@ namespace Shopify.Application.Services
                 StockQuantity = dto.StockQuantity,
                 CategoryId = dto.CategoryId,
             };
-          var result= await _productReposatory.AddOrUpdateAsync(product);
-
-            return result;
+          return await _productReposatory.CreateAsync(product);
            
         }
 
@@ -110,33 +108,19 @@ namespace Shopify.Application.Services
 
         public async Task<bool> UpdateAsync(int id, UpdateProductDTO dto)
         {
-            // search
-            var Product= await _productReposatory.GetByIdAsync(id);
-
-
-            // check
-           
-            if(Product != null)
+            var product = new Product
             {
-
-
-
-                Product.Name = dto.Name;
-                Product.Price = dto.Price;
-                Product.CategoryId = dto.CategoryId;
-                Product.StockQuantity = dto.StockQuantity;
-                Product.Description = dto.Description;
-
-                // arrow update to repo
-                await _productReposatory.UpdateAsync(Product);
-                return true;
-
-
-            }
-            return false;
-
-           
+                Id = id,
+                Name = dto.Name,
+                Price = dto.Price,
+                CategoryId = dto.CategoryId,
+                Description = dto.Description
+            };
+            return await _productReposatory.UpdateAsync(product);
         }
+
+        public Task<StockMutationResult> AdjustStockAsync(int productId, int quantityDelta) =>
+            _productReposatory.AdjustStockAsync(productId, quantityDelta);
 
     }
 }

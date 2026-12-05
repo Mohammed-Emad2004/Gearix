@@ -1,0 +1,19 @@
+namespace Shopify.Domain.Entities;
+
+public sealed class PaymentTransaction
+{
+    public Guid Id { get; set; }
+    public int OrderId { get; set; }
+    public Order Order { get; set; } = null!;
+    public Guid PaymentAttemptId { get; set; }
+    public PaymentAttempt PaymentAttempt { get; set; } = null!;
+    public string Provider { get; set; } = string.Empty;
+    public string ProviderTransactionReference { get; set; } = string.Empty;
+    public string Type { get; set; } = PaymentTransactionTypes.Charge;
+    public string Status { get; set; } = PaymentTransactionStatuses.Succeeded;
+    public long AmountMinor { get; set; }
+    public string CurrencyCode { get; set; } = string.Empty;
+    public DateTime ProviderTransactionAtUtc { get; set; }
+    public DateTime VerifiedAtUtc { get; set; }
+    public Guid? RelatedTransactionId { get; set; }
+}

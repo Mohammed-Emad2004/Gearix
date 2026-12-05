@@ -1,0 +1,202 @@
+using System.Net;
+using Shopify.Application.DTO.Orders;
+using Shopify.Application.Services;
+using Shopify.Domain.Entities;
+using Xunit;
+
+namespace Shopify.Auth.Tests;
+
+public sealed class OrderCheckoutServiceTests
+{
+    [Fact]
+    public void MoneyConvertsExactlyToAndFromMinorUnits()
+    {
+        Assert.Equal(4500000L, Money.ToMinorUnits(45000m));
+        Assert.Equal(45000m, Money.FromMinorUnits(4500000L));
+    }
+
+    [Fact]
+    public void MoneyRejectsFractionsBeyondCurrencyPrecision()
+    {
+        Assert.Throws<ArgumentException>(() => Money.ToMinorUnits(1.001m));
+    }
+
+    [Fact]
+    public async Task QuoteUsesCurrentProductPricesAndDevelopmentCheckoutRules()
+    {
+        var repository = new FakeCheckoutRepository();
+        var service = CreateService(repository);
+
+        var quote = await service.CreateQuoteAsync("user-1", Request("GEARIX10", "express"), CancellationToken.None);
+
+        Assert.Equal("EGP", quote.Currency);
+        Assert.Equal(1500m, quote.Subtotal);
+        Assert.Equal(150m, quote.Discount);
+        Assert.Equal(120m, quote.Shipping);
+        Assert.Equal(0m, quote.Tax);
+        Assert.Equal(1470m, quote.Total);
+        Assert.Equal(200, quote.Items.Single().AvailableQuantity);
+    }
+
+    [Fact]
+    public async Task DuplicateProductLinesAreRejected()
+    {
+        var service = CreateService(new FakeCheckoutRepository());
+        var request = Request();
+        request.Items.Add(new OrderLineRequest { ProductId = 10, Quantity = 1 });
+
+        var exception = await Assert.ThrowsAsync<OrderCheckoutException>(() =>
+            service.CreateQuoteAsync("user-1", request, CancellationToken.None));
+
+        Assert.Equal(HttpStatusCode.BadRequest, exception.StatusCode);
+    }
+
+    [Fact]
+    public async Task MissingProductsAreRejected()
+    {
+        var repository = new FakeCheckoutRepository { Lines = [] };
+        var service = CreateService(repository);
+
+        var exception = await Assert.ThrowsAsync<OrderCheckoutException>(() =>
+            service.CreateQuoteAsync("user-1", Request(), CancellationToken.None));
+
+        Assert.Equal(HttpStatusCode.BadRequest, exception.StatusCode);
+    }
+
+    [Fact]
+    public async Task PriceChangeAfterQuoteRequiresExplicitRefresh()
+    {
+        var repository = new FakeCheckoutRepository();
+        var service = CreateService(repository);
+        var request = Request();
+        var quote = await service.CreateQuoteAsync("user-1", request, CancellationToken.None);
+        var createRequest = CreateRequest(request, quote.QuoteToken);
+        repository.Lines = [new CheckoutLineSnapshot(10, "Test product", 1600m, 1, 200)];
+
+        var exception = await Assert.ThrowsAsync<OrderCheckoutException>(() =>
+            service.CreateOrderAsync("user-1", "key-1", createRequest, CancellationToken.None));
+
+        Assert.Equal(HttpStatusCode.Conflict, exception.StatusCode);
+        Assert.Equal(0, repository.CreateCalls);
+    }
+
+    [Fact]
+    public async Task RepeatedIdempotencyKeyReturnsSamePersistedOrderResult()
+    {
+        var repository = new FakeCheckoutRepository();
+        var service = CreateService(repository);
+        var request = Request();
+        var quote = await service.CreateQuoteAsync("user-1", request, CancellationToken.None);
+        var createRequest = CreateRequest(request, quote.QuoteToken);
+
+        var first = await service.CreateOrderAsync("user-1", "key-1", createRequest, CancellationToken.None);
+        var second = await service.CreateOrderAsync("user-1", "key-1", createRequest, CancellationToken.None);
+
+        Assert.Equal(first.OrderId, second.OrderId);
+        Assert.Equal(1, repository.CreateCalls);
+        Assert.Equal("Unpaid", first.PaymentStatus);
+        Assert.Equal(0m, first.ConfirmedPaidAmount);
+        Assert.Equal(first.Total, first.RemainingAmount);
+    }
+
+    private static OrderCheckoutService CreateService(FakeCheckoutRepository repository) => new(
+        repository, new FakeQuoteTokens(), new OrderCheckoutOptions
+        {
+            ReservationMinutes = 30,
+            QuoteLifetimeMinutes = 5,
+            MaxQuantityPerLine = 100,
+            MaxLines = 50,
+            StandardShippingAmount = 0m,
+            ExpressShippingAmount = 120m,
+            TaxRate = 0m,
+            EnableDemoPromotions = true
+        });
+
+    private static OrderCheckoutRequest Request(string? promo = null, string shipping = "standard") => new()
+    {
+        Items = [new OrderLineRequest { ProductId = 10, Quantity = 1 }],
+        ShippingOptionId = shipping,
+        PromotionCode = promo,
+        CustomerName = "Test Customer",
+        CustomerEmail = "test@example.test",
+        CustomerPhone = "+201000000000",
+        ShippingStreet = "Example Street",
+        ShippingBuilding = "Apt 1",
+        ShippingCity = "Cairo",
+        ShippingGovernorate = "Cairo"
+    };
+
+    private static CreateOrderRequest CreateRequest(OrderCheckoutRequest request, string token) => new()
+    {
+        Items = request.Items,
+        ShippingOptionId = request.ShippingOptionId,
+        PromotionCode = request.PromotionCode,
+        CustomerName = request.CustomerName,
+        CustomerEmail = request.CustomerEmail,
+        CustomerPhone = request.CustomerPhone,
+        ShippingStreet = request.ShippingStreet,
+        ShippingBuilding = request.ShippingBuilding,
+        ShippingCity = request.ShippingCity,
+        ShippingGovernorate = request.ShippingGovernorate,
+        QuoteToken = token
+    };
+
+    private sealed class FakeQuoteTokens : ICheckoutQuoteTokenService
+    {
+        private readonly Dictionary<string, (string User, string Request, string Calculation, DateTime Expires)> _values = [];
+        public string Protect(string userId, string requestFingerprint, string calculationFingerprint, DateTime expiresAtUtc)
+        {
+            var token = Guid.NewGuid().ToString("N");
+            _values[token] = (userId, requestFingerprint, calculationFingerprint, expiresAtUtc);
+            return token;
+        }
+        public bool TryUnprotect(string token, out string userId, out string requestFingerprint, out string calculationFingerprint, out DateTime expiresAtUtc)
+        {
+            if (_values.TryGetValue(token, out var value))
+            {
+                userId = value.User; requestFingerprint = value.Request;
+                calculationFingerprint = value.Calculation; expiresAtUtc = value.Expires;
+                return true;
+            }
+            userId = requestFingerprint = calculationFingerprint = string.Empty;
+            expiresAtUtc = DateTime.MinValue;
+            return false;
+        }
+    }
+
+    private sealed class FakeCheckoutRepository : IOrderCheckoutRepository
+    {
+        private readonly Dictionary<(string User, string Key), (string Fingerprint, OrderSummaryResponse Order)> _orders = [];
+        public IReadOnlyList<CheckoutLineSnapshot> Lines { get; set; } =
+            [new CheckoutLineSnapshot(10, "Test product", 1500m, 1, 200)];
+        public int CreateCalls { get; private set; }
+
+        public Task<IReadOnlyList<CheckoutLineSnapshot>> LoadLinesAsync(IReadOnlyList<OrderLineRequest> items, CancellationToken cancellationToken) => Task.FromResult(Lines);
+
+        public Task<OrderSummaryResponse?> FindIdempotentOrderAsync(string userId, string idempotencyKey, string requestFingerprint, CancellationToken cancellationToken)
+        {
+            if (!_orders.TryGetValue((userId, idempotencyKey), out var existing)) return Task.FromResult<OrderSummaryResponse?>(null);
+            if (existing.Fingerprint != requestFingerprint)
+                throw new OrderCheckoutException(HttpStatusCode.Conflict, "Idempotency key conflict.");
+            return Task.FromResult<OrderSummaryResponse?>(existing.Order);
+        }
+
+        public Task<OrderSummaryResponse> CreateOrderAtomicallyAsync(string userId, string idempotencyKey, string requestFingerprint, CheckoutCalculation calculation, OrderCheckoutRequest request, DateTime nowUtc, DateTime reservationExpiresAtUtc, CancellationToken cancellationToken)
+        {
+            CreateCalls++;
+            var order = new OrderSummaryResponse(1, nowUtc, "PendingPayment", "Unpaid", "EGP",
+                calculation.Subtotal, calculation.Discount, calculation.Shipping, calculation.Tax,
+                calculation.Total, 0m, calculation.Total, reservationExpiresAtUtc,
+                request.CustomerName, request.CustomerEmail, request.CustomerPhone,
+                request.ShippingStreet, request.ShippingBuilding, request.ShippingCity, request.ShippingGovernorate,
+                calculation.Lines.Select(x => new OrderLineResponse(x.ProductId, x.ProductName, x.Quantity, null, x.UnitPrice, x.UnitPrice * x.Quantity)).ToArray());
+            _orders[(userId, idempotencyKey)] = (requestFingerprint, order);
+            return Task.FromResult(order);
+        }
+
+        public Task<PagedOrdersResponse> GetOrdersAsync(string userId, int page, int pageSize, CancellationToken cancellationToken) => throw new NotImplementedException();
+        public Task<OrderSummaryResponse?> GetOrderAsync(string userId, int orderId, CancellationToken cancellationToken) => throw new NotImplementedException();
+        public Task<OrderSummaryResponse> CancelOrderAsync(string userId, int orderId, DateTime nowUtc, CancellationToken cancellationToken) => throw new NotImplementedException();
+        public Task<int> ExpireDueOrdersAsync(DateTime nowUtc, CancellationToken cancellationToken) => throw new NotImplementedException();
+    }
+}

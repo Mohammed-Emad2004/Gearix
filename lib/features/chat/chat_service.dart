@@ -65,6 +65,7 @@ class ChatService implements ChatClient {
     String? model,
     bool allowDirectProvider = const bool.fromEnvironment(
       'GEARIX_ALLOW_DIRECT_AI',
+      defaultValue: false,
     ),
   }) : _timeout = timeout,
        _maxHistoryTurns = maxHistoryTurns {
@@ -77,7 +78,12 @@ class ChatService implements ChatClient {
     final configuredKey =
         (apiKey ?? const String.fromEnvironment('GEMINI_API_KEY')).trim();
     final configuredModel =
-        (model ?? const String.fromEnvironment('GEMINI_MODEL')).trim();
+        (model ??
+                const String.fromEnvironment(
+                  'GEMINI_MODEL',
+                  defaultValue: 'gemini-3.1-flash-lite',
+                ))
+            .trim();
     _provider = provider;
     if (_provider == null &&
         allowDirectProvider &&

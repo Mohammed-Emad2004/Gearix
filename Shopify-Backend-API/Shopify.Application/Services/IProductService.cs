@@ -13,10 +13,12 @@ namespace Shopify.Application.Services
 
         Task<ProductDTO?> GetByIdAsync(int id);
 
-        Task<bool> CreateAsync(CreateProductDTO dto);
+        Task<ProductCreateResult?> CreateAsync(CreateProductDTO dto);
 
         Task<bool> UpdateAsync(int id, UpdateProductDTO dto);
 
         Task<ProductDTO?> DeleteAsync(int id);
+
+        Task<StockMutationResult> AdjustStockAsync(int productId, int quantityDelta);
     }
 }

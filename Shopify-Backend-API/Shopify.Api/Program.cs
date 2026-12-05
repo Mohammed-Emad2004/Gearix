@@ -1,13 +1,18 @@
 using System;
 using System.Text;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Shopify.Api.Fillters;
 using Shopify.Application.IReposatory;
@@ -17,6 +22,8 @@ using Shopify.Infrastructure.Persistence;
 using Shopify.Infrastructure.Reposatory;
 using Shopify.Infrastructure.Services;
 using Shopify.Api.Auth;
+using Shopify.Api.Services;
+using Shopify.Application.DTO.Orders;
 
 namespace Shopify.Api
 {
@@ -46,10 +53,53 @@ namespace Shopify.Api
                 );
             });
 
+            // Checkout pricing and reservation policy. Existing client demo rules
+            // are enabled only in Development; production values must be explicit.
+            builder.Services.AddDataProtection().SetApplicationName("Gearix");
+            var checkoutSection = builder.Configuration.GetSection("Checkout");
+            builder.Services.AddOptions<OrderCheckoutOptions>()
+                .Bind(checkoutSection)
+                .PostConfigure(options =>
+                {
+                    if (builder.Environment.IsDevelopment())
+                    {
+                        options.ReservationMinutes ??= 30;
+                        options.QuoteLifetimeMinutes = options.QuoteLifetimeMinutes > 0 ? options.QuoteLifetimeMinutes : 5;
+                        options.MaxQuantityPerLine = options.MaxQuantityPerLine > 0 ? options.MaxQuantityPerLine : 100;
+                        options.MaxLines = options.MaxLines > 0 ? options.MaxLines : 50;
+                        options.StandardShippingAmount ??= 0m;
+                        options.ExpressShippingAmount ??= 120m;
+                        options.TaxRate ??= 0m;
+                        options.EnableDemoPromotions = true;
+                    }
+                    else
+                    {
+                        options.EnableDemoPromotions = false;
+                    }
+                })
+                .Validate(options => options.ReservationMinutes is > 0 and <= 1440,
+                    "Checkout:ReservationMinutes must be explicitly configured from 1 to 1440 outside Development.")
+                .Validate(options => options.QuoteLifetimeMinutes is > 0 and <= 60,
+                    "Checkout:QuoteLifetimeMinutes must be from 1 to 60.")
+                .Validate(options => options.MaxQuantityPerLine is > 0 and <= 100 && options.MaxLines is > 0 and <= 50,
+                    "Checkout quantity and line limits are invalid.")
+                .Validate(options => options.StandardShippingAmount is >= 0 && options.ExpressShippingAmount is >= 0,
+                    "Checkout shipping amounts must be configured as non-negative values.")
+                .Validate(options => options.TaxRate == 0m,
+                    "Phase 7.2 supports explicit zero tax only; non-zero tax requires an approved tax rule before checkout is enabled.")
+                .ValidateOnStart();
+            builder.Services.AddSingleton(serviceProvider =>
+                serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<OrderCheckoutOptions>>().Value);
+
             // Identity
             builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
                 .AddEntityFrameworkStores<AppDbContext>()
                 .AddDefaultTokenProviders();
+
+            builder.Services.AddAuthorization(options =>
+                options.AddPolicy("CatalogAdmin", policy =>
+                    policy.RequireAuthenticatedUser().AddRequirements(new CatalogAdminRequirement())));
+            builder.Services.AddScoped<IAuthorizationHandler, CatalogAdminAuthorizationHandler>();
 
             // JWT Configuration
             var secretKey = builder.Configuration["Jwt:SecretKey"];
@@ -141,6 +191,65 @@ namespace Shopify.Api
             });
             builder.Services.AddScoped<IExternalCredentialVerifier, ExternalCredentialVerifier>();
 
+            builder.Services.AddScoped<IOrderCheckoutRepository, OrderCheckoutRepository>();
+            builder.Services.AddScoped<ICheckoutQuoteTokenService, DataProtectionCheckoutQuoteTokenService>();
+            builder.Services.AddScoped<IOrderCheckoutService, OrderCheckoutService>();
+            builder.Services.AddHostedService<OrderReservationExpirationService>();
+
+            var paymentOptions = builder.Configuration.GetSection("Payments").Get<PaymentGatewayOptions>() ?? new PaymentGatewayOptions();
+            paymentOptions.SchemaReady = bool.TryParse(builder.Configuration["Payments:SchemaReady"], out var paymentSchemaReady) && paymentSchemaReady;
+            paymentOptions.SuccessUrl = builder.Configuration["Payments:SuccessUrl"];
+            paymentOptions.CancelUrl = builder.Configuration["Payments:CancelUrl"];
+            var stripeSecrets = new StripeSecrets
+            {
+                SecretKey = builder.Configuration["Stripe:SecretKey"],
+                WebhookSecret = builder.Configuration["Stripe:WebhookSecret"]
+            };
+            if (paymentOptions.Enabled)
+            {
+                var webhookVersion = builder.Configuration["Stripe:WebhookApiVersion"];
+                var rotationConfirmed = bool.TryParse(builder.Configuration["Stripe:WebhookSecretRotationConfirmed"], out var rotated) && rotated;
+                var mockSelected = string.Equals(paymentOptions.Provider, "Mock", StringComparison.OrdinalIgnoreCase);
+                var secureUrls = Uri.TryCreate(paymentOptions.SuccessUrl, UriKind.Absolute, out var successUri) &&
+                                 Uri.TryCreate(paymentOptions.CancelUrl, UriKind.Absolute, out var cancelUri) &&
+                                 (builder.Environment.IsDevelopment() && successUri.IsLoopback && cancelUri.IsLoopback ||
+                                  successUri.Scheme == Uri.UriSchemeHttps && cancelUri.Scheme == Uri.UriSchemeHttps);
+                var stripeValid = string.Equals(paymentOptions.Provider, "Stripe", StringComparison.OrdinalIgnoreCase) &&
+                    !string.IsNullOrWhiteSpace(stripeSecrets.SecretKey) &&
+                    (stripeSecrets.SecretKey.StartsWith("sk_test_", StringComparison.Ordinal) || stripeSecrets.SecretKey.StartsWith("rk_test_", StringComparison.Ordinal)) &&
+                    !string.IsNullOrWhiteSpace(stripeSecrets.WebhookSecret) && rotationConfirmed &&
+                    StripePaymentGateway.IsCompatibleWebhookApiVersion(webhookVersion) && secureUrls;
+                var mockValid = mockSelected && builder.Environment.IsDevelopment() && secureUrls;
+                if (!paymentOptions.SchemaReady || !(stripeValid || mockValid) ||
+                    string.IsNullOrWhiteSpace(paymentOptions.SuccessUrl) ||
+                    !paymentOptions.SuccessUrl.Contains("{CHECKOUT_SESSION_ID}", StringComparison.Ordinal) ||
+                    paymentOptions.RequestTimeoutSeconds is < 3 or > 60 || paymentOptions.WebhookToleranceSeconds is < 60 or > 600 ||
+                    paymentOptions.SessionLifetimeMinutes is < 30 or > 1440 || paymentOptions.ResolutionGraceMinutes is < 0 or > 60 ||
+                    paymentOptions.ReconciliationIntervalSeconds is < 10 or > 3600 || paymentOptions.ReconciliationBatchSize is < 1 or > 200)
+                    throw new InvalidOperationException("Payment configuration is incomplete or incompatible; payments remain disabled until corrected.");
+            }
+            builder.Services.AddSingleton(paymentOptions);
+            builder.Services.AddSingleton(stripeSecrets);
+            builder.Services.AddHttpClient("StripeGateway", client => client.Timeout = Timeout.InfiniteTimeSpan);
+            builder.Services.AddScoped<IPaymentGateway>(serviceProvider =>
+            {
+                if (!paymentOptions.Enabled) return new DisabledPaymentGateway();
+                if (string.Equals(paymentOptions.Provider, "Mock", StringComparison.OrdinalIgnoreCase)) return new MockPaymentGateway();
+                return new StripePaymentGateway(stripeSecrets, paymentOptions,
+                    serviceProvider.GetRequiredService<IHttpClientFactory>());
+            });
+            builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
+            builder.Services.AddScoped<IPaymentService, PaymentService>();
+            builder.Services.AddHostedService<PaymentReconciliationService>();
+            builder.Services.AddRateLimiter(options => options.AddPolicy("payment-reconcile", context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier) ??
+                    context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true
+                    })));
+
             // Recommendation Service Integration
             var recBaseUrl = builder.Configuration["RecommendationService:BaseUrl"] ?? "http://localhost:8000";
             var recTimeout = int.TryParse(builder.Configuration["RecommendationService:TimeoutSeconds"], out var tSec) ? tSec : 5;
@@ -166,6 +275,7 @@ namespace Shopify.Api
             }
 
             app.UseAuthentication();
+            app.UseRateLimiter();
             app.UseAuthorization();
 
             app.MapControllers();

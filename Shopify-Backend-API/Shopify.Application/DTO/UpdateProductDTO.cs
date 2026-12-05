@@ -15,7 +15,9 @@ namespace Shopify.Application.DTO
 
         public string? Description { get; set; }
 
-        public int StockQuantity { get; set; }
+        // Stock is managed only by explicit inventory operations. If supplied by
+        // a legacy caller, the API rejects it instead of silently ignoring it.
+        public int? StockQuantity { get; set; }
 
         public int CategoryId { get; set; }
     }

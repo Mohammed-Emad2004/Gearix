@@ -11,13 +11,10 @@ namespace Shopify.Application.IReposatory
     public interface IProductRepository
     {
         Task< List<Product>> GetAllAsync();
-        Task <Product> GetByIdAsync(int Id);
+        Task<Product?> GetByIdAsync(int Id);
 
         
         //crud
-
-        //add
-        Task AddAsync(Product product);
 
         //update
         Task<bool> UpdateAsync(Product product);
@@ -30,7 +27,9 @@ namespace Shopify.Application.IReposatory
     string name,
     int categoryId);
 
-       Task<bool> AddOrUpdateAsync(Product product);
+       Task<ProductCreateResult?> CreateAsync(Product product);
+
+       Task<StockMutationResult> AdjustStockAsync(int productId, int quantityDelta);
 
 
 
