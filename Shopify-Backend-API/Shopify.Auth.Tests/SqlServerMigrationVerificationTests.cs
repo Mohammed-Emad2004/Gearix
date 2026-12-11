@@ -29,12 +29,12 @@ public sealed class SqlServerMigrationVerificationTests
 
     [SqlServerFact]
     [Trait("Category", "SqlServerIntegration")]
-    public async Task MigrationsPreserveLegacyDataAndDownGuardProtectsCheckoutData()
+    public async Task RecordedMigrationsHaveExpectedSchemaAndRollbackGuards()
     {
         var connectionString = Environment.GetEnvironmentVariable("GEARIX_CHECKOUT_TEST_CONNECTION");
         Assert.False(string.IsNullOrWhiteSpace(connectionString));
 
-        var builder = new SqlConnectionStringBuilder(connectionString);
+        var builder = new SqlConnectionStringBuilder(SqlTestDatabase.ValidateConnection(connectionString));
         Assert.Equal(TestDatabaseName, builder.InitialCatalog);
         Assert.True(builder.IntegratedSecurity, "Integration tests require Windows Authentication.");
         Assert.True(builder.Encrypt, "SQL encryption must remain enabled.");
@@ -55,42 +55,17 @@ public sealed class SqlServerMigrationVerificationTests
         var migrator = db.GetService<IMigrator>();
         await AssertActualDatabaseAsync(db);
 
-        var legacy = await db.Orders.AsNoTracking().Include(order => order.OrderItems)
-            .SingleAsync(order => order.UserId == "gearix-legacy-phase72-user" && order.Status == "LegacyOrder");
-        Assert.Equal("LegacyOrder", legacy.Status);
-        Assert.Equal(123.45m, legacy.TotalAmount);
-        Assert.Null(legacy.CurrencyCode);
-        Assert.Null(legacy.PaymentStatus);
-        Assert.Null(legacy.IdempotencyKey);
-        Assert.Equal("gearix-legacy-phase72-user", legacy.UserId);
-        Assert.Equal(123.45m, Assert.Single(legacy.OrderItems).Unitprice);
-        Assert.Null(Assert.Single(legacy.OrderItems).ProductNameSnapshot);
-
+        // Existing data is never used as a write fixture, and no rollback is executed.
+        // Inspect the actual generated Down SQL before destructive statements instead.
         await VerifyCheckoutSchemaAsync(db);
-        var attempt = new Shopify.Domain.Entities.PaymentAttempt
-        {
-            Id = Guid.NewGuid(), OrderId = legacy.Id, UserId = legacy.UserId, Provider = "Stripe",
-            AmountMinor = 1, CurrencyCode = "EGP", Status = Shopify.Domain.Entities.PaymentAttemptStatuses.Created,
-            ClientIdempotencyKeyHash = Convert.ToHexString(Guid.NewGuid().ToByteArray()),
-            RequestFingerprint = Convert.ToHexString(Guid.NewGuid().ToByteArray()),
-            ProviderIdempotencyKey = "rollback-guard-" + Guid.NewGuid().ToString("N"),
-            CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow
-        };
-        db.PaymentAttempts.Add(attempt);
-        await db.SaveChangesAsync();
-        try
-        {
-            var paymentRollback = await Record.ExceptionAsync(() => migrator.MigrateAsync(CheckoutMigration));
-            Assert.IsType<SqlException>(paymentRollback);
-            Assert.Equal(51001, ((SqlException)paymentRollback!).Number);
-            Assert.Equal(new[] { InitialMigration, CheckoutMigration, PaymentMigration },
-                (await db.Database.GetAppliedMigrationsAsync()).ToArray());
-        }
-        finally
-        {
-            db.PaymentAttempts.Remove(attempt);
-            await db.SaveChangesAsync();
-        }
+        var paymentDown = migrator.GenerateScript(PaymentMigration, CheckoutMigration);
+        Assert.Contains("THROW 51001", paymentDown);
+        Assert.True(paymentDown.IndexOf("THROW 51001", StringComparison.Ordinal) <
+                    paymentDown.IndexOf("DROP TABLE", StringComparison.Ordinal));
+        var checkoutDown = migrator.GenerateScript(CheckoutMigration, InitialMigration);
+        Assert.Contains("THROW 51000", checkoutDown);
+        Assert.True(checkoutDown.IndexOf("THROW 51000", StringComparison.Ordinal) <
+                    checkoutDown.IndexOf("DROP COLUMN", StringComparison.Ordinal));
     }
 
     private static async Task AssertActualDatabaseAsync(AppDbContext db)

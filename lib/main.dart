@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/config/api_environment.dart';
@@ -25,15 +25,21 @@ Future<void> main() async {
     authRepository: dependencies.auth,
     externalCredentialProvider: NativeExternalCredentialProvider(),
   );
-  dependencies.apiClient?.onUnauthorized =
-      () => unawaited(store.handleUnauthorizedSession());
+  dependencies.apiClient?.onUnauthorized = () =>
+      unawaited(store.handleUnauthorizedSession());
   await store.hydrated;
   await store.restoreAuthenticationSession();
   runApp(GearixApp(store: store, showSplash: true));
   unawaited(store.loadProducts());
 }
 
-({ProductRepository products, RecommendationRepository recommendations, AuthRepository auth, ApiClient? apiClient}) _createRepositories() {
+({
+  ProductRepository products,
+  RecommendationRepository recommendations,
+  AuthRepository auth,
+  ApiClient? apiClient,
+})
+_createRepositories() {
   try {
     final apiClient = ApiClient(baseUri: ApiEnvironment.baseUri);
     final products = ApiProductRepository(apiClient);
@@ -96,7 +102,10 @@ class _MissingAuthConfigurationRepository implements AuthRepository {
   );
 
   @override
-  Future<AuthSession> externalLogin(ExternalAuthProvider provider, String credential) => Future.error(
+  Future<AuthSession> externalLogin(
+    ExternalAuthProvider provider,
+    String credential,
+  ) => Future.error(
     const ApiContractException('Configure API_BASE_URL before authentication.'),
   );
 

@@ -3,8 +3,16 @@ import 'package:flutter/foundation.dart';
 abstract final class ApiEnvironment {
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
 
-  static String get defaultBaseUrl =>
-      kReleaseMode ? '' : 'https://localhost:7079';
+  static String get defaultBaseUrl {
+    if (kReleaseMode) return '';
+    if (!kDebugMode) return 'https://localhost:7079';
+    if (kIsWeb) return 'http://127.0.0.1:5221';
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.android => 'http://10.0.2.2:5221',
+      TargetPlatform.windows || TargetPlatform.linux => 'http://127.0.0.1:5221',
+      _ => 'https://localhost:7079',
+    };
+  }
 
   static Uri get baseUri => parseBaseUrl(
     _configuredBaseUrl.isEmpty ? defaultBaseUrl : _configuredBaseUrl,
@@ -47,8 +55,7 @@ abstract final class ApiEnvironment {
     }.contains(uri.host.toLowerCase());
     final allowsHttp =
         kDebugMode && !kReleaseMode && allowInsecureLocalDevelopment;
-    if (uri.scheme != 'https' &&
-        !(allowsHttp && isLocalDevelopmentHost)) {
+    if (uri.scheme != 'https' && !(allowsHttp && isLocalDevelopmentHost)) {
       throw ArgumentError.value(
         value,
         'API_BASE_URL',

@@ -5,6 +5,7 @@ version: 0.1.0+1
 
 environment:
   sdk: ^3.13.1
+  flutter: '>=3.50.2'
 
 dependencies:
   flutter:
@@ -19,6 +20,8 @@ dependencies:
   google_sign_in: ^7.2.0
   flutter_facebook_auth: ^7.3.2
 
+  material_ui: 1.0.0
+  cupertino_ui: 1.1.8
 dev_dependencies:
   flutter_test:
     sdk: flutter

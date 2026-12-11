@@ -44,6 +44,19 @@ namespace Shopify.Api
 
             // Controllers
             builder.Services.AddControllers();
+            builder.Services.AddProblemDetails();
+
+            // Explicit origins support Flutter Web without opening every origin.
+            var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+            if (corsOrigins.Any(origin => !Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
+                uri.Scheme is not ("https" or "http") || !string.IsNullOrEmpty(uri.UserInfo) ||
+                uri.AbsolutePath != "/" || !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment) ||
+                origin.EndsWith('/') || origin.Contains('*')))
+                throw new InvalidOperationException("Cors:AllowedOrigins must contain explicit HTTP(S) origins without trailing slashes.");
+            builder.Services.AddCors(options => options.AddPolicy("ConfiguredClients", policy =>
+            {
+                if (corsOrigins.Length > 0) policy.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod();
+            }));
 
             // Database
             builder.Services.AddDbContext<AppDbContext>(options =>
@@ -104,10 +117,12 @@ namespace Shopify.Api
             // JWT Configuration
             var secretKey = builder.Configuration["Jwt:SecretKey"];
 
-            if (string.IsNullOrWhiteSpace(secretKey))
+            if (string.IsNullOrWhiteSpace(secretKey) || Encoding.UTF8.GetByteCount(secretKey) < 32 ||
+                string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Issuer"]) ||
+                string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Audience"]))
             {
                 throw new InvalidOperationException(
-                    "JWT SecretKey is missing from configuration."
+                    "JWT requires a signing key of at least 32 UTF-8 bytes, issuer, and audience."
                 );
             }
 
@@ -209,16 +224,15 @@ namespace Shopify.Api
             {
                 var webhookVersion = builder.Configuration["Stripe:WebhookApiVersion"];
                 var rotationConfirmed = bool.TryParse(builder.Configuration["Stripe:WebhookSecretRotationConfirmed"], out var rotated) && rotated;
+                var restrictedKeyPermissionsConfirmed = bool.TryParse(builder.Configuration["Stripe:RestrictedKeyPermissionsConfirmed"], out var permissionsConfirmed) && permissionsConfirmed;
                 var mockSelected = string.Equals(paymentOptions.Provider, "Mock", StringComparison.OrdinalIgnoreCase);
                 var secureUrls = Uri.TryCreate(paymentOptions.SuccessUrl, UriKind.Absolute, out var successUri) &&
                                  Uri.TryCreate(paymentOptions.CancelUrl, UriKind.Absolute, out var cancelUri) &&
                                  (builder.Environment.IsDevelopment() && successUri.IsLoopback && cancelUri.IsLoopback ||
                                   successUri.Scheme == Uri.UriSchemeHttps && cancelUri.Scheme == Uri.UriSchemeHttps);
                 var stripeValid = string.Equals(paymentOptions.Provider, "Stripe", StringComparison.OrdinalIgnoreCase) &&
-                    !string.IsNullOrWhiteSpace(stripeSecrets.SecretKey) &&
-                    (stripeSecrets.SecretKey.StartsWith("sk_test_", StringComparison.Ordinal) || stripeSecrets.SecretKey.StartsWith("rk_test_", StringComparison.Ordinal)) &&
-                    !string.IsNullOrWhiteSpace(stripeSecrets.WebhookSecret) && rotationConfirmed &&
-                    StripePaymentGateway.IsCompatibleWebhookApiVersion(webhookVersion) && secureUrls;
+                    StripeConfigurationValidator.IsValid(stripeSecrets, webhookVersion, rotationConfirmed,
+                        restrictedKeyPermissionsConfirmed) && secureUrls;
                 var mockValid = mockSelected && builder.Environment.IsDevelopment() && secureUrls;
                 if (!paymentOptions.SchemaReady || !(stripeValid || mockValid) ||
                     string.IsNullOrWhiteSpace(paymentOptions.SuccessUrl) ||
@@ -241,14 +255,26 @@ namespace Shopify.Api
             builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
             builder.Services.AddScoped<IPaymentService, PaymentService>();
             builder.Services.AddHostedService<PaymentReconciliationService>();
-            builder.Services.AddRateLimiter(options => options.AddPolicy("payment-reconcile", context =>
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.AddPolicy("authentication", context =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0,
+                            AutoReplenishment = true
+                        }));
+                options.AddPolicy("payment-reconcile", context =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     context.User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier) ??
                     context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true
-                    })));
+                    }));
+            });
 
             // Recommendation Service Integration
             var recBaseUrl = builder.Configuration["RecommendationService:BaseUrl"] ?? "http://localhost:8000";
@@ -261,6 +287,7 @@ namespace Shopify.Api
             });
 
             var app = builder.Build();
+            app.UseExceptionHandler();
 
             // Middleware
             if (app.Environment.IsDevelopment())
@@ -274,6 +301,7 @@ namespace Shopify.Api
                 app.UseHttpsRedirection();
             }
 
+            app.UseCors("ConfiguredClients");
             app.UseAuthentication();
             app.UseRateLimiter();
             app.UseAuthorization();

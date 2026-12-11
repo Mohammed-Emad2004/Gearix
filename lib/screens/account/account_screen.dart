@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 
@@ -55,7 +55,10 @@ class AccountScreen extends StatelessWidget {
                 return;
               }
               if (context.mounted) {
-                navigator.pushNamedAndRemoveUntil(AppRoutes.signIn, (_) => false);
+                navigator.pushNamedAndRemoveUntil(
+                  AppRoutes.signIn,
+                  (_) => false,
+                );
               }
             },
             icon: const Icon(Icons.logout_rounded, size: 18),

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/network/api_exception.dart';
@@ -105,7 +105,8 @@ class AppStore extends ChangeNotifier {
   RangeValues? _priceRange;
   bool _onlyInStock = false;
   bool _storeDisposed = false;
-  AuthenticationStatus _authenticationStatus = AuthenticationStatus.unauthenticated;
+  AuthenticationStatus _authenticationStatus =
+      AuthenticationStatus.unauthenticated;
   AuthSession? _authSession;
   String? _authenticationError;
   Future<void>? _authenticationRequest;
@@ -119,8 +120,10 @@ class AppStore extends ChangeNotifier {
   bool get productsLoaded => _productsLoaded;
   String? get productsError => _productsError;
   AuthenticationStatus get authenticationStatus => _authenticationStatus;
-  bool get isAuthenticated => _authenticationStatus == AuthenticationStatus.authenticated;
-  bool get isAuthenticating => _authenticationStatus == AuthenticationStatus.authenticating;
+  bool get isAuthenticated =>
+      _authenticationStatus == AuthenticationStatus.authenticated;
+  bool get isAuthenticating =>
+      _authenticationStatus == AuthenticationStatus.authenticating;
   String? get authenticationError => _authenticationError;
   String? get authenticatedEmail => _authSession?.email;
   bool get isRemoteCatalog => _productRepository != null;
@@ -222,15 +225,17 @@ class AppStore extends ChangeNotifier {
     if (!_storeDisposed) notifyListeners();
   }
 
-  Future<bool> login(String email, String password) => _runAuthentication(() async {
-    _authSession = await _requiredAuthRepository.login(email, password);
-    _authenticationStatus = AuthenticationStatus.authenticated;
-  });
+  Future<bool> login(String email, String password) =>
+      _runAuthentication(() async {
+        _authSession = await _requiredAuthRepository.login(email, password);
+        _authenticationStatus = AuthenticationStatus.authenticated;
+      });
 
-  Future<bool> register(RegisterRequest request) => _runAuthentication(() async {
-    await _requiredAuthRepository.register(request);
-    _authenticationStatus = AuthenticationStatus.unauthenticated;
-  }, keepUnauthenticated: true);
+  Future<bool> register(RegisterRequest request) =>
+      _runAuthentication(() async {
+        await _requiredAuthRepository.register(request);
+        _authenticationStatus = AuthenticationStatus.unauthenticated;
+      }, keepUnauthenticated: true);
 
   Future<bool> signInWithProvider(ExternalAuthProvider provider) async {
     final credentialProvider = _externalCredentialProvider;
@@ -242,15 +247,20 @@ class AppStore extends ChangeNotifier {
     return _runAuthentication(() async {
       final credential = await credentialProvider.getCredential(provider);
       if (credential == null) throw const _AuthenticationCancelled();
-      _authSession = await _requiredAuthRepository.externalLogin(provider, credential);
+      _authSession = await _requiredAuthRepository.externalLogin(
+        provider,
+        credential,
+      );
       _authenticationStatus = AuthenticationStatus.authenticated;
     });
   }
 
-  AuthRepository get _requiredAuthRepository => _authRepository ??
+  AuthRepository get _requiredAuthRepository =>
+      _authRepository ??
       (throw StateError('Authentication API is not configured.'));
 
-  Future<bool> _runAuthentication(Future<void> Function() action, {
+  Future<bool> _runAuthentication(
+    Future<void> Function() action, {
     bool keepUnauthenticated = false,
   }) async {
     if (_authenticationRequest != null || _storeDisposed) return false;
@@ -292,7 +302,8 @@ class AppStore extends ChangeNotifier {
       if (error.statusCode == 409) return 'duplicateAccount';
       if (error.statusCode == 400) {
         final message = error.message.toLowerCase();
-        if (message.contains('already taken') || message.contains('already exists')) {
+        if (message.contains('already taken') ||
+            message.contains('already exists')) {
           return 'duplicateAccount';
         }
         return 'serverValidation';

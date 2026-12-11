@@ -131,7 +131,7 @@ public sealed class SqlServerPaymentFoundationTests
     {
         await using var db = await NewDbAsync();
         var token = Guid.NewGuid().ToString("N");
-        var userId = "payment-test-" + token;
+        var userId = SqlTestDatabase.RunPrefix + "foundation-" + token;
         db.Users.Add(new ApplicationUser
         {
             Id = userId, UserName = userId, NormalizedUserName = userId.ToUpperInvariant(),
@@ -162,20 +162,5 @@ public sealed class SqlServerPaymentFoundationTests
         await db.SaveChangesAsync();
     }
 
-    private static async Task<AppDbContext> NewDbAsync()
-    {
-        var raw = Environment.GetEnvironmentVariable("GEARIX_CHECKOUT_TEST_CONNECTION");
-        Assert.False(string.IsNullOrWhiteSpace(raw), "GEARIX_CHECKOUT_TEST_CONNECTION must target the isolated SQL Server database.");
-        var cs = new SqlConnectionStringBuilder(raw);
-        Assert.Equal(DatabaseName, cs.InitialCatalog);
-        Assert.True(cs.IntegratedSecurity && cs.Encrypt && cs.TrustServerCertificate);
-        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(cs.ConnectionString).Options);
-        await db.Database.OpenConnectionAsync();
-        await using var command = db.Database.GetDbConnection().CreateCommand();
-        command.CommandText = "SELECT DB_NAME();";
-        Assert.Equal(DatabaseName, (string?)await command.ExecuteScalarAsync());
-        Assert.Contains("20261204120000_AddOrderCheckoutFoundation", await db.Database.GetAppliedMigrationsAsync());
-        Assert.Contains("20261204222301_AddSecurePaymentFoundation", await db.Database.GetAppliedMigrationsAsync());
-        return db;
-    }
+    private static Task<AppDbContext> NewDbAsync() => SqlTestDatabase.OpenAsync();
 }

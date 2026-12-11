@@ -150,6 +150,20 @@ async def refresh_recommendations(request: Request) -> RefreshResponse:
     Protected against concurrent refreshes: a second simultaneous call returns
     HTTP 409. A failed refresh keeps the previously working model untouched.
     """
+    # Model rebuilds consume CPU and contact the backend. Fail closed outside
+    # local development/tests; deployment must provision a separate admin key.
+    import secrets
+
+    settings = request.app.state.settings
+    key = settings.refresh_api_key
+    if key is not None and key.get_secret_value():
+        if not secrets.compare_digest(
+            request.headers.get("X-Admin-Key", ""), key.get_secret_value()
+        ):
+            raise HTTPException(status_code=401, detail="Refresh authorization required.")
+    elif settings.app_env not in {"development", "test"}:
+        raise HTTPException(status_code=503, detail="Model refresh is not configured.")
+
     manager = _model_manager(request)
 
     if manager.refresh_in_progress:

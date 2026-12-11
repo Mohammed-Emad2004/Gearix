@@ -13,7 +13,8 @@ abstract interface class SessionStorage {
 }
 
 class SecureSessionStorage implements SessionStorage {
-  SecureSessionStorage([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+  SecureSessionStorage([FlutterSecureStorage? storage])
+    : _storage = storage ?? const FlutterSecureStorage();
   static const _key = 'gearix_auth_session_v1';
   final FlutterSecureStorage _storage;
 
@@ -36,7 +37,10 @@ abstract interface class ExternalCredentialProvider {
 abstract interface class AuthRepository {
   Future<AuthSession> login(String email, String password);
   Future<void> register(RegisterRequest request);
-  Future<AuthSession> externalLogin(ExternalAuthProvider provider, String credential);
+  Future<AuthSession> externalLogin(
+    ExternalAuthProvider provider,
+    String credential,
+  );
   Future<AuthSession?> restoreSession();
   Future<void> logout();
 }
@@ -48,28 +52,40 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<AuthSession> login(String email, String password) async {
-    final session = AuthSession.fromJson(await _apiClient.postJson('/api/Auth/Login', {
-      'email': email.trim(),
-      'password': password,
-    }));
+    final session = AuthSession.fromJson(
+      await _apiClient.postJson('/api/Auth/Login', {
+        'email': email.trim(),
+        'password': password,
+      }),
+    );
     await _save(session);
     return session;
   }
 
   @override
   Future<void> register(RegisterRequest request) async {
-    final result = await _apiClient.postJson('/api/Auth/Register', request.toJson());
+    final result = await _apiClient.postJson(
+      '/api/Auth/Register',
+      request.toJson(),
+    );
     if (result != null) {
-      throw const ApiContractException('Registration endpoint returned an unexpected response.');
+      throw const ApiContractException(
+        'Registration endpoint returned an unexpected response.',
+      );
     }
   }
 
   @override
-  Future<AuthSession> externalLogin(ExternalAuthProvider provider, String credential) async {
-    final session = AuthSession.fromJson(await _apiClient.postJson('/api/Auth/ExternalLogin', {
-      'provider': provider.name,
-      'credential': credential,
-    }));
+  Future<AuthSession> externalLogin(
+    ExternalAuthProvider provider,
+    String credential,
+  ) async {
+    final session = AuthSession.fromJson(
+      await _apiClient.postJson('/api/Auth/ExternalLogin', {
+        'provider': provider.name,
+        'credential': credential,
+      }),
+    );
     await _save(session);
     return session;
   }
@@ -108,7 +124,9 @@ class ApiAuthRepository implements AuthRepository {
   Map<String, dynamic> _decode(String value) {
     final decoded = jsonDecode(value);
     if (decoded is! Map<String, dynamic>) {
-      throw const ApiContractException('Saved authentication session is invalid.');
+      throw const ApiContractException(
+        'Saved authentication session is invalid.',
+      );
     }
     return decoded;
   }

@@ -40,7 +40,7 @@ public sealed class SqlServerPaymentLifecycleTests
             Assert.Equal(PaymentStatuses.Paid, await verify.Orders.Where(x => x.Id == f.OrderId).Select(x => x.PaymentStatus).SingleAsync());
             Assert.Equal(3, await verify.Products.Where(x => x.Id == f.ProductId).Select(x => x.StockQuantity).SingleAsync());
             Assert.Equal(2, await verify.PaymentWebhookEvents.CountAsync(x => x.PaymentAttemptId == f.AttemptId && x.ProcessingStatus == PaymentWebhookStatuses.Processed));
-            Assert.Equal(PaymentWebhookStatuses.Processed, await verify.PaymentWebhookEvents.Where(x => x.ProviderEventId == "evt_success").Select(x => x.ProcessingStatus).SingleAsync());
+            Assert.Equal(PaymentWebhookStatuses.Processed, await verify.PaymentWebhookEvents.Where(x => x.ProviderEventId == f.EventId("evt_success")).Select(x => x.ProcessingStatus).SingleAsync());
         }
         finally { await f.DisposeAsync(); }
     }
@@ -57,7 +57,7 @@ public sealed class SqlServerPaymentLifecycleTests
             var error = await Assert.ThrowsAsync<PaymentServiceException>(() => live.Service(gateway).ProcessWebhookAsync("{}", "live", default));
             Assert.Equal(HttpStatusCode.BadRequest, error.StatusCode);
             await using var db = await NewDbAsync();
-            Assert.False(await db.PaymentWebhookEvents.AnyAsync(x => x.ProviderEventId == "evt_live"));
+            Assert.False(await db.PaymentWebhookEvents.AnyAsync(x => x.ProviderEventId == live.EventId("evt_live")));
         }
         finally { await live.DisposeAsync(); }
 
@@ -255,21 +255,7 @@ public sealed class SqlServerPaymentLifecycleTests
         finally { await f.DisposeAsync(); }
     }
 
-    private static async Task<AppDbContext> NewDbAsync()
-    {
-        var raw = Environment.GetEnvironmentVariable("GEARIX_CHECKOUT_TEST_CONNECTION");
-        Assert.False(string.IsNullOrWhiteSpace(raw));
-        var cs = new SqlConnectionStringBuilder(raw);
-        Assert.Equal(DatabaseName, cs.InitialCatalog);
-        Assert.True(cs.IntegratedSecurity && cs.Encrypt && cs.TrustServerCertificate);
-        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(cs.ConnectionString).Options);
-        await db.Database.OpenConnectionAsync();
-        await using var cmd = db.Database.GetDbConnection().CreateCommand();
-        cmd.CommandText = "SELECT DB_NAME()";
-        Assert.Equal(DatabaseName, (string?)await cmd.ExecuteScalarAsync());
-        Assert.Contains("20261204222301_AddSecurePaymentFoundation", await db.Database.GetAppliedMigrationsAsync());
-        return db;
-    }
+    private static Task<AppDbContext> NewDbAsync() => SqlTestDatabase.OpenAsync();
 
     private static async Task<Captured[]> RunTogetherAsync(Func<AppDbContext, Task> a, Func<AppDbContext, Task> b)
     {
@@ -321,7 +307,7 @@ public sealed class SqlServerPaymentLifecycleTests
         public static async Task<Fixture> CreateAsync(bool withAttempt = true)
         {
             var token = Guid.NewGuid().ToString("N");
-            var userId = "payment-lifecycle-" + token;
+            var userId = SqlTestDatabase.RunPrefix + "lifecycle-" + token;
             await using var db = await NewDbAsync();
             db.Users.Add(new ApplicationUser { Id = userId, UserName = userId, NormalizedUserName = userId.ToUpperInvariant(),
                 Email = userId + "@example.invalid", NormalizedEmail = (userId + "@example.invalid").ToUpperInvariant(),
@@ -381,7 +367,8 @@ public sealed class SqlServerPaymentLifecycleTests
             var s = OpenSession() with { SessionStatus = "complete", PaymentStatus = "paid", PaymentIntentStatus = "succeeded" };
             return (s, IntentState("succeeded", s.PaymentIntentReference));
         }
-        public VerifiedPaymentWebhook Event(string id, string type, bool isLive = false) => new("Stripe", id, type, "2026-09-30.endive", isLive, Session?.PaymentIntentReference ?? "pi_test_" + AttemptId.ToString("N"), "payment_intent", AttemptId);
+        public string EventId(string id) => id + "_" + UserId;
+        public VerifiedPaymentWebhook Event(string id, string type, bool isLive = false) => new("Stripe", EventId(id), type, "2026-09-30.endive", isLive, Session?.PaymentIntentReference ?? "pi_test_" + AttemptId.ToString("N"), "payment_intent", AttemptId);
         public async ValueTask DisposeAsync()
         {
             await using var db = await NewDbAsync();

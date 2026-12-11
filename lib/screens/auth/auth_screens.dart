@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 
@@ -48,13 +48,18 @@ class _SignInScreenState extends State<SignInScreen> {
       return;
     }
     setState(() => _busy = true);
-    final success = await widget.store!.login(_email.text.trim().toLowerCase(), _password.text);
+    final success = await widget.store!.login(
+      _email.text.trim().toLowerCase(),
+      _password.text,
+    );
     if (!mounted) return;
     setState(() => _busy = false);
     if (success) {
       Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
     } else {
-      _showAuthError(_localizedAuthError(context, widget.store!.authenticationError));
+      _showAuthError(
+        _localizedAuthError(context, widget.store!.authenticationError),
+      );
     }
   }
 
@@ -67,12 +72,15 @@ class _SignInScreenState extends State<SignInScreen> {
     if (success) {
       Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
     } else if (widget.store!.authenticationError != null) {
-      _showAuthError(_localizedAuthError(context, widget.store!.authenticationError));
+      _showAuthError(
+        _localizedAuthError(context, widget.store!.authenticationError),
+      );
     }
   }
 
   void _showAuthError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -232,30 +240,40 @@ class _SignUpScreenState extends State<SignUpScreen> {
     }
     FocusManager.instance.primaryFocus?.unfocus();
     if (widget.store == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.authRequestFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.authRequestFailed)));
       return;
     }
     setState(() => _busy = true);
-    final success = await widget.store!.register(RegisterRequest(
-      firstName: nameParts.first,
-      lastName: nameParts.skip(1).join(' '),
-      email: _email.text.trim().toLowerCase(),
-      phoneNumber: _phone.text.replaceAll(RegExp(r'\s+'), ''),
-      password: _password.text,
-      confirmPassword: _confirmPassword.text,
-    ));
+    final success = await widget.store!.register(
+      RegisterRequest(
+        firstName: nameParts.first,
+        lastName: nameParts.skip(1).join(' '),
+        email: _email.text.trim().toLowerCase(),
+        phoneNumber: _phone.text.replaceAll(RegExp(r'\s+'), ''),
+        password: _password.text,
+        confirmPassword: _confirmPassword.text,
+      ),
+    );
     if (!mounted) return;
     setState(() => _busy = false);
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.authRegistrationSuccess)),
       );
-      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.signIn, (_) => false);
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.signIn,
+        (_) => false,
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_localizedAuthError(context, widget.store!.authenticationError))),
+        SnackBar(
+          content: Text(
+            _localizedAuthError(context, widget.store!.authenticationError),
+          ),
+        ),
       );
     }
   }
@@ -284,7 +302,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   color: context.gearix.accent,
                 ),
               ),
-              validator: (value) => (value?.trim().split(RegExp(r'\s+')).length ?? 0) < 2
+              validator: (value) =>
+                  (value?.trim().split(RegExp(r'\s+')).length ?? 0) < 2
                   ? context.l10n.authFullNameRequired
                   : null,
             ),
@@ -323,7 +342,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ),
               validator: (value) {
                 final phone = value?.replaceAll(RegExp(r'\s+'), '') ?? '';
-                return phone.isEmpty || RegExp(r'^(010|011|012|015)\d{8}$').hasMatch(phone)
+                return phone.isEmpty ||
+                        RegExp(r'^(010|011|012|015)\d{8}$').hasMatch(phone)
                     ? null
                     : context.l10n.authPhoneInvalid;
               },
@@ -367,7 +387,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
               onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(
                 labelText: context.l10n.authConfirmPassword,
-                prefixIcon: Icon(Icons.lock_reset_rounded, color: context.gearix.accent),
+                prefixIcon: Icon(
+                  Icons.lock_reset_rounded,
+                  color: context.gearix.accent,
+                ),
               ),
               validator: (value) => value != _password.text
                   ? context.l10n.authPasswordMismatch
@@ -985,7 +1008,11 @@ class _DividerLabel extends StatelessWidget {
 }
 
 class _SocialSignInButtons extends StatelessWidget {
-  const _SocialSignInButtons({required this.onGoogle, required this.onFacebook, this.busy = false});
+  const _SocialSignInButtons({
+    required this.onGoogle,
+    required this.onFacebook,
+    this.busy = false,
+  });
 
   final VoidCallback onGoogle;
   final VoidCallback onFacebook;
@@ -1029,24 +1056,29 @@ class _SocialSignInButtons extends StatelessWidget {
 
 String? _emailValidator(BuildContext context, String? value) {
   final email = value?.trim() ?? '';
-  if (!RegExp(r'^[A-Za-z0-9._%+-]+@(gmail\.com|yahoo\.com)$', caseSensitive: false).hasMatch(email)) {
+  if (!RegExp(
+    r'^[A-Za-z0-9._%+-]+@(gmail\.com|yahoo\.com)$',
+    caseSensitive: false,
+  ).hasMatch(email)) {
     return context.l10n.authEmailError;
   }
   return null;
 }
 
-bool _passwordValid(String password) => password.length >= 6 &&
+bool _passwordValid(String password) =>
+    password.length >= 6 &&
     RegExp(r'[a-z]').hasMatch(password) &&
     RegExp(r'[A-Z]').hasMatch(password) &&
     RegExp(r'\d').hasMatch(password) &&
     RegExp(r'[^A-Za-z0-9]').hasMatch(password);
 
-String _localizedAuthError(BuildContext context, String? code) => switch (code) {
-  'invalidCredentials' => context.l10n.authInvalidCredentials,
-  'duplicateAccount' => context.l10n.authDuplicateAccount,
-  'serverValidation' => context.l10n.authServerValidation,
-  'networkFailure' => context.l10n.authNetworkFailure,
-  'timeout' => context.l10n.authTimeout,
-  'providerUnavailable' => context.l10n.authProviderUnavailable,
-  _ => context.l10n.authRequestFailed,
-};
+String _localizedAuthError(BuildContext context, String? code) =>
+    switch (code) {
+      'invalidCredentials' => context.l10n.authInvalidCredentials,
+      'duplicateAccount' => context.l10n.authDuplicateAccount,
+      'serverValidation' => context.l10n.authServerValidation,
+      'networkFailure' => context.l10n.authNetworkFailure,
+      'timeout' => context.l10n.authTimeout,
+      'providerUnavailable' => context.l10n.authProviderUnavailable,
+      _ => context.l10n.authRequestFailed,
+    };

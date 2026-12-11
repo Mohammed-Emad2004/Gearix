@@ -7,6 +7,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Override IdentityModel's vulnerable transitive version (CVE-2026-128145). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 

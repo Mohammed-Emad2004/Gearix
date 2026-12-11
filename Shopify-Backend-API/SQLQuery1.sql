@@ -1,5 +1,8 @@
 ﻿
-USE Shopify;
+-- Optional legacy product sample script. Setup never executes this file.
+-- Select the isolated database explicitly in your SQL client before execution.
+IF DB_NAME() <> N'GearixCheckoutIntegrationTest'
+    THROW 51000, 'Refusing to seed a database other than GearixCheckoutIntegrationTest.', 1;
 GO
 
 SET NOCOUNT ON;

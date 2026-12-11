@@ -1,5 +1,8 @@
 # ⚡ Gearix — Powering Your Setup
 
+> **Windows 11 transfer/setup:** follow [README_WINDOWS_SETUP.md](README_WINDOWS_SETUP.md) for prerequisites, local secrets, isolated SQL migrations, launch scripts and verification.
+
+
 <div align="center">
 
   <img src="assets/images/gearix_logo.png" alt="Gearix Logo" width="128" height="128" />
@@ -10,9 +13,9 @@
   <p>
     <a href="https://flutter.dev"><img src="https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white" alt="Flutter" /></a>
     <a href="https://dart.dev"><img src="https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white" alt="Dart" /></a>
-    <a href="https://github.com/Mohammed-Emad2004/Gearix/actions"><img src="https://img.shields.io/badge/Tests-61%2F61%20Passing-brightgreen" alt="Tests" /></a>
+    <a href="https://github.com/Mohammed-Emad2004/Gearix/actions"><img src="https://img.shields.io/badge/Tests-Run%20verify.ps1-blue" alt="Tests" /></a>
     <a href="https://github.com/Mohammed-Emad2004/Gearix/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License" /></a>
-    <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Web%20%7C%20Desktop-4CAF50" alt="Platforms" />
+    <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Web-4CAF50" alt="Platforms" />
     <img src="https://img.shields.io/badge/Style-Strict%20Lints%20%26%20Zero%20Warnings-success" alt="Code Quality" />
   </p>
 
@@ -139,7 +142,7 @@ lib/
 ## 🚀 Getting Started
 
 ### Prerequisites
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) (`>= 3.13.1`)
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (`>= 3.47.0`)
 - [Dart SDK](https://dart.dev/get-dart) (`>= 3.13.1`)
 - Git
 

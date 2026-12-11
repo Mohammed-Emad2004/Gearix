@@ -148,7 +148,11 @@ class HardwareSpecificationExtractor {
           _storageType(text),
           _storageInterface(text),
           _capture(text, 'formFactor', r'\b(2\.5 inch|M\.2)\b'),
-          _capture(text, 'pcieGeneration', r'\b(NVMe\s+Gen(?:eration)?\s*[0-9]+)\b'),
+          _capture(
+            text,
+            'pcieGeneration',
+            r'\b(NVMe\s+Gen(?:eration)?\s*[0-9]+)\b',
+          ),
           _capture(
             text,
             'readSpeed',

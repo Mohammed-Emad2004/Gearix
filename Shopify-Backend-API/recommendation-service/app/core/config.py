@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     # --- HTTP server ----------------------------------------------------------
     api_host: str = Field(default="127.0.0.1")
     api_port: int = Field(default=8000, ge=1, le=65535)
+    refresh_api_key: SecretStr | None = Field(default=None)
 
     # --- Backend (ASP.NET Core) integration -----------------------------------
     # In development the ASP.NET API may run over HTTP on port 5221 when the
@@ -56,10 +57,15 @@ class Settings(BaseSettings):
     def _strip_trailing_slash(cls, value: str) -> str:
         return value.rstrip("/")
 
-    @field_validator("app_env", "log_level")
+    @field_validator("log_level")
     @classmethod
     def _uppercase(cls, value: str) -> str:
         return value.upper()
+
+    @field_validator("app_env")
+    @classmethod
+    def _environment(cls, value: str) -> str:
+        return value.strip().lower()
 
     @field_validator("products_endpoint")
     @classmethod

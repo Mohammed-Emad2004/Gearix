@@ -60,7 +60,7 @@ recommendation-service/
 ## 4. Python environment setup (Windows PowerShell)
 
 ```powershell
-cd "C:\Users\amir\Downloads\Gearix backend API + recomendation system\Shopify-Backend-API\recommendation-service"
+cd .\Shopify-Backend-API\recommendation-service # from repository root
 
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -82,7 +82,7 @@ pip install -r requirements-dev.txt   # test/lint tooling (pytest, ruff, ...)
 Copy the example and adjust if needed:
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Key variables:
@@ -91,7 +91,7 @@ Key variables:
 |---|---|---|
 | `APP_NAME` / `APP_VERSION` / `APP_ENV` | `Gearix Recommendation Service` / `0.1.0` / `development` | identity + environment |
 | `API_HOST` / `API_PORT` | `127.0.0.1` / `8000` | where the Python service listens |
-| `BACKEND_API_BASE_URL` | `https://localhost:7079` | ASP.NET backend; the HTTP profile `http://localhost:5221` exists, but the backend redirects HTTP to HTTPS (`app.UseHttpsRedirection`) |
+| `BACKEND_API_BASE_URL` | `https://localhost:7079` | ASP.NET backend; the HTTP profile `http://localhost:5221` exists, but Development serves HTTP directly; non-Development redirects HTTP to HTTPS |
 | `BACKEND_TLS_CA_FILE` | *(unset)* | Local-only: PEM used to verify the backend TLS certificate. TLS verification stays **on**; useful when httpx (Python) does not trust the ASP.NET dev certificate (see section 6) |
 | `PRODUCTS_ENDPOINT` | `/api/Product` | products path on the backend |
 | `BACKEND_API_TIMEOUT` | `10` | seconds |
@@ -120,14 +120,14 @@ Re-run it after `dotnet dev-certs https --clean` or certificate rotation.
 > which fails verification. The helper above avoids that by capturing the
 > server's live certificate.
 
-The alternative HTTP profile (`http://localhost:5221`) currently redirects to
-HTTPS (`app.UseHttpsRedirection()` in `Program.cs`), so the pinning helper above
-is the practical local path.
+In Development, the HTTP profile (`http://localhost:5221`) serves directly.
+Use `BACKEND_API_BASE_URL=http://127.0.0.1:5221` with the Windows launcher;
+HTTPS still requires trusted certificates. See the repository Windows setup guide.
 
 ## 7. Start the ASP.NET backend
 
 ```powershell
-cd "C:\Users\amir\Downloads\Gearix backend API + recomendation system\Shopify-Backend-API\Shopify.Api"
+cd .\Shopify-Backend-API\Shopify.Api # from repository root
 dotnet run
 ```
 
@@ -137,7 +137,7 @@ should return the JSON product list.
 ## 8. Start the Python service
 
 ```powershell
-cd "C:\Users\amir\Downloads\Gearix backend API + recomendation system\Shopify-Backend-API\recommendation-service"
+cd .\Shopify-Backend-API\recommendation-service # from repository root
 .\.venv\Scripts\Activate.ps1
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 # or: python -m app.main
@@ -271,3 +271,8 @@ Tests do not require SQL Server or a running ASP.NET backend.
 | GET | `/health` | Liveness + readiness (`model_loaded`, `products_count`) |
 | POST | `/recommendations/similar` | Similar products (`product_id` required, `top_k` optional) |
 | POST | `/recommendations/refresh` | Admin: reload catalog + rebuild model |
+
+
+### Model refresh authorization
+
+Outside `development` and `test`, `POST /recommendations/refresh` fails closed with 503 until `REFRESH_API_KEY` is configured. Supply that secret in the `X-Admin-Key` request header; missing or incorrect keys return 401 before loading products or rebuilding the model. Keep the service on a private interface behind the API. Local development/test retains the existing unauthenticated loopback workflow. Never expose a development instance publicly. Environment names are normalized to lowercase, so `APP_ENV=PRODUCTION` enables production behavior correctly.

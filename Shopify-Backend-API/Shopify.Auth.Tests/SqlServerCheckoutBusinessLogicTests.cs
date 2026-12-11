@@ -21,10 +21,42 @@ using Xunit;
 namespace Shopify.Auth.Tests;
 
 [Collection("Gearix SQL Server integration")]
-public sealed class SqlServerCheckoutBusinessLogicTests
+public sealed class SqlServerCheckoutBusinessLogicTests : IAsyncLifetime
 {
     private const string DatabaseName = "GearixCheckoutIntegrationTest";
-    private const string ExistingSyntheticUserId = "gearix-legacy-phase72-user";
+    private static readonly string ExistingSyntheticUserId = SqlTestDatabase.RunPrefix + "checkout";
+    private readonly List<int> _products = [];
+    private readonly List<string> _identityUsers = [];
+    private string? _createdRoleId;
+
+    public async Task InitializeAsync()
+    {
+        await using var db = await NewDatabaseContextAsync();
+        db.Users.Add(new ApplicationUser { Id = ExistingSyntheticUserId, UserName = ExistingSyntheticUserId,
+            NormalizedUserName = ExistingSyntheticUserId.ToUpperInvariant(), SecurityStamp = Guid.NewGuid().ToString() });
+        await db.SaveChangesAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await using var db = await NewDatabaseContextAsync();
+        var orders = await db.Orders.Where(x => x.UserId == ExistingSyntheticUserId).Select(x => x.Id).ToListAsync();
+        db.PaymentWebhookEvents.RemoveRange(db.PaymentWebhookEvents.Where(x => x.PaymentAttempt != null && orders.Contains(x.PaymentAttempt.OrderId)));
+        db.PaymentTransactions.RemoveRange(db.PaymentTransactions.Where(x => orders.Contains(x.OrderId)));
+        db.PaymentAttempts.RemoveRange(db.PaymentAttempts.Where(x => orders.Contains(x.OrderId)));
+        db.OrderItems.RemoveRange(db.OrderItems.Where(x => orders.Contains(x.OrderId)));
+        db.Orders.RemoveRange(db.Orders.Where(x => orders.Contains(x.Id)));
+        await db.SaveChangesAsync();
+        var categories = await db.Products.Where(x => _products.Contains(x.Id)).Select(x => x.CategoryId).ToListAsync();
+        db.Products.RemoveRange(db.Products.Where(x => _products.Contains(x.Id)));
+        await db.SaveChangesAsync();
+        db.Categories.RemoveRange(db.Categories.Where(x => categories.Contains(x.Id)));
+        _identityUsers.Add(ExistingSyntheticUserId);
+        db.UserRoles.RemoveRange(db.UserRoles.Where(x => _identityUsers.Contains(x.UserId)));
+        db.Users.RemoveRange(db.Users.Where(x => _identityUsers.Contains(x.Id)));
+        if (_createdRoleId is not null) db.Roles.RemoveRange(db.Roles.Where(x => x.Id == _createdRoleId));
+        await db.SaveChangesAsync();
+    }
     private static readonly TestQuoteTokens QuoteTokens = new();
 
     [SqlServerFact]
@@ -182,8 +214,7 @@ public sealed class SqlServerCheckoutBusinessLogicTests
 
         // Resolve a fresh scoped repository from a fresh application-like service provider.
         var services = new ServiceCollection();
-        services.AddDbContext<AppDbContext>(options => options.UseSqlServer(
-            Environment.GetEnvironmentVariable("GEARIX_CHECKOUT_TEST_CONNECTION")));
+        services.AddScoped<AppDbContext>(_ => SqlTestDatabase.CreateContext());
         services.AddScoped<IOrderCheckoutRepository, OrderCheckoutRepository>();
         using var provider = services.BuildServiceProvider();
         using var recoveredScope = provider.CreateScope();
@@ -349,7 +380,7 @@ public sealed class SqlServerCheckoutBusinessLogicTests
         var connectionString = Environment.GetEnvironmentVariable("GEARIX_CHECKOUT_TEST_CONNECTION")!;
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddScoped<AppDbContext>(_ => SqlTestDatabase.CreateContext());
         services.AddIdentityCore<ApplicationUser>().AddRoles<IdentityRole>().AddEntityFrameworkStores<AppDbContext>();
         services.AddAuthorization(options => options.AddPolicy("CatalogAdmin", policy =>
             policy.RequireAuthenticatedUser().AddRequirements(new CatalogAdminRequirement())));
@@ -362,7 +393,11 @@ public sealed class SqlServerCheckoutBusinessLogicTests
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         if (await roleManager.FindByNameAsync("Admin") is null)
-            Assert.True((await roleManager.CreateAsync(new IdentityRole("Admin"))).Succeeded);
+        {
+            var role = new IdentityRole("Admin");
+            Assert.True((await roleManager.CreateAsync(role)).Succeeded);
+            _createdRoleId = role.Id;
+        }
         var customer = new ApplicationUser
         {
             UserName = "sql-customer-" + Guid.NewGuid().ToString("N"),
@@ -373,6 +408,8 @@ public sealed class SqlServerCheckoutBusinessLogicTests
             UserName = "sql-admin-" + Guid.NewGuid().ToString("N"),
             Email = "sql-admin-" + Guid.NewGuid().ToString("N") + "@example.test"
         };
+        _identityUsers.Add(customer.Id);
+        _identityUsers.Add(admin.Id);
         Assert.True((await userManager.CreateAsync(customer)).Succeeded);
         Assert.True((await userManager.CreateAsync(admin)).Succeeded);
         Assert.True((await userManager.AddToRoleAsync(admin, "Admin")).Succeeded);
@@ -395,7 +432,7 @@ public sealed class SqlServerCheckoutBusinessLogicTests
         Assert.Equal(2, await db.Products.Where(x => x.Id == productId).Select(x => x.StockQuantity).SingleAsync());
     }
 
-    private static async Task<int> SeedProductAsync(decimal price, int stock)
+    private async Task<int> SeedProductAsync(decimal price, int stock)
     {
         await using var db = await NewDatabaseContextAsync();
         var suffix = Guid.NewGuid().ToString("N");
@@ -403,6 +440,7 @@ public sealed class SqlServerCheckoutBusinessLogicTests
         var product = new Product { Name = "sql-test-product-" + suffix, Price = price, StockQuantity = stock, Category = category };
         db.Products.Add(product);
         await db.SaveChangesAsync();
+        _products.Add(product.Id);
         return product.Id;
     }
 
@@ -462,22 +500,7 @@ public sealed class SqlServerCheckoutBusinessLogicTests
         QuoteToken = quote.QuoteToken
     };
 
-    private static async Task<AppDbContext> NewDatabaseContextAsync()
-    {
-        var connectionString = Environment.GetEnvironmentVariable("GEARIX_CHECKOUT_TEST_CONNECTION");
-        Assert.False(string.IsNullOrWhiteSpace(connectionString), "Set GEARIX_CHECKOUT_TEST_CONNECTION for SQL Server integration tests.");
-        var builder = new SqlConnectionStringBuilder(connectionString);
-        Assert.Equal(DatabaseName, builder.InitialCatalog);
-        Assert.True(builder.IntegratedSecurity);
-        Assert.True(builder.Encrypt);
-        Assert.True(builder.TrustServerCertificate);
-
-        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(builder.ConnectionString).Options);
-        await db.Database.OpenConnectionAsync();
-        await AssertActualDatabaseNameAsync(db);
-        Assert.Contains("20261204120000_AddOrderCheckoutFoundation", await db.Database.GetAppliedMigrationsAsync());
-        return db;
-    }
+    private static Task<AppDbContext> NewDatabaseContextAsync() => SqlTestDatabase.OpenAsync();
 
     private static async Task AssertActualDatabaseNameAsync(AppDbContext db)
     {

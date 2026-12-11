@@ -80,7 +80,11 @@ class ApiClient {
     late final http.Response response;
     try {
       response = await _client
-          .post(uri, headers: _headers(authenticated: authenticated), body: jsonEncode(payload))
+          .post(
+            uri,
+            headers: _headers(authenticated: authenticated),
+            body: jsonEncode(payload),
+          )
           .timeout(timeout);
     } on TimeoutException {
       throw const ApiTimeoutException('The request timed out. Please retry.');
@@ -144,9 +148,15 @@ class ApiClient {
           if (errors is Map<String, dynamic>) {
             final messages = <String>[];
             for (final value in errors.values) {
-              if (value is String && value.trim().isNotEmpty) messages.add(value.trim());
+              if (value is String && value.trim().isNotEmpty) {
+                messages.add(value.trim());
+              }
               if (value is List) {
-                messages.addAll(value.whereType<String>().where((item) => item.trim().isNotEmpty));
+                messages.addAll(
+                  value.whereType<String>().where(
+                    (item) => item.trim().isNotEmpty,
+                  ),
+                );
               }
             }
             if (messages.isNotEmpty) return _limitMessage(messages.join(' '));

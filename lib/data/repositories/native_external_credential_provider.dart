@@ -25,7 +25,8 @@ class NativeExternalCredentialProvider implements ExternalCredentialProvider {
       throw AuthProviderUnavailableException();
     }
     if (_googleServerClientId.trim().isEmpty ||
-        (defaultTargetPlatform == TargetPlatform.iOS && _googleClientId.trim().isEmpty)) {
+        (defaultTargetPlatform == TargetPlatform.iOS &&
+            _googleClientId.trim().isEmpty)) {
       throw AuthProviderUnavailableException();
     }
     final signIn = GoogleSignIn.instance;
@@ -56,8 +57,9 @@ class NativeExternalCredentialProvider implements ExternalCredentialProvider {
   }
 
   Future<String?> _facebookCredential() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android &&
-        defaultTargetPlatform != TargetPlatform.iOS) {
+    if (kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS) {
       throw AuthProviderUnavailableException();
     }
     late final LoginResult result;

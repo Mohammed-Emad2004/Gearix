@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Signature Gearix geometry: a rounded rectangle with one or more corners
 /// sliced off at 45°, evoking machined aluminium edges and PCB chamfers.

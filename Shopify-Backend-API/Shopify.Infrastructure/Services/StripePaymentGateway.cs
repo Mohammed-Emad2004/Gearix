@@ -17,7 +17,7 @@ public sealed class StripePaymentGateway(StripeSecrets secrets, PaymentGatewayOp
 
     public VerifiedPaymentWebhook VerifyWebhook(string rawBody, string signature)
     {
-        if (string.IsNullOrWhiteSpace(secrets.WebhookSecret)) throw new PaymentWebhookVerificationException();
+        if (!StripeConfigurationValidator.IsWebhookSigningSecret(secrets.WebhookSecret)) throw new PaymentWebhookVerificationException();
         Event ev;
         try
         {
