@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     backend_api_base_url: str = Field(default="https://localhost:7079")
     products_endpoint: str = Field(default="/api/Product")
     backend_api_timeout: float = Field(default=10.0, gt=0)
+    catalog_sync_interval_seconds: float = Field(default=30.0, gt=0, allow_inf_nan=False)
     backend_tls_ca_file: str | None = Field(default=None)
 
     # --- Recommendation engine ------------------------------------------------

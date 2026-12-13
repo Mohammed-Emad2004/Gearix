@@ -53,6 +53,17 @@ def health(request: Request) -> HealthResponse:
     )
 
 
+@router.get("/health/sync", tags=["System"])
+def sync_status(request: Request) -> dict[str, object]:
+    manager = _model_manager(request)
+    return {
+        "refresh_in_progress": manager.refresh_in_progress,
+        "last_checked_at": manager.status.last_checked_at,
+        "last_published_at": manager.status.last_refreshed_at,
+        "last_check_failed": manager.status.last_error is not None,
+    }
+
+
 @router.get("/health/live", tags=["System"])
 def health_live() -> dict[str, str]:
     """Process liveness probe."""

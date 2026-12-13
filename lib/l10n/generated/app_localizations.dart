@@ -95,6 +95,126 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @ordersError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your orders.'**
+  String get ordersError;
+
+  /// No description provided for @ordersRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh orders'**
+  String get ordersRefresh;
+
+  /// No description provided for @ordersFilterEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching orders'**
+  String get ordersFilterEmpty;
+
+  /// No description provided for @ordersPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending payment'**
+  String get ordersPending;
+
+  /// No description provided for @ordersExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get ordersExpired;
+
+  /// No description provided for @ordersShipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipped'**
+  String get ordersShipped;
+
+  /// No description provided for @ordersPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment status'**
+  String get ordersPayment;
+
+  /// No description provided for @ordersUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid'**
+  String get ordersUnpaid;
+
+  /// No description provided for @ordersPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get ordersPaid;
+
+  /// No description provided for @ordersPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially paid'**
+  String get ordersPartial;
+
+  /// No description provided for @ordersRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get ordersRefunded;
+
+  /// No description provided for @ordersPartialRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially refunded'**
+  String get ordersPartialRefund;
+
+  /// No description provided for @ordersReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires review'**
+  String get ordersReview;
+
+  /// No description provided for @ordersSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to view your orders.'**
+  String get ordersSignIn;
+
+  /// No description provided for @stripeReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Back from checkout'**
+  String get stripeReturned;
+
+  /// No description provided for @stripeInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout interrupted'**
+  String get stripeInterrupted;
+
+  /// No description provided for @stripeMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The checkout reference is missing or invalid.'**
+  String get stripeMissing;
+
+  /// No description provided for @stripeSuccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Gearix confirms payment through its backend after verifying Stripe’s payment notification. Returning here does not confirm payment.'**
+  String get stripeSuccessBody;
+
+  /// No description provided for @stripeCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You left Stripe Checkout. This page cannot confirm that your order was cancelled or that reserved stock was released.'**
+  String get stripeCancelBody;
+
+  /// No description provided for @stripeReturnStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to store'**
+  String get stripeReturnStore;
+
   /// No description provided for @coreLoading.
   ///
   /// In en, this message translates to:
@@ -4804,6 +4924,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Credit card ending in {digits}'**
   String shopCardEnding(String digits);
+
+  /// No description provided for @checkoutHosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your card details on Stripe after reviewing your Gearix quote.'**
+  String get checkoutHosted;
+
+  /// No description provided for @checkoutPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to Stripe'**
+  String get checkoutPay;
+
+  /// No description provided for @checkoutUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout is unavailable. Check your sign-in and connection.'**
+  String get checkoutUnavailable;
+
+  /// No description provided for @checkoutPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment confirmed'**
+  String get checkoutPaid;
+
+  /// No description provided for @checkoutPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting payment confirmation'**
+  String get checkoutPending;
+
+  /// No description provided for @checkoutClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This order is closed.'**
+  String get checkoutClosed;
+
+  /// No description provided for @checkoutRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh payment status'**
+  String get checkoutRefresh;
+
+  /// No description provided for @checkoutAttemptEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment attempt ended without a confirmed payment.'**
+  String get checkoutAttemptEnded;
+
+  /// No description provided for @checkoutNeedsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Gearix is reviewing this payment.'**
+  String get checkoutNeedsReview;
 }
 
 class _AppLocalizationsDelegate

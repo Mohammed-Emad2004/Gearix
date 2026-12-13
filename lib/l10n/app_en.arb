@@ -1,5 +1,25 @@
 {
+  "ordersError": "Could not load your orders.",
+  "ordersRefresh": "Refresh orders",
+  "ordersFilterEmpty": "No matching orders",
+  "ordersPending": "Pending payment",
+  "ordersExpired": "Expired",
+  "ordersShipped": "Shipped",
+  "ordersPayment": "Payment status",
+  "ordersUnpaid": "Unpaid",
+  "ordersPaid": "Paid",
+  "ordersPartial": "Partially paid",
+  "ordersRefunded": "Refunded",
+  "ordersPartialRefund": "Partially refunded",
+  "ordersReview": "Requires review",
+  "ordersSignIn": "Sign in to view your orders.",
   "@@locale": "en",
+  "stripeReturned": "Back from checkout",
+  "stripeInterrupted": "Checkout interrupted",
+  "stripeMissing": "The checkout reference is missing or invalid.",
+  "stripeSuccessBody": "Gearix confirms payment through its backend after verifying Stripe’s payment notification. Returning here does not confirm payment.",
+  "stripeCancelBody": "You left Stripe Checkout. This page cannot confirm that your order was cancelled or that reserved stock was released.",
+  "stripeReturnStore": "Return to store",
   "coreLoading": "Loading",
   "homeAssistant": "Gearix assistant",
   "homePreviousItems": "Previous items",
@@ -1410,5 +1430,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "checkoutHosted": "Enter your card details on Stripe after reviewing your Gearix quote.",
+  "checkoutPay": "Continue to Stripe",
+  "checkoutUnavailable": "Checkout is unavailable. Check your sign-in and connection.",
+  "checkoutPaid": "Payment confirmed",
+  "checkoutPending": "Awaiting payment confirmation",
+  "checkoutClosed": "This order is closed.",
+  "checkoutRefresh": "Refresh payment status",
+  "checkoutAttemptEnded": "The payment attempt ended without a confirmed payment.",
+  "checkoutNeedsReview": "Gearix is reviewing this payment."
 }

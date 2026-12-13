@@ -185,7 +185,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     for (final destination in [
-      ('My Orders', 'All Orders'),
+      ('My Orders', 'Sign in to view your orders.'),
       ('Shipping Addresses', 'DELIVERY DESTINATIONS'),
       ('Favorites & Wishlist', 'Favorites'),
       ('Settings', 'APPEARANCE'),

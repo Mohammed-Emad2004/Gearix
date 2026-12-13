@@ -56,7 +56,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     if (widget.store.isRemoteCatalog) {
       _detailsLoading = true;
       _fetchDetails();
-      _loadRecommendations(widget.product.id);
+      _scheduleRecommendations();
     }
   }
 
@@ -69,21 +69,22 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       _detailsLoading = true;
       _detailsFailed = false;
       _fetchDetails();
-      _loadRecommendations(widget.product.id);
+      _scheduleRecommendations();
     }
   }
 
-  void _loadRecommendations(String rawId) {
+  void _scheduleRecommendations() {
+    final rawId = widget.product.id;
+    final store = widget.store;
     final id = int.tryParse(rawId);
     if (id == null || id <= 0) return;
-    widget.store.loadRecommendations(
-      id,
-      RecommendationTrack.directReplacements,
-    );
-    widget.store.loadRecommendations(
-      id,
-      RecommendationTrack.purchaseAlternatives,
-    );
+    // Starting a track immediately notifies listeners on this and other routes.
+    // Let the current route finish building before publishing loading state.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.product.id != rawId || widget.store != store) return;
+      store.loadRecommendations(id, RecommendationTrack.directReplacements);
+      store.loadRecommendations(id, RecommendationTrack.purchaseAlternatives);
+    });
   }
 
   Future<void> _fetchDetails() async {

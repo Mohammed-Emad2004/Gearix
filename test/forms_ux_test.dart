@@ -144,7 +144,7 @@ void main() {
       await tester.tap(building);
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      expect(find.text(l10n.shopCashDelivery), findsOneWidget);
+      expect(find.text(l10n.checkoutHosted), findsOneWidget);
       expect(store.cartItemCount, 1);
       expect(store.cartSubtotal, mockProducts.first.price);
       expect(tester.takeException(), isNull);
@@ -168,7 +168,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         await tester.tap(find.text(l10n.shopContinuePayment));
         await tester.pump(const Duration(milliseconds: 50));
-        expect(find.text(l10n.shopCashDelivery), findsOneWidget);
+        expect(find.text(l10n.checkoutHosted), findsOneWidget);
         await tester.tap(find.byTooltip(l10n.shopBack));
         await tester.pump(const Duration(milliseconds: 50));
         expect(find.byType(Form), findsOneWidget);
@@ -218,7 +218,7 @@ void main() {
   );
 
   testWidgets(
-    'switching payment method retires its previous inputs before validation',
+    'hosted payment keeps card data out of Flutter and requires sign-in',
     (tester) async {
       phoneSize(tester);
       final store = AppStore(enablePersistence: false)
@@ -233,27 +233,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.shopContinuePayment));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text(l10n.shopCreditDebit));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.shopCreditDebit));
-      await tester.pumpAndSettle();
-      final number = field(l10n.shopCardNumber);
-      await tester.ensureVisible(number);
-      await tester.pumpAndSettle();
-      await tester.enterText(number, '');
-      FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text(l10n.shopCashDelivery));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.shopCashDelivery));
-      await tester.pump(const Duration(milliseconds: 16));
       expect(field(l10n.shopCardNumber), findsNothing);
-      final review = tester.widget<GradientButton>(
-        find.widgetWithText(GradientButton, l10n.shopReviewOrder),
-      );
-      review.onPressed!();
+      expect(find.text(l10n.checkoutHosted), findsOneWidget);
+      await tester.tap(find.text(l10n.authSignIn));
       await tester.pumpAndSettle();
-      expect(find.text(l10n.shopOrderReview), findsOneWidget);
+      expect(find.byType(SignInScreen), findsOneWidget);
       expect(store.cartItemCount, 1);
       expect(tester.takeException(), isNull);
     },

@@ -101,11 +101,19 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
             .Select(x => new { x.TotalAmount, x.CurrencyCode, x.PaymentStatus }).SingleOrDefaultAsync(cancellationToken);
         if (order is null || order.CurrencyCode is null) return null;
         var txs = await db.PaymentTransactions.AsNoTracking().Where(x => x.OrderId == orderId && x.Status == PaymentTransactionStatuses.Succeeded)
-            .OrderBy(x => x.VerifiedAtUtc).ToListAsync(cancellationToken);
+            .OrderBy(x => x.VerifiedAtUtc)
+            .Select(x => new PaymentTransactionResponse(x.Id, x.Type, x.Status, x.AmountMinor, x.CurrencyCode,
+                x.ProviderTransactionAtUtc, x.VerifiedAtUtc, x.PaymentAttemptId, x.PaymentAttempt.ProviderCheckoutSessionReference,
+                db.PaymentWebhookEvents.Any(e => e.Provider == x.Provider && e.PaymentAttemptId == x.PaymentAttemptId &&
+                    e.ProcessingStatus == PaymentWebhookStatuses.Processed &&
+                    ((e.EventType == "payment_intent.succeeded" && e.ProviderObjectReference == x.ProviderTransactionReference) ||
+                     (e.EventType == "checkout.session.completed" && e.ProviderObjectReference != null &&
+                      e.ProviderObjectReference == x.PaymentAttempt.ProviderCheckoutSessionReference)))))
+            .ToListAsync(cancellationToken);
         var paid = txs.Sum(x => x.Type == PaymentTransactionTypes.Refund ? -x.AmountMinor : x.AmountMinor);
         var total = Money.ToMinorUnits(order.TotalAmount);
         return new(orderId, total, paid, Math.Max(0, total - paid), order.CurrencyCode, order.PaymentStatus ?? PaymentStatuses.Unpaid,
-            txs.Select(x => new PaymentTransactionResponse(x.Id, x.Type, x.Status, x.AmountMinor, x.CurrencyCode, x.ProviderTransactionAtUtc, x.VerifiedAtUtc)).ToArray());
+            txs);
     }
 
     public async Task<IReadOnlyList<Guid>> GetDueAttemptIdsAsync(DateTime nowUtc, int limit, CancellationToken cancellationToken) =>

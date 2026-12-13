@@ -10,6 +10,68 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get ordersError => 'Could not load your orders.';
+
+  @override
+  String get ordersRefresh => 'Refresh orders';
+
+  @override
+  String get ordersFilterEmpty => 'No matching orders';
+
+  @override
+  String get ordersPending => 'Pending payment';
+
+  @override
+  String get ordersExpired => 'Expired';
+
+  @override
+  String get ordersShipped => 'Shipped';
+
+  @override
+  String get ordersPayment => 'Payment status';
+
+  @override
+  String get ordersUnpaid => 'Unpaid';
+
+  @override
+  String get ordersPaid => 'Paid';
+
+  @override
+  String get ordersPartial => 'Partially paid';
+
+  @override
+  String get ordersRefunded => 'Refunded';
+
+  @override
+  String get ordersPartialRefund => 'Partially refunded';
+
+  @override
+  String get ordersReview => 'Requires review';
+
+  @override
+  String get ordersSignIn => 'Sign in to view your orders.';
+
+  @override
+  String get stripeReturned => 'Back from checkout';
+
+  @override
+  String get stripeInterrupted => 'Checkout interrupted';
+
+  @override
+  String get stripeMissing => 'The checkout reference is missing or invalid.';
+
+  @override
+  String get stripeSuccessBody =>
+      'Gearix confirms payment through its backend after verifying Stripe’s payment notification. Returning here does not confirm payment.';
+
+  @override
+  String get stripeCancelBody =>
+      'You left Stripe Checkout. This page cannot confirm that your order was cancelled or that reserved stock was released.';
+
+  @override
+  String get stripeReturnStore => 'Return to store';
+
+  @override
   String get coreLoading => 'Loading';
 
   @override
@@ -2773,4 +2835,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String shopCardEnding(String digits) {
     return 'Credit card ending in $digits';
   }
+
+  @override
+  String get checkoutHosted =>
+      'Enter your card details on Stripe after reviewing your Gearix quote.';
+
+  @override
+  String get checkoutPay => 'Continue to Stripe';
+
+  @override
+  String get checkoutUnavailable =>
+      'Checkout is unavailable. Check your sign-in and connection.';
+
+  @override
+  String get checkoutPaid => 'Payment confirmed';
+
+  @override
+  String get checkoutPending => 'Awaiting payment confirmation';
+
+  @override
+  String get checkoutClosed => 'This order is closed.';
+
+  @override
+  String get checkoutRefresh => 'Refresh payment status';
+
+  @override
+  String get checkoutAttemptEnded =>
+      'The payment attempt ended without a confirmed payment.';
+
+  @override
+  String get checkoutNeedsReview => 'Gearix is reviewing this payment.';
 }

@@ -10,6 +10,68 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get ordersError => 'تعذّر تحميل طلباتك.';
+
+  @override
+  String get ordersRefresh => 'تحديث الطلبات';
+
+  @override
+  String get ordersFilterEmpty => 'لا توجد طلبات مطابقة';
+
+  @override
+  String get ordersPending => 'بانتظار الدفع';
+
+  @override
+  String get ordersExpired => 'منتهي الصلاحية';
+
+  @override
+  String get ordersShipped => 'تم الشحن';
+
+  @override
+  String get ordersPayment => 'حالة الدفع';
+
+  @override
+  String get ordersUnpaid => 'غير مدفوع';
+
+  @override
+  String get ordersPaid => 'مدفوع';
+
+  @override
+  String get ordersPartial => 'مدفوع جزئيًا';
+
+  @override
+  String get ordersRefunded => 'تم رد المبلغ';
+
+  @override
+  String get ordersPartialRefund => 'تم رد جزء من المبلغ';
+
+  @override
+  String get ordersReview => 'يتطلب المراجعة';
+
+  @override
+  String get ordersSignIn => 'سجّل الدخول لعرض طلباتك.';
+
+  @override
+  String get stripeReturned => 'العودة من صفحة الدفع';
+
+  @override
+  String get stripeInterrupted => 'لم تكتمل خطوات الدفع';
+
+  @override
+  String get stripeMissing => 'مرجع جلسة الدفع مفقود أو غير صالح.';
+
+  @override
+  String get stripeSuccessBody =>
+      'تعرض Gearix حالة الدفع بعد التحقق من إشعار الدفع الوارد من Stripe. العودة إلى هذه الصفحة لا تؤكد إتمام الدفع.';
+
+  @override
+  String get stripeCancelBody =>
+      'لقد غادرت صفحة الدفع في Stripe. لا تؤكد هذه الصفحة إلغاء طلبك أو إتاحة المخزون المحجوز من جديد.';
+
+  @override
+  String get stripeReturnStore => 'العودة إلى المتجر';
+
+  @override
   String get coreLoading => 'جارٍ التحميل';
 
   @override
@@ -2834,4 +2896,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String shopCardEnding(String digits) {
     return 'بطاقة ائتمان تنتهي بـ $digits';
   }
+
+  @override
+  String get checkoutHosted =>
+      'أدخل بيانات بطاقتك لدى Stripe بعد مراجعة عرض السعر من Gearix.';
+
+  @override
+  String get checkoutPay => 'المتابعة إلى Stripe';
+
+  @override
+  String get checkoutUnavailable =>
+      'تعذر إتمام الدفع. تحقق من تسجيل الدخول والاتصال.';
+
+  @override
+  String get checkoutPaid => 'تم تأكيد الدفع';
+
+  @override
+  String get checkoutPending => 'بانتظار تأكيد الدفع';
+
+  @override
+  String get checkoutClosed => 'هذا الطلب مغلق.';
+
+  @override
+  String get checkoutRefresh => 'تحديث حالة الدفع';
+
+  @override
+  String get checkoutAttemptEnded => 'انتهت محاولة الدفع دون تأكيد السداد.';
+
+  @override
+  String get checkoutNeedsReview => 'يراجع Gearix حالة هذه الدفعة.';
 }

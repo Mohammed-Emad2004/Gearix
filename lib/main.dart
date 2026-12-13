@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'data/repositories/checkout_repository.dart';
+import 'data/repositories/orders_repository.dart';
 import 'core/config/api_environment.dart';
 import 'core/network/api_client.dart';
 import 'core/network/api_exception.dart';
@@ -20,6 +22,12 @@ Future<void> main() async {
   final dependencies = _createRepositories();
   final store = AppStore(
     products: const [],
+    orders: dependencies.apiClient == null
+        ? null
+        : OrdersRepository(dependencies.apiClient!),
+    checkout: dependencies.apiClient == null
+        ? null
+        : CheckoutRepository(dependencies.apiClient!),
     productRepository: dependencies.products,
     recommendationRepository: dependencies.recommendations,
     authRepository: dependencies.auth,

@@ -287,6 +287,18 @@ public class RecommendationMappingTests
         Assert.DoesNotContain("internal secret", body);
     }
 
+    [Theory]
+    [InlineData("replacements")]
+    [InlineData("alternatives")]
+    public async Task Disconnected_dependency_returns_503_for_each_track(string route)
+    {
+        await using var host = await ApiHost.StartAsync((_, _) =>
+            throw new HttpRequestException("Connection refused"));
+        using var response = await host.Client.GetAsync($"/api/Recommendations/{route}/43");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
     [Fact]
     public async Task Python_timeout_returns_504_problem_details()
     {

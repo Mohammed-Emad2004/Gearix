@@ -243,8 +243,14 @@ Tests do not require SQL Server or a running ASP.NET backend.
   category tokens carry its main weight.
 - **No user signal.** Popularity, purchase history and behavior are ignored —
   by design for this phase.
-- **In-memory model.** The catalog must fit in memory and is refreshed manually
-  (or on service restart); there is no automatic sync with the backend yet.
+- **In-memory model.** Each process checks the backend catalog at startup and
+  again `CATALOG_SYNC_INTERVAL_SECONDS` after each completed check (default 30).
+  It rebuilds only when product IDs or model input fields change. During a rebuild
+  or backend outage, requests use the last successfully published index. A
+  successful empty snapshot removes the previous index and readiness returns 503.
+  `GET /health/sync` shows check and publication timestamps and refresh status.
+  Operators can also request an immediate rebuild with the existing
+  `POST /recommendations/refresh` endpoint.
 
 ## 14. Roadmap: from Level 1 to Level 2+
 
@@ -260,8 +266,7 @@ Tests do not require SQL Server or a running ASP.NET backend.
    `ModelManager` abstraction accepts it as another `RecommendationEngine`.
 4. **Hybrid (Level 3):** weighted blending of content-based and collaborative
    scores; per-user personalization; cold-start fallback to Level 1.
-5. **Operational maturity:** persistent model artifacts, background sync
-   (webhook or scheduled refresh), caching, metrics (Prometheus), and
+5. **Operational maturity:** persistent model artifacts, caching, metrics (Prometheus), and
    A/B testing hooks.
 
 ## 15. API summary

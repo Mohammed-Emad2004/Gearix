@@ -4,7 +4,6 @@ import 'package:hardware_app/app.dart';
 import 'package:hardware_app/data/mock_products.dart';
 import 'package:hardware_app/l10n/l10n.dart';
 import 'package:hardware_app/navigation/app_routes.dart';
-import 'package:hardware_app/screens/checkout/checkout_models.dart';
 import 'package:hardware_app/screens/orders/orders_screen.dart';
 import 'package:hardware_app/state/app_store.dart';
 import 'package:hardware_app/widgets/app_chrome.dart';
@@ -39,7 +38,11 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
-            final context = tester.element(find.byType(GradientHeader));
+            final context = tester.element(
+              route == AppRoutes.orderSuccess
+                  ? find.byType(AppBar)
+                  : find.byType(GradientHeader),
+            );
             expect(
               Directionality.of(context),
               language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
@@ -50,7 +53,7 @@ void main() {
               AppRoutes.checkout => l10n.shopCheckout,
               AppRoutes.orders => l10n.shopMyOrders,
               AppRoutes.orderDetails => l10n.shopOrderDetails,
-              _ => l10n.shopOrderConfirmed,
+              _ => l10n.stripeReturned,
             };
             expect(find.text(title), findsOneWidget);
             final productNames = store.products
@@ -97,7 +100,7 @@ void main() {
 
   for (final display in const [(Size(390, 844), 1.0), (Size(320, 568), 1.6)]) {
     testWidgets(
-      'Arabic cart navigates through payment and review without changing prices at $display',
+      'Arabic cart navigates to hosted payment sign-in without changing prices at $display',
       (tester) async {
         tester.view.physicalSize = display.$1;
         tester.view.devicePixelRatio = 1;
@@ -154,26 +157,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(l10n.shopContinuePayment));
         await tester.pumpAndSettle();
-        expect(find.text(l10n.shopCashDelivery), findsOneWidget);
-        for (final method in CheckoutPaymentMethod.values) {
-          context = tester.element(find.byType(GradientHeader));
-          final label = method.localizedTitle(context);
-          await tester.ensureVisible(find.text(label).first);
-          await tester.pumpAndSettle();
-          await tester.tap(find.text(label).first);
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull, reason: method.name);
-        }
-        // The final selected method needs no additional form input.
-        await tester.ensureVisible(find.text(l10n.shopReviewOrder));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(l10n.shopReviewOrder));
-        await tester.pumpAndSettle();
-        expect(find.text(l10n.shopOrderReview), findsOneWidget);
+        expect(find.text(l10n.checkoutHosted), findsOneWidget);
+        expect(find.text(l10n.authSignIn), findsOneWidget);
         expect(store.cartSubtotal, subtotal);
         expect(store.cartItemCount, 1);
-        await tester.ensureVisible(find.text(l10n.shopPlaceOrder));
-        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       },
     );

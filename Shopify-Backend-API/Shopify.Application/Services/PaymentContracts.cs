@@ -62,7 +62,8 @@ public sealed record PaymentAttemptResponse(
     string Status,
     string? HostedCheckoutUrl,
     DateTime? ExpiresAtUtc,
-    string? SafeFailureCategory);
+    string? SafeFailureCategory,
+    string? CheckoutSessionId = null);
 
 public sealed record PaymentHistoryResponse(
     int OrderId,
@@ -80,7 +81,10 @@ public sealed record PaymentTransactionResponse(
     long AmountMinor,
     string Currency,
     DateTime ProviderTransactionAtUtc,
-    DateTime VerifiedAtUtc);
+    DateTime VerifiedAtUtc,
+    Guid? PaymentAttemptId = null,
+    string? CheckoutSessionId = null,
+    bool SuccessWebhookProcessed = false);
 
 public sealed record PaymentAttemptRegistration(PaymentAttemptRecord Attempt, bool Existing);
 

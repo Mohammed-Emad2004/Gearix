@@ -12,6 +12,8 @@ abstract final class AppRoutes {
   static const productDetails = '/product-details';
   static const cart = '/cart';
   static const checkout = '/checkout';
+  static const checkoutSuccess = '/checkout/success';
+  static const checkoutCancel = '/checkout/cancel';
   static const orderSuccess = '/order-success';
   static const deals = '/deals';
   static const account = '/account';

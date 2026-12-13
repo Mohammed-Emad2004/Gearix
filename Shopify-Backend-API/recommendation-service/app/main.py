@@ -4,6 +4,7 @@ Run with:
     uvicorn app.main:app --host 127.0.0.1 --port 8000
 """
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -57,8 +58,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         else:
             logger.warning("Startup complete: model NOT ready (see /health).")
-        yield
-        logger.info("Shutting down %s.", settings.app_name)
+        stop = asyncio.Event()
+        worker = asyncio.create_task(manager.synchronize(settings.catalog_sync_interval_seconds, stop))
+        try:
+            yield
+        finally:
+            stop.set()
+            await worker
+            logger.info("Shutting down %s.", settings.app_name)
 
     app = FastAPI(
         title=settings.app_name,

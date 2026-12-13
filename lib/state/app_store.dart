@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/network/api_exception.dart';
+import '../data/repositories/checkout_repository.dart';
+import '../data/repositories/orders_repository.dart';
 import '../data/mock_products.dart';
 import '../data/mock_reviews.dart';
 import '../data/repositories/product_repository.dart';
@@ -22,6 +24,8 @@ import '../l10n/generated/app_localizations_ar.dart';
 class AppStore extends ChangeNotifier {
   AppStore({
     List<Product> products = mockProducts,
+    this.checkout,
+    this.orders,
     ProductRepository? productRepository,
     RecommendationRepository? recommendationRepository,
     AuthRepository? authRepository,
@@ -54,6 +58,13 @@ class AppStore extends ChangeNotifier {
   static const String _prefOnboardingKey = 'gearix_onboarding_completed_v1';
   static const String _prefAddressesKey = 'gearix_addresses_v1';
   static const String _prefLocaleKey = 'gearix_locale_v1';
+
+  final CheckoutRepository? checkout;
+  final OrdersRepository? orders;
+
+  // Invalidate screens and in-flight history loads even on same-account re-login.
+  Object _orderScope = Object();
+  Object? get orderScope => isAuthenticated ? _orderScope : null;
 
   final List<Product> _products;
   final ProductRepository? _productRepository;
@@ -107,7 +118,13 @@ class AppStore extends ChangeNotifier {
   bool _storeDisposed = false;
   AuthenticationStatus _authenticationStatus =
       AuthenticationStatus.unauthenticated;
-  AuthSession? _authSession;
+  AuthSession? _session;
+  AuthSession? get _authSession => _session;
+  set _authSession(AuthSession? value) {
+    _session = value;
+    _orderScope = Object();
+  }
+
   String? _authenticationError;
   Future<void>? _authenticationRequest;
 

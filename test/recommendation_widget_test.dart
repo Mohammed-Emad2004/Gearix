@@ -16,6 +16,44 @@ import 'package:hardware_app/theme/app_theme.dart';
 import 'package:hardware_app/widgets/catalog/recommendation_section.dart';
 
 void main() {
+  testWidgets('opening details can notify catalog listeners after navigation', (
+    tester,
+  ) async {
+    final product = _product(42, 'Remote product');
+    final store = AppStore(
+      products: [product],
+      productRepository: _DetailsProducts(product),
+      recommendationRepository: _EmptyRecommendations(),
+      enablePersistence: false,
+    );
+    addTearDown(store.dispose);
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (_, child) => AnimatedBuilder(
+        animation: store,
+        builder: (_, _) => child!,
+      ),
+      home: Builder(builder: (context) => TextButton(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ProductDetailsScreen(product: product, store: store),
+        )),
+        child: const Text('Open details'),
+      )),
+    ));
+    await tester.tap(find.text('Open details'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Remote product'), findsWidgets);
+    for (final track in RecommendationTrack.values) {
+      expect(store.recommendationsFor(42, track).hasLoaded, isTrue);
+    }
+  });
+
   testWidgets('renders localized replacement empty state', (tester) async {
     final store = AppStore(
       products: const [],

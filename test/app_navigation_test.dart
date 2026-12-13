@@ -89,12 +89,15 @@ void main() {
     expect(find.text('Sign Out'), findsOneWidget);
   });
 
-  testWidgets('Orders screen displays order history', (tester) async {
-    await tester.pumpWidget(const GearixApp(initialRoute: AppRoutes.orders));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'Signed-out orders require sign-in and never display demo history',
+    (tester) async {
+      await tester.pumpWidget(const GearixApp(initialRoute: AppRoutes.orders));
+      await tester.pumpAndSettle();
 
-    expect(find.text('My Orders'), findsOneWidget);
-    expect(find.text('All Orders'), findsOneWidget);
-    expect(find.text('#GRX-2026-1048'), findsOneWidget);
-  });
+      expect(find.text('My Orders'), findsOneWidget);
+      expect(find.text('Sign in'), findsOneWidget);
+      expect(find.text('#GRX-2026-1048'), findsNothing);
+    },
+  );
 }

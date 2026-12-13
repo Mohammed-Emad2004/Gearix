@@ -1,27 +1,36 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
-
-import 'package:flutter/services.dart';
-
+import '../../models/order_summary.dart';
 import '../../navigation/app_routes.dart';
+import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
-import '../../widgets/catalog/catalog_formatters.dart';
-import '../../widgets/catalog/product_artwork.dart';
 import '../../widgets/gearix_account_ui.dart';
-import 'orders_screen.dart';
+import 'order_presentation.dart';
 
 class OrderDetailsScreen extends StatelessWidget {
-  const OrderDetailsScreen({super.key, this.order});
-
-  final OrderModel? order;
-
+  const OrderDetailsScreen({super.key, required this.store, this.selection});
+  final AppStore store;
+  final OrderSelection? selection;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: store,
+    builder: (context, _) {
+      final selected = selection;
+      if (selected == null || selected.scope != store.orderScope) {
+        return OrdersNotice(
+          title: context.l10n.shopOrderDetails,
+          signedOut: !store.isAuthenticated,
+        );
+      }
+      return _details(context, selected.order);
+    },
+  );
+  Widget _details(BuildContext context, OrderSummary currentOrder) {
     final colors = context.gearix;
-    final currentOrder = order ?? mockOrders.first;
     final timeline = _timelineFor(context, currentOrder);
     return Scaffold(
       backgroundColor: colors.background,
@@ -87,7 +96,10 @@ class OrderDetailsScreen extends StatelessWidget {
                                 icon: Icons.inventory_2_outlined,
                               ),
                               GearixSectionCard(
-                                child: _OrderItems(order: currentOrder),
+                                child: _OrderItems(
+                                  order: currentOrder,
+                                  store: store,
+                                ),
                               ),
                               const SizedBox(height: 18),
                               GearixSectionLabel(
@@ -123,61 +135,21 @@ class OrderDetailsScreen extends StatelessWidget {
   }
 }
 
-List<_TimelineStep> _timelineFor(BuildContext context, OrderModel order) {
-  final isProcessing = order.status == OrderStatus.processing;
-  final isMoving = order.status == OrderStatus.inTransit;
-  final isDelivered = order.status == OrderStatus.delivered;
-  final isCancelled = order.status == OrderStatus.cancelled;
-  if (isCancelled) {
-    return [
-      _TimelineStep(
-        title: context.l10n.shopOrderPlaced,
-        detail: localizedOrderDate(context, order.date),
-        complete: true,
-      ),
-      _TimelineStep(
-        title: context.l10n.shopOrderCancelled,
-        detail: context.l10n.shopOrderCancelledBody,
-        complete: true,
-        error: true,
-      ),
-    ];
-  }
+List<_TimelineStep> _timelineFor(BuildContext context, OrderSummary order) {
   return [
     _TimelineStep(
       title: context.l10n.shopOrderPlaced,
-      detail: localizedOrderDate(context, order.date),
+      detail: order.dateLabel(context),
       complete: true,
     ),
     _TimelineStep(
-      title: context.l10n.shopPaymentConfirmed,
-      detail: context.l10n.shopPaymentVerified,
+      title: order.status.localizedLabel(context),
+      detail: order.paymentLabel(context),
       complete: true,
-    ),
-    _TimelineStep(
-      title: context.l10n.shopPreparedShipment,
-      detail: isProcessing
-          ? context.l10n.shopItemsPreparing
-          : context.l10n.shopPackedGearix,
-      complete: !isProcessing,
-    ),
-    _TimelineStep(
-      title: context.l10n.shopTransit,
-      detail: isMoving
-          ? context.l10n.shopPackageMoving
-          : isDelivered
-          ? context.l10n.shopCompleted
-          : context.l10n.shopWaitingCourier,
-      complete: isMoving || isDelivered,
-      active: isMoving,
-    ),
-    _TimelineStep(
-      title: context.l10n.shopDelivered,
-      detail: isDelivered
-          ? context.l10n.shopPackageDelivered
-          : context.l10n.shopArrivalNotification,
-      complete: isDelivered,
-      active: isDelivered,
+      active: order.status.active,
+      error:
+          order.status == Fulfillment.cancelled ||
+          order.status == Fulfillment.expired,
     ),
   ];
 }
@@ -201,7 +173,7 @@ class _TimelineStep {
 class _OrderHero extends StatelessWidget {
   const _OrderHero({required this.order});
 
-  final OrderModel order;
+  final OrderSummary order;
 
   @override
   Widget build(BuildContext context) {
@@ -239,7 +211,7 @@ class _OrderHero extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                formatEgp(order.total, context: context),
+                order.money(context, order.total),
                 style: TextStyle(
                   color: colors.accent,
                   fontSize: 19,
@@ -270,8 +242,8 @@ class _OrderHero extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       context.l10n.shopPlacedDateItems(
-                        localizedOrderDate(context, order.date),
-                        order.items.length,
+                        order.dateLabel(context),
+                        order.quantity,
                       ),
                       style: TextStyle(
                         color: colors.textSecondary,
@@ -407,9 +379,10 @@ class _OrderTimeline extends StatelessWidget {
 }
 
 class _OrderItems extends StatelessWidget {
-  const _OrderItems({required this.order});
+  const _OrderItems({required this.order, required this.store});
+  final AppStore store;
 
-  final OrderModel order;
+  final OrderSummary order;
 
   @override
   Widget build(BuildContext context) {
@@ -425,10 +398,7 @@ class _OrderItems extends StatelessWidget {
                     constraints.maxWidth <
                     480 * MediaQuery.textScalerOf(context).scale(1);
                 final amount = Text(
-                  formatEgp(
-                    item.product.price * item.quantity,
-                    context: context,
-                  ),
+                  order.money(context, item.lineTotal),
                   style: TextStyle(
                     color: colors.accent,
                     fontWeight: FontWeight.w800,
@@ -438,11 +408,11 @@ class _OrderItems extends StatelessWidget {
                 return Row(
                   children: [
                     Hero(
-                      tag: 'order-${order.id}-${item.product.id}',
+                      tag: 'order-${order.id}-${item.productId}',
                       child: SizedBox(
                         width: 68,
                         height: 68,
-                        child: ProductArtwork(product: item.product),
+                        child: OrderArtwork(store: store, item: item),
                       ),
                     ),
                     const SizedBox(width: 13),
@@ -451,7 +421,9 @@ class _OrderItems extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item.product.name,
+                            item.productName.isEmpty
+                                ? context.l10n.catUnavailable
+                                : item.productName,
                             textDirection: TextDirection.ltr,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -464,7 +436,10 @@ class _OrderItems extends StatelessWidget {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            context.l10n.shopQuantity(item.quantity),
+                            context.l10n.shopQuantityPrice(
+                              item.quantity,
+                              order.money(context, item.unitPrice),
+                            ),
                             style: TextStyle(
                               color: colors.textSecondary,
                               fontSize: 11.5,
@@ -491,7 +466,7 @@ class _OrderItems extends StatelessWidget {
 class _FulfillmentDetails extends StatelessWidget {
   const _FulfillmentDetails({required this.order});
 
-  final OrderModel order;
+  final OrderSummary order;
 
   @override
   Widget build(BuildContext context) {
@@ -501,13 +476,15 @@ class _FulfillmentDetails extends StatelessWidget {
         _DetailRow(
           icon: Icons.location_on_outlined,
           label: context.l10n.shopShippingAddressLower,
-          value: localizedOrderAddress(context, order),
+          value: order.address.isEmpty
+              ? context.l10n.catUnavailable
+              : order.address,
         ),
         Divider(color: colors.border, height: 24),
         _DetailRow(
-          icon: Icons.credit_card_outlined,
-          label: context.l10n.shopPaymentMethodLower,
-          value: localizedOrderPayment(context, order.paymentMethod),
+          icon: Icons.payments_outlined,
+          label: context.l10n.ordersPayment,
+          value: order.paymentLabel(context),
         ),
         Divider(color: colors.border, height: 24),
         Row(
@@ -520,7 +497,7 @@ class _FulfillmentDetails extends StatelessWidget {
             const SizedBox(width: 11),
             Expanded(
               child: Text(
-                context.l10n.shopTotalPaid,
+                context.l10n.shopOrderTotal,
                 style: TextStyle(
                   color: colors.textPrimary,
                   fontWeight: FontWeight.w700,
@@ -531,7 +508,7 @@ class _FulfillmentDetails extends StatelessWidget {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                formatEgp(order.total, context: context),
+                order.money(context, order.total),
                 textAlign: TextAlign.end,
                 style: TextStyle(
                   color: colors.accent,

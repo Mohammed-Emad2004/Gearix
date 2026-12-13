@@ -17,12 +17,13 @@ import 'screens/catalog/catalog_screen.dart';
 import 'screens/catalog/favorites_screen.dart';
 import 'screens/catalog/product_details_screen.dart';
 import 'screens/checkout/checkout_screen.dart';
-import 'screens/checkout/order_confirmation_screen.dart';
+import 'screens/checkout/stripe_return_screen.dart';
 import 'screens/deals/deals_screen.dart';
 import 'screens/hardware_collection_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/orders/order_details_screen.dart';
 import 'screens/orders/orders_screen.dart';
+import 'screens/orders/order_presentation.dart';
 import 'screens/splash_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'state/app_store.dart';
@@ -76,6 +77,13 @@ class _GearixAppState extends State<GearixApp> {
     Widget buildScreen(BuildContext routeContext) {
       void openCart() => _navigatorKey.currentState?.pushNamed(AppRoutes.cart);
 
+      final routeName = settings.name ?? '';
+      switch (routeName.split('?').first) {
+        case AppRoutes.checkoutSuccess:
+          return StripeReturnScreen.success(routeName, store: _store);
+        case AppRoutes.checkoutCancel:
+          return StripeReturnScreen.cancel(store: _store);
+      }
       switch (settings.name) {
         case AppRoutes.splash:
           return SplashScreen(
@@ -130,13 +138,7 @@ class _GearixAppState extends State<GearixApp> {
         case AppRoutes.checkout:
           return CheckoutScreen(store: _store);
         case AppRoutes.orderSuccess:
-          final arg = settings.arguments;
-          if (arg is OrderModel) {
-            return OrderConfirmationScreen(order: arg);
-          } else if (arg is double) {
-            return OrderConfirmationScreen(total: arg);
-          }
-          return const OrderConfirmationScreen();
+          return StripeReturnScreen.success('', store: _store);
         case AppRoutes.deals:
           return DealsScreen(store: _store);
         case AppRoutes.account:
@@ -144,9 +146,12 @@ class _GearixAppState extends State<GearixApp> {
         case AppRoutes.profile:
           return const ProfileScreen();
         case AppRoutes.orders:
-          return const OrdersScreen();
+          return OrdersScreen(store: _store);
         case AppRoutes.orderDetails:
-          return OrderDetailsScreen(order: settings.arguments as OrderModel?);
+          return OrderDetailsScreen(
+            store: _store,
+            selection: settings.arguments as OrderSelection?,
+          );
         case AppRoutes.addresses:
           return AddressesScreen(store: _store);
         case AppRoutes.settings:

@@ -166,7 +166,7 @@ def ready_manager(sample_products: list[ProductRecord]) -> ModelManager:
         default_top_k=3,
         default_exclude_out_of_stock=False,
     )
-    manager._replace_recommender(sample_products)
+    manager._recommender = manager._build_recommender(sample_products)
     manager.status.loaded = True
     manager.status.products_count = len(sample_products)
     manager.status.last_refreshed_at = UTC_DATE

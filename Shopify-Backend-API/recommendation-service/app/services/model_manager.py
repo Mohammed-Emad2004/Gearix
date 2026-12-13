@@ -25,6 +25,7 @@ class ModelStatus:
     products_count: int = 0
     last_error: str | None = None
     last_refreshed_at: datetime | None = None
+    last_checked_at: datetime | None = None
     lock_held: bool = field(default=False)
 
     def as_dict(self) -> dict[str, object]:
@@ -51,6 +52,7 @@ class ModelManager:
         self._product_loader = product_loader
         self._recommender = ContentRecommender(min_similarity_threshold)
         self._refresh_lock = asyncio.Lock()
+        self._catalog: dict[int, ProductRecord] | None = None
         self.default_top_k = default_top_k
         self.default_exclude_out_of_stock = default_exclude_out_of_stock
         self.status = ModelStatus()
@@ -68,21 +70,18 @@ class ModelManager:
         """True while a refresh holds the refresh lock."""
         return self.status.lock_held or self._refresh_lock.locked()
 
-    def _replace_recommender(self, products: list[ProductRecord]) -> int:
-        """Build a fresh recommender from products and swap it in atomically."""
+    def _build_recommender(self, products: list[ProductRecord]) -> ContentRecommender:
         fresh = ContentRecommender(self._recommender.min_similarity_threshold)
         if products:
-            count = fresh.fit(products)
+            fresh.fit(products)
         else:
             logger.warning(
                 "Backend returned an empty product catalog; the model is unloaded "
                 "and recommendations will report not-ready until a later refresh."
             )
-            count = 0
-        self._recommender = fresh
-        return count
+        return fresh
 
-    async def refresh(self) -> int:
+    async def refresh(self, *, only_if_changed: bool = False) -> int:
         """Fetch products, validate and rebuild the model.
 
         Returns the number of loaded products.
@@ -91,12 +90,21 @@ class ModelManager:
         """
         async with self._refresh_lock:
             self.status.lock_held = True
+            self.status.last_checked_at = datetime.now(UTC)
             try:
                 products = await self._product_loader.load_products()
-                count = self._replace_recommender(products)
+                catalog = {product.id: product for product in products}
+                if only_if_changed and catalog == self._catalog:
+                    self.status.last_error = None
+                    return self.status.products_count
+                fresh = await asyncio.to_thread(self._build_recommender, products)
+                # Publish on the event loop. No await separates the swap from readiness.
+                self._recommender = fresh
+                self._catalog = catalog
+                count = fresh.products_count
             except (ProductLoaderError, RecommenderError) as exc:
-                logger.error("Model refresh failed: %s", exc)
-                self.status.last_error = str(exc)
+                logger.error("Model refresh failed (%s).", type(exc).__name__)
+                self.status.last_error = type(exc).__name__
                 raise
             finally:
                 self.status.lock_held = False
@@ -108,6 +116,21 @@ class ModelManager:
             logger.info("Model refreshed successfully with %d products.", count)
             return count
 
+    async def synchronize(self, interval: float, stop: asyncio.Event) -> None:
+        """Reconcile the committed catalog once per interval, including after failures."""
+        while not stop.is_set():
+            try:
+                await asyncio.wait_for(stop.wait(), timeout=interval)
+                return
+            except TimeoutError:
+                pass
+            try:
+                await self.refresh(only_if_changed=True)
+            except Exception as exc:
+                # Keep the worker alive even for unexpected validation/build failures.
+                self.status.last_error = type(exc).__name__
+                logger.warning("Catalog sync failed (%s); retrying next interval.", type(exc).__name__)
+
     async def startup_load(self) -> None:
         """Best-effort initial load at startup; never crashes the process."""
         try:
@@ -115,8 +138,8 @@ class ModelManager:
         except ProductLoaderError as exc:
             logger.warning(
                 "Backend unavailable during startup; the service will report "
-                "readiness=false until a successful /recommendations/refresh. (%s)",
-                exc,
+                "readiness=false until a successful catalog refresh. (%s)",
+                type(exc).__name__,
             )
         except RecommenderError as exc:
             logger.warning("Startup model build failed: %s", exc)

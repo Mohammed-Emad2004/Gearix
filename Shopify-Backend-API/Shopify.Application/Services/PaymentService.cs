@@ -34,7 +34,7 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
         if (registration.Existing && now - attempt.CreatedAtUtc > TimeSpan.FromHours(23))
             throw new PaymentServiceException(HttpStatusCode.Conflict, "Payment outcome requires reconciliation before another provider request.");
 
-        var expiresAt = now.AddMinutes(options.SessionLifetimeMinutes);
+        var expiresAt = DateTime.SpecifyKind(attempt.CreatedAtUtc, DateTimeKind.Utc).AddMinutes(options.SessionLifetimeMinutes);
         try
         {
             var session = await gateway.CreateCheckoutSessionAsync(new GatewayCheckoutRequest(
@@ -145,7 +145,7 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
         {
             var recovered = await gateway.CreateCheckoutSessionAsync(new GatewayCheckoutRequest(
                 attempt.Id, attempt.OrderId, attempt.AmountMinor, attempt.CurrencyCode, attempt.ProviderIdempotencyKey,
-                RequireUrl(options.SuccessUrl), RequireUrl(options.CancelUrl), attempt.CreatedAtUtc.AddMinutes(options.SessionLifetimeMinutes)), cancellationToken);
+                RequireUrl(options.SuccessUrl), RequireUrl(options.CancelUrl), DateTime.SpecifyKind(attempt.CreatedAtUtc, DateTimeKind.Utc).AddMinutes(options.SessionLifetimeMinutes)), cancellationToken);
             ValidateSession(attempt, recovered);
             await repository.PersistCheckoutSessionAsync(attempt.Id, recovered, _clock.GetUtcNow().UtcDateTime, cancellationToken);
             attempt = attempt with { CheckoutSessionReference = recovered.SessionReference, PaymentIntentReference = recovered.PaymentIntentReference };
@@ -189,7 +189,7 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
 
     private static PaymentAttemptResponse ToResponse(PaymentAttemptRecord attempt, string? url) => new(
         attempt.Id, attempt.OrderId, attempt.AmountMinor, attempt.CurrencyCode, attempt.Status,
-        url, attempt.NextReconciliationAtUtc, attempt.SafeFailureCategory);
+        url, attempt.NextReconciliationAtUtc, attempt.SafeFailureCategory, attempt.CheckoutSessionReference);
 
     private static string RequireUrl(string? value) => Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
         (uri.Scheme == Uri.UriSchemeHttps || uri.IsLoopback && uri.Scheme == Uri.UriSchemeHttp)

@@ -74,6 +74,7 @@ class ApiClient {
   Future<Object?> postJson(
     String path,
     Map<String, Object?> payload, {
+    String? idempotencyKey,
     bool authenticated = false,
   }) async {
     final uri = _uriFor(path);
@@ -82,7 +83,10 @@ class ApiClient {
       response = await _client
           .post(
             uri,
-            headers: _headers(authenticated: authenticated),
+            headers: {
+              ..._headers(authenticated: authenticated),
+              'Idempotency-Key': ?idempotencyKey,
+            },
             body: jsonEncode(payload),
           )
           .timeout(timeout);

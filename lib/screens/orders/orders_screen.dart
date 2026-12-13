@@ -1,18 +1,17 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
-
-import '../../data/mock_products.dart';
+import '../../models/order_summary.dart';
 import '../../models/product.dart';
 import '../../navigation/app_routes.dart';
+import '../../state/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
-import '../../widgets/catalog/catalog_formatters.dart';
-import '../../widgets/catalog/product_artwork.dart';
 import '../../widgets/gearix_account_ui.dart';
 import '../checkout/checkout_models.dart';
+import 'order_presentation.dart';
 
 enum OrderStatus {
   processing('Processing', Color(0xFFF59E0B)),
@@ -105,39 +104,6 @@ class OrderModel {
   final String? shippingGovernorate;
 }
 
-final List<OrderModel> mockOrders = [
-  OrderModel(
-    id: 'ord-1048',
-    orderNumber: '#GRX-2026-1048',
-    date: 'Oct 15, 2026',
-    status: OrderStatus.inTransit,
-    total: 55899,
-    shippingAddress: '12 Technology Street, Apt 4B, New Cairo, Egypt',
-    paymentMethod: 'Cash on delivery',
-    items: [(product: mockProducts[1], quantity: 1)],
-  ),
-  OrderModel(
-    id: 'ord-1012',
-    orderNumber: '#GRX-2026-1012',
-    date: 'Oct 02, 2026',
-    status: OrderStatus.delivered,
-    total: 38999,
-    shippingAddress: '12 Technology Street, Apt 4B, New Cairo, Egypt',
-    paymentMethod: 'Credit card ending in 4242',
-    items: [(product: mockProducts[8], quantity: 1)],
-  ),
-  OrderModel(
-    id: 'ord-0985',
-    orderNumber: '#GRX-2026-0985',
-    date: 'Sep 21, 2026',
-    status: OrderStatus.delivered,
-    total: 79998,
-    shippingAddress: 'Building 4, Smart Village, 6th of October, Giza',
-    paymentMethod: 'Credit card ending in 4242',
-    items: [(product: mockProducts[0], quantity: 2)],
-  ),
-];
-
 enum _OrderFilter { all, active, delivered }
 
 extension on _OrderFilter {
@@ -154,49 +120,96 @@ extension on _OrderFilter {
   };
 }
 
-class OrdersScreen extends StatefulWidget {
-  const OrdersScreen({super.key});
-
+class OrdersScreen extends StatelessWidget {
+  const OrdersScreen({super.key, required this.store});
+  final AppStore store;
   @override
-  State<OrdersScreen> createState() => _OrdersScreenState();
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: store,
+    builder: (context, _) {
+      final scope = store.orderScope;
+      if (scope == null) {
+        return OrdersNotice(title: context.l10n.shopMyOrders, signedOut: true);
+      }
+      return _History(key: ObjectKey(scope), store: store, scope: scope);
+    },
+  );
 }
 
-class _OrdersScreenState extends State<OrdersScreen> {
+class _History extends StatefulWidget {
+  const _History({super.key, required this.store, required this.scope});
+  final AppStore store;
+  final Object scope;
+  @override
+  State<_History> createState() => _HistoryState();
+}
+
+class _HistoryState extends State<_History> {
   _OrderFilter _filter = _OrderFilter.all;
+  late Future<List<OrderSummary>> _result = _load();
+  Future<List<OrderSummary>> _load() async {
+    final repository = widget.store.orders;
+    if (repository == null) throw StateError('Orders unavailable');
+    return repository.loadAll(
+      currentSession: () => mounted && widget.scope == widget.store.orderScope,
+    );
+  }
 
-  List<OrderModel> get _filteredOrders => mockOrders
-      .where((order) {
-        return switch (_filter) {
-          _OrderFilter.active =>
-            order.status == OrderStatus.inTransit ||
-                order.status == OrderStatus.processing,
-          _OrderFilter.delivered => order.status == OrderStatus.delivered,
-          _OrderFilter.all => true,
-        };
-      })
-      .toList(growable: false);
-
-  int _countFor(_OrderFilter filter) => mockOrders.where((order) {
-    return switch (filter) {
-      _OrderFilter.active =>
-        order.status == OrderStatus.inTransit ||
-            order.status == OrderStatus.processing,
-      _OrderFilter.delivered => order.status == OrderStatus.delivered,
-      _OrderFilter.all => true,
-    };
-  }).length;
+  void _reload() => setState(() {
+    _result = _load();
+  });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FutureBuilder<List<OrderSummary>>(
+    future: _result,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return Scaffold(
+          body: Column(
+            children: [
+              GradientHeader(title: context.l10n.shopMyOrders, height: 74),
+              const Expanded(child: Center(child: CircularProgressIndicator())),
+            ],
+          ),
+        );
+      }
+      if (snapshot.hasError) {
+        return OrdersNotice(
+          title: context.l10n.shopMyOrders,
+          signedOut: false,
+          retry: _reload,
+        );
+      }
+      return _history(context, snapshot.requireData);
+    },
+  );
+
+  Widget _history(BuildContext context, List<OrderSummary> orders) {
+    bool matches(OrderSummary order, _OrderFilter filter) => switch (filter) {
+      _OrderFilter.all => true,
+      _OrderFilter.active => order.status.active,
+      _OrderFilter.delivered => order.status == Fulfillment.delivered,
+    };
+    final filteredOrders = orders.where((o) => matches(o, _filter)).toList();
     final colors = context.gearix;
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final filteredOrders = _filteredOrders;
+
     return Scaffold(
       backgroundColor: colors.background,
       body: Column(
         children: [
-          GradientHeader(title: context.l10n.shopMyOrders, height: 74),
+          GradientHeader(
+            title: context.l10n.shopMyOrders,
+            height: 74,
+            actions: [
+              IconButton(
+                tooltip: context.l10n.ordersRefresh,
+                onPressed: _reload,
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -208,9 +221,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        GearixEntrance(
-                          child: _OrderSummary(orders: mockOrders),
-                        ),
+                        GearixEntrance(child: _OrderSummary(orders: orders)),
                         const SizedBox(height: 20),
                         GearixSectionLabel(
                           title: context.l10n.shopOrderHistory,
@@ -229,7 +240,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     child: _FilterChip(
                                       label: filter.localizedLabel(context),
                                       icon: filter.icon,
-                                      count: _countFor(filter),
+                                      count: orders
+                                          .where((o) => matches(o, filter))
+                                          .length,
                                       selected: _filter == filter,
                                       onTap: () =>
                                           setState(() => _filter = filter),
@@ -250,7 +263,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               ? EmptyState(
                                   key: ValueKey('empty-orders'),
                                   icon: Icons.receipt_long_outlined,
-                                  title: context.l10n.shopNoOrders,
+                                  title: orders.isEmpty
+                                      ? context.l10n.shopNoOrders
+                                      : context.l10n.ordersFilterEmpty,
                                   message: context.l10n.shopNoOrdersBody,
                                 )
                               : LayoutBuilder(
@@ -270,10 +285,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                           width: width,
                                           child: GearixEntrance(
                                             delay: Duration(
-                                              milliseconds: index * 55,
+                                              milliseconds:
+                                                  index.clamp(0, 6) * 55,
                                             ),
                                             child: _OrderCard(
                                               order: filteredOrders[index],
+                                              store: widget.store,
+                                              scope: widget.scope,
                                             ),
                                           ),
                                         ),
@@ -298,20 +316,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
 class _OrderSummary extends StatelessWidget {
   const _OrderSummary({required this.orders});
 
-  final List<OrderModel> orders;
+  final List<OrderSummary> orders;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.gearix;
-    final active = orders
-        .where(
-          (order) =>
-              order.status == OrderStatus.processing ||
-              order.status == OrderStatus.inTransit,
-        )
-        .length;
+    final active = orders.where((o) => o.status.active).length;
+    final shipped = orders.where((o) => o.status == Fulfillment.shipped).length;
     final delivered = orders
-        .where((order) => order.status == OrderStatus.delivered)
+        .where((order) => order.status == Fulfillment.delivered)
         .length;
     return Container(
       padding: const EdgeInsets.all(18),
@@ -364,9 +377,9 @@ class _OrderSummary extends StatelessWidget {
               ),
             ],
           );
-          if (active == 0) return summary;
+          if (shipped == 0) return summary;
           final status = GearixStatusChip(
-            label: context.l10n.shopOrdersOnWay(active),
+            label: context.l10n.shopOrdersOnWay(shipped),
             color: colors.accent,
             icon: Icons.local_shipping_outlined,
           );
@@ -477,12 +490,22 @@ class _FilterChip extends StatelessWidget {
 }
 
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order});
+  const _OrderCard({
+    required this.order,
+    required this.store,
+    required this.scope,
+  });
+  final AppStore store;
+  final Object scope;
 
-  final OrderModel order;
+  final OrderSummary order;
 
   void _open(BuildContext context) {
-    Navigator.pushNamed(context, AppRoutes.orderDetails, arguments: order);
+    Navigator.pushNamed(
+      context,
+      AppRoutes.orderDetails,
+      arguments: (order: order, scope: scope),
+    );
   }
 
   @override
@@ -492,7 +515,7 @@ class _OrderCard extends StatelessWidget {
     return Semantics(
       button: true,
       label:
-          '${order.orderNumber}, ${order.status.localizedLabel(context)}, ${formatEgp(order.total, context: context)}',
+          '${order.orderNumber}, ${order.status.localizedLabel(context)}, ${order.money(context, order.total)}',
       child: GearixSectionCard(
         onTap: () => _open(context),
         padding: const EdgeInsets.all(16),
@@ -518,8 +541,8 @@ class _OrderCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         context.l10n.shopOrderDateItems(
-                          localizedOrderDate(context, order.date),
-                          order.items.length,
+                          order.dateLabel(context),
+                          order.quantity,
                         ),
                         style: TextStyle(
                           color: colors.textSecondary,
@@ -537,6 +560,18 @@ class _OrderCard extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            Text(
+              order.paymentLabel(context),
+              style: TextStyle(color: colors.textSecondary),
+            ),
+            if (order.address.isNotEmpty)
+              Text(
+                order.address,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: colors.textSecondary, fontSize: 12),
+              ),
             const SizedBox(height: 13),
             Divider(color: colors.border, height: 1),
             const SizedBox(height: 13),
@@ -549,10 +584,7 @@ class _OrderCard extends StatelessWidget {
                         constraints.maxWidth <
                         480 * MediaQuery.textScalerOf(context).scale(1);
                     final amount = Text(
-                      formatEgp(
-                        item.product.price * item.quantity,
-                        context: context,
-                      ),
+                      order.money(context, item.lineTotal),
                       style: TextStyle(
                         color: colors.textPrimary,
                         fontWeight: FontWeight.w700,
@@ -562,11 +594,11 @@ class _OrderCard extends StatelessWidget {
                     return Row(
                       children: [
                         Hero(
-                          tag: 'order-${order.id}-${item.product.id}',
+                          tag: 'order-${order.id}-${item.productId}',
                           child: SizedBox(
                             width: 58,
                             height: 58,
-                            child: ProductArtwork(product: item.product),
+                            child: OrderArtwork(store: store, item: item),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -575,7 +607,9 @@ class _OrderCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                item.product.name,
+                                item.productName.isEmpty
+                                    ? context.l10n.catUnavailable
+                                    : item.productName,
                                 textDirection: TextDirection.ltr,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
@@ -588,7 +622,10 @@ class _OrderCard extends StatelessWidget {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                context.l10n.shopQuantity(item.quantity),
+                                context.l10n.shopQuantityPrice(
+                                  item.quantity,
+                                  order.money(context, item.unitPrice),
+                                ),
                                 style: TextStyle(
                                   color: colors.textSecondary,
                                   fontSize: 11.5,
@@ -632,7 +669,7 @@ class _OrderCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        formatEgp(order.total, context: context),
+                        order.money(context, order.total),
                         style: TextStyle(
                           color: colors.accent,
                           fontSize: 16,

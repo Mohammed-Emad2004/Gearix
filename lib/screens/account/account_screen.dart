@@ -11,7 +11,6 @@ import '../../theme/app_theme.dart';
 import '../../theme/gearix_shapes.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/gearix_account_ui.dart';
-import '../orders/orders_screen.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key, required this.store});
@@ -111,14 +110,9 @@ class AccountScreen extends StatelessWidget {
                                 builder: (context, _) => Row(
                                   children: [
                                     Expanded(
-                                      child: _StatCard(
-                                        label: context.l10n.acctOrders,
-                                        value: '${mockOrders.length}',
-                                        icon: Icons.local_shipping_outlined,
-                                        onTap: () => Navigator.pushNamed(
-                                          context,
-                                          AppRoutes.orders,
-                                        ),
+                                      child: _OrdersStat(
+                                        key: ObjectKey(store.orderScope),
+                                        store: store,
                                       ),
                                     ),
                                     const SizedBox(width: 10),
@@ -517,4 +511,37 @@ class _MenuTile extends StatelessWidget {
       onTap: onTap,
     );
   }
+}
+
+class _OrdersStat extends StatefulWidget {
+  const _OrdersStat({super.key, required this.store});
+  final AppStore store;
+  @override
+  State<_OrdersStat> createState() => _OrdersStatState();
+}
+
+class _OrdersStatState extends State<_OrdersStat> {
+  Future<int?> _count() async {
+    if (!widget.store.isAuthenticated) return null;
+    return (await widget.store.orders?.getPage(pageSize: 1))?.totalCount;
+  }
+
+  late Future<int?> _result = _count();
+  @override
+  Widget build(BuildContext context) => FutureBuilder<int?>(
+    future: _result,
+    builder: (context, snapshot) => _StatCard(
+      label: context.l10n.acctOrders,
+      value: snapshot.data?.toString() ?? '\u2014',
+      icon: Icons.local_shipping_outlined,
+      onTap: () async {
+        await Navigator.pushNamed(context, AppRoutes.orders);
+        if (mounted) {
+          setState(() {
+            _result = _count();
+          });
+        }
+      },
+    ),
+  );
 }
