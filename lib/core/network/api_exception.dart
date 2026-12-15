@@ -16,10 +16,14 @@ final class ApiTimeoutException extends ApiException {
 }
 
 final class ApiHttpException extends ApiException {
-  const ApiHttpException({required this.statusCode, required String message})
-    : super(message);
+  const ApiHttpException({
+    required this.statusCode,
+    required String message,
+    this.code,
+  }) : super(message);
 
   final int statusCode;
+  final String? code;
 }
 
 final class ApiContractException extends ApiException {

@@ -239,10 +239,14 @@ namespace Shopify.Api
                     !paymentOptions.SuccessUrl.Contains("{CHECKOUT_SESSION_ID}", StringComparison.Ordinal) ||
                     paymentOptions.RequestTimeoutSeconds is < 3 or > 60 || paymentOptions.WebhookToleranceSeconds is < 60 or > 600 ||
                     paymentOptions.SessionLifetimeMinutes is < 30 or > 1440 || paymentOptions.ResolutionGraceMinutes is < 0 or > 60 ||
-                    paymentOptions.ReconciliationIntervalSeconds is < 10 or > 3600 || paymentOptions.ReconciliationBatchSize is < 1 or > 200)
+                    paymentOptions.ReconciliationIntervalSeconds is < 10 or > 3600 || paymentOptions.ReconciliationBatchSize is < 1 or > 200 ||
+                    paymentOptions.WebhookBatchSize is < 1 or > 100 || paymentOptions.WebhookPollIntervalSeconds is < 1 or > 60 ||
+                    paymentOptions.WebhookLeaseSeconds is < 30 or > 300)
                     throw new InvalidOperationException("Payment configuration is incomplete or incompatible; payments remain disabled until corrected.");
             }
             builder.Services.AddSingleton(paymentOptions);
+            builder.Services.AddSingleton(TimeProvider.System);
+            builder.Services.AddSingleton<PaymentLifecycleMetrics>();
             builder.Services.AddSingleton(stripeSecrets);
             builder.Services.AddHttpClient("StripeGateway", client => client.Timeout = Timeout.InfiniteTimeSpan);
             builder.Services.AddScoped<IPaymentGateway>(serviceProvider =>
@@ -253,7 +257,9 @@ namespace Shopify.Api
                     serviceProvider.GetRequiredService<IHttpClientFactory>());
             });
             builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
+            builder.Services.AddScoped<IPaymentWebhookInboxRepository>(sp => (IPaymentWebhookInboxRepository)sp.GetRequiredService<IPaymentRepository>());
             builder.Services.AddScoped<IPaymentService, PaymentService>();
+            builder.Services.AddHostedService<PaymentWebhookRetryService>();
             builder.Services.AddHostedService<PaymentReconciliationService>();
             builder.Services.AddRateLimiter(options =>
             {

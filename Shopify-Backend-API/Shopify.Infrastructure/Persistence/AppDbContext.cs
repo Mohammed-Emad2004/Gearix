@@ -145,6 +145,7 @@ namespace Shopify.Infrastructure.Persistence
                 entity.Property(x => x.ProviderEventId).HasMaxLength(128).IsRequired();
                 entity.Property(x => x.EventType).HasMaxLength(96).IsRequired();
                 entity.Property(x => x.ProviderObjectReference).HasMaxLength(128);
+                entity.Property(x => x.VerifiedIntentReference).HasMaxLength(128);
                 entity.Property(x => x.ProcessingStatus).HasMaxLength(24).IsRequired();
                 entity.Property(x => x.SafeDiagnosticCode).HasMaxLength(64);
                 entity.Property(x => x.RowVersion).IsRowVersion();

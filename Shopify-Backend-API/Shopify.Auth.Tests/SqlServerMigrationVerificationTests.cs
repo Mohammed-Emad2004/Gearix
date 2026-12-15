@@ -26,6 +26,8 @@ public sealed class SqlServerMigrationVerificationTests
     private const string InitialMigration = "20261015140239_InitialCreate";
     private const string CheckoutMigration = "20261204120000_AddOrderCheckoutFoundation";
     private const string PaymentMigration = "20261204222301_AddSecurePaymentFoundation";
+    private const string WebhookMetadataMigration = "20261214184256_AddWebhookCorrelationMetadata";
+    private const string PaymentTimestampMigration = "20261214213414_AddPaymentTimestampEvidence";
 
     [SqlServerFact]
     [Trait("Category", "SqlServerIntegration")]
@@ -50,7 +52,7 @@ public sealed class SqlServerMigrationVerificationTests
 
         var appliedBefore = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
         Assert.Contains(InitialMigration, appliedBefore);
-        Assert.Equal(new[] { InitialMigration, CheckoutMigration, PaymentMigration }, appliedBefore);
+        Assert.Equal(new[] { InitialMigration, CheckoutMigration, PaymentMigration, WebhookMetadataMigration, PaymentTimestampMigration }, appliedBefore);
 
         var migrator = db.GetService<IMigrator>();
         await AssertActualDatabaseAsync(db);
@@ -66,6 +68,49 @@ public sealed class SqlServerMigrationVerificationTests
         Assert.Contains("THROW 51000", checkoutDown);
         Assert.True(checkoutDown.IndexOf("THROW 51000", StringComparison.Ordinal) <
                     checkoutDown.IndexOf("DROP COLUMN", StringComparison.Ordinal));
+        // The webhook correlation metadata migration only adds nullable evidence columns.
+        // Its rollback never drops a table or an established payment column.
+        var metadataDown = migrator.GenerateScript(WebhookMetadataMigration, PaymentMigration);
+        Assert.Contains("DROP COLUMN", metadataDown);
+        Assert.DoesNotContain("DROP TABLE", metadataDown);
+        await VerifyWebhookMetadataSchemaAsync(db);
+        await VerifyPaymentTimestampSchemaAsync(db);
+        var timestampDown = migrator.GenerateScript(PaymentTimestampMigration, WebhookMetadataMigration);
+        Assert.Contains("DROP COLUMN", timestampDown);
+        Assert.DoesNotContain("DROP TABLE", timestampDown);
+    }
+
+    // Correlation metadata is preserved evidence, not a relationship: the three columns
+    // must exist and must not be bound to the database by any foreign key.
+    private static async Task VerifyWebhookMetadataSchemaAsync(AppDbContext db)
+    {
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = """
+            SELECT
+                (SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID('dbo.PaymentWebhookEvents') AND name IN
+                    ('VerifiedPaymentAttemptId','VerifiedOrderId','VerifiedIntentReference')) AS MetadataColumns,
+                (SELECT COUNT(*) FROM sys.foreign_key_columns WHERE parent_object_id=OBJECT_ID('dbo.PaymentWebhookEvents')
+                    AND parent_column_id IN (SELECT column_id FROM sys.columns WHERE object_id=OBJECT_ID('dbo.PaymentWebhookEvents')
+                        AND name IN ('VerifiedPaymentAttemptId','VerifiedOrderId','VerifiedIntentReference'))) AS MetadataForeignKeys;
+            """;
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal(3, reader.GetInt32(0));
+        Assert.Equal(0, reader.GetInt32(1));
+    }
+
+    private static async Task VerifyPaymentTimestampSchemaAsync(AppDbContext db)
+    {
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = """
+            SELECT COUNT(*)
+            FROM sys.columns c
+            JOIN sys.types t ON t.user_type_id = c.user_type_id
+            WHERE c.object_id = OBJECT_ID('dbo.PaymentTransactions')
+              AND c.name IN ('ProviderCreatedAtUtc', 'ProviderCollectedAtUtc')
+              AND t.name = 'datetime2' AND c.is_nullable = 1;
+            """;
+        Assert.Equal(2, Convert.ToInt32(await command.ExecuteScalarAsync()));
     }
 
     private static async Task AssertActualDatabaseAsync(AppDbContext db)

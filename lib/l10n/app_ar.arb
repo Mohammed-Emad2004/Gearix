@@ -1138,6 +1138,7 @@
   "checkoutHosted": "أدخل بيانات بطاقتك لدى Stripe بعد مراجعة عرض السعر من Gearix.",
   "checkoutPay": "المتابعة إلى Stripe",
   "checkoutUnavailable": "تعذر إتمام الدفع. تحقق من تسجيل الدخول والاتصال.",
+  "checkoutReceived": "تم استلام الدفع. تنفيذ الطلب بانتظار التأكيد.",
   "checkoutPaid": "تم تأكيد الدفع",
   "checkoutPending": "بانتظار تأكيد الدفع",
   "checkoutClosed": "هذا الطلب مغلق.",

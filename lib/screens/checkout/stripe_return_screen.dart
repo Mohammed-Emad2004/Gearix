@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../state/app_store.dart';
 import '../../data/repositories/checkout_repository.dart';
+import '../../models/settlement_decision.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -109,6 +110,9 @@ class StripeReturnScreen extends StatelessWidget {
                               key: ValueKey((owner, session, interrupted)),
                               repo: store.checkout!,
                               owner: owner,
+                              isCurrentSession: () =>
+                                  store.isAuthenticated &&
+                                  store.authenticatedEmail == owner,
                               onPaid: () {
                                 if (store.authenticatedEmail != owner) return;
                                 final items = [
@@ -158,12 +162,14 @@ class _PaymentStatus extends StatefulWidget {
     super.key,
     required this.repo,
     required this.owner,
+    required this.isCurrentSession,
     required this.onPaid,
     required this.session,
     required this.cancel,
   });
   final CheckoutRepository repo;
   final String owner;
+  final bool Function() isCurrentSession;
   final VoidCallback onPaid;
   final String? session;
   final bool cancel;
@@ -173,6 +179,7 @@ class _PaymentStatus extends StatefulWidget {
 
 class _PaymentStatusState extends State<_PaymentStatus> {
   CheckoutState? state;
+  SettlementDecision? settlement;
   bool loading = true, failed = false;
   Timer? timer;
   int polls = 0;
@@ -189,6 +196,7 @@ class _PaymentStatusState extends State<_PaymentStatus> {
   }
 
   Future<void> _read() async {
+    if (!mounted || !widget.isCurrentSession()) return;
     timer?.cancel();
     setState(() {
       loading = true;
@@ -200,20 +208,24 @@ class _PaymentStatusState extends State<_PaymentStatus> {
         session: widget.session,
         cancel: widget.cancel,
       );
-      if (!mounted) return;
+      if (!mounted || !widget.isCurrentSession()) return;
       setState(() {
-        state = value;
+        state = value?.state;
+        settlement = value?.settlement;
         loading = false;
       });
-      if (value == CheckoutState.paid) widget.onPaid();
-      if (value == CheckoutState.pending && ++polls < 12) {
+      if (value?.state == CheckoutState.paid) widget.onPaid();
+      if ((value?.state == CheckoutState.pending ||
+              value?.state == CheckoutState.received) &&
+          ++polls < 12) {
         timer = Timer(const Duration(seconds: 5), _read);
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && widget.isCurrentSession()) {
         setState(() {
           loading = false;
           failed = true;
+          settlement = null;
         });
       }
     }
@@ -230,6 +242,7 @@ class _PaymentStatusState extends State<_PaymentStatus> {
               ? l.checkoutUnavailable
               : switch (state) {
                   CheckoutState.paid => l.checkoutPaid,
+                  CheckoutState.received => l.checkoutReceived,
                   CheckoutState.unsuccessful => l.checkoutAttemptEnded,
                   CheckoutState.review => l.checkoutNeedsReview,
                   CheckoutState.closed => l.checkoutClosed,
@@ -237,8 +250,14 @@ class _PaymentStatusState extends State<_PaymentStatus> {
                   null => l.stripeMissing,
                 },
         ),
+        // Keep payment confirmation visible while preserving the independent
+        // backend fulfillment decision. This screen exposes no fulfillment
+        // action; a false value must never be promoted to eligibility.
+        if (state == CheckoutState.paid && settlement?.canFulfill == false)
+          Text(l.checkoutReceived),
         if (failed ||
             state == CheckoutState.pending ||
+            state == CheckoutState.received ||
             state == CheckoutState.review ||
             state == CheckoutState.unsuccessful)
           TextButton(onPressed: _read, child: Text(l.checkoutRefresh)),

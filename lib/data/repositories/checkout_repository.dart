@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/network/api_exception.dart';
+import '../../models/settlement_decision.dart';
 import 'checkout_tab_stub.dart'
     if (dart.library.js_interop) 'checkout_tab_web.dart'
     as tab;
@@ -33,6 +34,13 @@ class CheckoutRepository {
     final state = _load(owner);
     if (state == null || state['finished'] == true) return null;
     final raw = await loadDraft(_slot(owner));
+    final current = _load(owner);
+    if (current == null ||
+        current['fingerprint'] != state['fingerprint'] ||
+        current['attempt'] != state['attempt'] ||
+        current['finished'] == true) {
+      throw invalid;
+    }
     if (raw == null) return null;
     final draft = jsonDecode(raw) as Map<String, dynamic>;
     if (_digest(jsonEncode(draft['request'])) != state['fingerprint']) {
@@ -93,9 +101,17 @@ class CheckoutRepository {
     try {
       final fingerprint = _digest(jsonEncode(request));
       var state = _load(owner);
+      if (state?['paid'] == true &&
+          state?['submittedQuote'] == _digest(quote['quoteToken'] as String)) {
+        throw invalid;
+      }
+      if (state?['received'] == true && state?['finished'] != true) {
+        throw invalid;
+      }
       if (state == null || state['finished'] == true) {
         state = {
           'fingerprint': fingerprint,
+          'submittedQuote': _digest(quote['quoteToken'] as String),
           'cart': _digest(jsonEncode(request['items'])),
           'orderKey': _key(),
           'attemptKey': _key(),
@@ -122,17 +138,21 @@ class CheckoutRepository {
           idempotencyKey: state['orderKey'] as String,
         );
       } on ApiHttpException catch (e) {
+        if (!sameOwner()) throw invalid;
         // These rejections occur after the existing-key lookup and before reservation.
         if (state['orderId'] == null &&
             e.statusCode == 409 &&
-            (e.message.startsWith('The checkout quote expired') ||
-                e.message.startsWith('Checkout pricing or details changed') ||
-                e.message.startsWith('Insufficient inventory'))) {
+            const {
+              'checkout_quote_expired',
+              'checkout_quote_changed',
+              'inventory_unavailable',
+            }.contains(e.code)) {
           await saveDraft(_slot(owner), null);
           _save(owner, {...state, 'finished': true});
         }
         rethrow;
       }
+      if (!sameOwner()) throw invalid;
       if (order is! Map ||
           order['orderId'] is! int ||
           (order['orderId'] as int) <= 0 ||
@@ -145,12 +165,17 @@ class CheckoutRepository {
       state['orderId'] = id;
       _save(owner, state);
       if (!sameOwner()) throw invalid;
+      if (order['paymentStatus'] == 'Paid' ||
+          order['paymentStatus'] == 'RequiresReview') {
+        throw invalid;
+      }
       final a = await api.postJson(
         '/api/orders/$id/payment-attempts',
         {},
         authenticated: true,
         idempotencyKey: state['attemptKey'] as String,
       );
+      if (!sameOwner()) throw invalid;
       if (a is! Map ||
           a['orderId'] != id ||
           a['paymentAttemptId'] is! String ||
@@ -184,7 +209,7 @@ class CheckoutRepository {
     }
   }
 
-  Future<CheckoutState?> status(
+  Future<CheckoutStatus?> status(
     String owner, {
     String? session,
     required bool cancel,
@@ -196,65 +221,69 @@ class CheckoutRepository {
       return null;
     }
     final id = s['orderId'];
-    final o = await api.getJson('/api/orders/$id', authenticated: true);
     final h = await api.getJson(
       '/api/orders/$id/payments',
       authenticated: true,
     );
-    if (o is! Map ||
-        h is! Map ||
-        o['orderId'] != id ||
+    if (h is! Map<String, dynamic> ||
         h['orderId'] != id ||
-        h['transactions'] is! List) {
+        h['currency'] != 'EGP' ||
+        _load(owner)?['attempt'] != s['attempt']) {
       throw invalid;
     }
-    final paid =
-        o['status'] == 'Confirmed' &&
-        o['paymentStatus'] == 'Paid' &&
-        h['paymentStatus'] == 'Paid' &&
-        h['remainingMinor'] == 0 &&
-        h['confirmedPaidMinor'] == h['orderTotalMinor'] &&
-        (h['transactions'] as List).whereType<Map>().any(
-          (t) =>
-              t['paymentAttemptId'] == s['attempt'] &&
-              t['checkoutSessionId'] == s['session'] &&
-              t['type'] == 'Charge' &&
-              t['status'] == 'Succeeded' &&
-              t['successWebhookProcessed'] == true &&
-              t['amountMinor'] == h['orderTotalMinor'] &&
-              t['currency'] == h['currency'],
-        );
-    final closed = o['status'] == 'Expired' || o['status'] == 'Cancelled';
-    if ((paid || closed) &&
-        s['finished'] != true &&
-        _load(owner)?['attempt'] == s['attempt']) {
-      await saveDraft(_slot(owner), null);
-      _save(owner, {...s, 'finished': true, 'paid': paid});
+    late final SettlementDecision decision;
+    try {
+      decision = SettlementDecision.parse(h['settlement']);
+    } on FormatException {
+      throw invalid;
     }
-    if (!paid && !closed && o['paymentStatus'] == 'RequiresReview') {
-      return CheckoutState.review;
+    if (!_sameAttempt(decision.paymentAttemptId, s['attempt']) ||
+        decision.checkoutSessionId != s['session']) {
+      throw invalid;
     }
-    if (!paid && !closed && o['paymentStatus'] != 'Paid') {
-      final a = await api.getJson(
-        '/api/orders/$id/payment-attempts/${s['attempt']}',
-        authenticated: true,
-      );
-      if (a is! Map ||
-          a['orderId'] != id ||
-          a['paymentAttemptId'] != s['attempt'] ||
-          a['checkoutSessionId'] != s['session']) {
+    final status = decision.settlementStatus;
+    if (status == 'Paid') {
+      if (!decision.providerPaymentVerified ||
+          h['paymentStatus'] != 'Paid' ||
+          decision.canInitiatePayment) {
         throw invalid;
       }
-      if (const {'Failed', 'Canceled', 'Expired'}.contains(a['status'])) {
-        return CheckoutState.unsuccessful;
+      if (!decision.successWebhookProcessed) {
+        if (decision.canFulfill) throw invalid;
+        _save(owner, {...s, 'received': true});
+        return CheckoutStatus(CheckoutState.received, settlement: decision);
       }
-      if (a['status'] == 'NeedsReview') return CheckoutState.review;
+    } else if (decision.providerPaymentVerified ||
+        h['paymentStatus'] == 'Paid' ||
+        s['received'] == true) {
+      throw invalid;
     }
-    return paid
-        ? CheckoutState.paid
-        : closed
-        ? CheckoutState.closed
-        : CheckoutState.pending;
+    if (decision.requiresReview) {
+      return CheckoutStatus(CheckoutState.review, settlement: decision);
+    }
+    final paid = status == 'Paid';
+    final closed = status == 'Expired' || status == 'Cancelled';
+    if (paid || closed) {
+      if (s['finished'] != true) {
+        await saveDraft(_slot(owner), null);
+        if (_load(owner)?['attempt'] != s['attempt']) throw invalid;
+        _save(owner, {...s, 'finished': true, 'paid': paid});
+      }
+      return CheckoutStatus(
+        paid ? CheckoutState.paid : CheckoutState.closed,
+        settlement: decision,
+      );
+    }
+    final state = switch (status) {
+      'Failed' || 'Canceled' => CheckoutState.unsuccessful,
+      'Processing' ||
+      'Created' ||
+      'RequiresCustomerAction' ||
+      'Unknown' ||
+      'Unpaid' => CheckoutState.pending,
+      _ => throw invalid,
+    };
+    return CheckoutStatus(state, settlement: decision);
   }
 
   bool consumePaidCart(String owner, List<Map<String, int?>> items) {
@@ -262,11 +291,27 @@ class CheckoutRepository {
     if (s == null || s['paid'] != true || s['cartHandled'] == true) {
       return false;
     }
+    if (_digest(jsonEncode(items)) != s['cart']) return false;
     _save(owner, {...s, 'cartHandled': true});
-    return _digest(jsonEncode(items)) == s['cart'];
+    return true;
   }
 
   void open(Uri url) => tab.open(url.toString());
 }
 
-enum CheckoutState { pending, paid, closed, unsuccessful, review }
+enum CheckoutState { pending, received, paid, closed, unsuccessful, review }
+
+final class CheckoutStatus {
+  const CheckoutStatus(this.state, {required this.settlement});
+
+  final CheckoutState state;
+  final SettlementDecision settlement;
+
+  /// Payment can be confirmed while the backend still blocks fulfillment.
+  bool get canFulfill => settlement.canFulfill;
+}
+
+bool _sameAttempt(String? response, Object? expected) =>
+    response != null &&
+    expected is String &&
+    response.toLowerCase() == expected.toLowerCase();

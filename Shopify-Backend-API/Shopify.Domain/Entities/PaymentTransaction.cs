@@ -13,7 +13,11 @@ public sealed class PaymentTransaction
     public string Status { get; set; } = PaymentTransactionStatuses.Succeeded;
     public long AmountMinor { get; set; }
     public string CurrencyCode { get; set; } = string.Empty;
+    // Legacy timestamp retained for existing API consumers. Use the explicitly named
+    // evidence fields below when distinguishing provider creation from collection.
     public DateTime ProviderTransactionAtUtc { get; set; }
+    public DateTime? ProviderCreatedAtUtc { get; set; }
+    public DateTime? ProviderCollectedAtUtc { get; set; }
     public DateTime VerifiedAtUtc { get; set; }
     public Guid? RelatedTransactionId { get; set; }
 }

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using Shopify.Domain.Entities;
@@ -6,7 +7,8 @@ using Shopify.Domain.Entities;
 namespace Shopify.Application.Services;
 
 public sealed class PaymentService(IPaymentRepository repository, IPaymentGateway gateway,
-    PaymentGatewayOptions options, TimeProvider? timeProvider = null) : IPaymentService
+    PaymentGatewayOptions options, TimeProvider? timeProvider = null,
+    PaymentLifecycleMetrics? metrics = null) : IPaymentService
 {
     private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
 
@@ -23,15 +25,11 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
             keyHash, fingerprint, now, cancellationToken);
         var attempt = registration.Attempt;
 
-        if (attempt.CheckoutSessionReference is not null)
-        {
-            var session = await gateway.GetCheckoutSessionAsync(attempt.CheckoutSessionReference, cancellationToken);
-            var current = await repository.GetAttemptAsync(userId, orderId, attempt.Id, cancellationToken);
-            return current is null ? throw NotFound() : ToResponse(current, session.HostedUrl);
-        }
-        if (attempt.Status is PaymentAttemptStatuses.Succeeded or PaymentAttemptStatuses.Failed or PaymentAttemptStatuses.Canceled or PaymentAttemptStatuses.Expired)
+        if (PaymentStateMachine.Closed(attempt.Status) || attempt.Status == "NeedsReview")
             return ToResponse(attempt, null);
-        if (registration.Existing && now - attempt.CreatedAtUtc > TimeSpan.FromHours(23))
+        if (attempt.CheckoutSessionReference is not null)
+            return await ValidatedResponseAsync(attempt, cancellationToken);
+        if (registration.Existing && attempt.CheckoutSessionReference is null)
             throw new PaymentServiceException(HttpStatusCode.Conflict, "Payment outcome requires reconciliation before another provider request.");
 
         var expiresAt = DateTime.SpecifyKind(attempt.CreatedAtUtc, DateTimeKind.Utc).AddMinutes(options.SessionLifetimeMinutes);
@@ -40,19 +38,18 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
             var session = await gateway.CreateCheckoutSessionAsync(new GatewayCheckoutRequest(
                 attempt.Id, orderId, attempt.AmountMinor, attempt.CurrencyCode, attempt.ProviderIdempotencyKey,
                 RequireUrl(options.SuccessUrl), RequireUrl(options.CancelUrl), expiresAt), cancellationToken);
-            ValidateSession(attempt, session);
-            await repository.PersistCheckoutSessionAsync(attempt.Id, session, _clock.GetUtcNow().UtcDateTime, cancellationToken);
-            return ToResponse(attempt with { Status = NormalizeSessionStatus(session), CheckoutSessionReference = session.SessionReference,
-                PaymentIntentReference = session.PaymentIntentReference }, session.HostedUrl);
+            await PersistValidatedAsync(attempt, session, cancellationToken);
+            var saved = await repository.GetAttemptAsync(userId, orderId, attempt.Id, cancellationToken) ?? throw NotFound();
+            return ValidatedResponse(saved, session);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            await repository.MarkAttemptUnknownAsync(attempt.Id, "ProviderTimeout", _clock.GetUtcNow().UtcDateTime, CancellationToken.None);
+            await repository.MarkAttemptUnknownAsync(attempt.Id, "ProviderTimeout", _clock.GetUtcNow().UtcDateTime, CancellationToken.None, attempt.Version);
             throw new PaymentServiceException(HttpStatusCode.GatewayTimeout, "Payment status is being verified. Check payment history before trying again.");
         }
         catch (PaymentGatewayException exception)
         {
-            await repository.MarkAttemptUnknownAsync(attempt.Id, exception.SafeCategory, _clock.GetUtcNow().UtcDateTime, CancellationToken.None);
+            await repository.MarkAttemptUnknownAsync(attempt.Id, exception.SafeCategory, _clock.GetUtcNow().UtcDateTime, CancellationToken.None, attempt.Version);
             throw new PaymentServiceException(HttpStatusCode.BadGateway, "Payment status is being verified. Check payment history before trying again.");
         }
     }
@@ -61,10 +58,7 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
     {
         EnsureAvailable();
         var attempt = await repository.GetAttemptAsync(userId, orderId, attemptId, cancellationToken);
-        if (attempt?.CheckoutSessionReference is null) return attempt is null ? null : ToResponse(attempt, null);
-        var session = await gateway.GetCheckoutSessionAsync(attempt.CheckoutSessionReference, cancellationToken);
-        ValidateSession(attempt, session);
-        return ToResponse(attempt, session.HostedUrl);
+        return attempt == null ? null : await ValidatedResponseAsync(attempt, cancellationToken, readOnly: true);
     }
 
     public Task<PaymentHistoryResponse?> GetHistoryAsync(string userId, int orderId, CancellationToken cancellationToken)
@@ -79,9 +73,7 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
         var attempt = await repository.GetAttemptAsync(userId, orderId, attemptId, cancellationToken) ?? throw NotFound();
         await ReconcileRecordAsync(attempt, cancellationToken);
         var updated = await repository.GetAttemptAsync(userId, orderId, attemptId, cancellationToken) ?? throw NotFound();
-        var url = updated.CheckoutSessionReference is null ? null :
-            (await gateway.GetCheckoutSessionAsync(updated.CheckoutSessionReference, cancellationToken)).HostedUrl;
-        return ToResponse(updated, url);
+        return await ValidatedResponseAsync(updated, cancellationToken);
     }
 
     public async Task ProcessWebhookAsync(string rawBody, string signature, CancellationToken cancellationToken)
@@ -90,34 +82,192 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
         VerifiedPaymentWebhook webhook;
         try { webhook = gateway.VerifyWebhook(rawBody, signature); }
         catch (PaymentWebhookVerificationException)
-        { throw new PaymentServiceException(HttpStatusCode.BadRequest, "Webhook signature or event version is invalid."); }
-        if (webhook.IsLiveMode) throw new PaymentServiceException(HttpStatusCode.BadRequest, "Live-mode payment events are not accepted.");
+        { metrics?.WebhookRejected("InvalidSignature"); throw new PaymentServiceException(HttpStatusCode.BadRequest, "Webhook signature or event version is invalid."); }
+        if (webhook.IsLiveMode) { metrics?.WebhookRejected("LiveMode"); throw new PaymentServiceException(HttpStatusCode.BadRequest, "Live-mode payment events are not accepted."); }
+        if (webhook.Account is not null || !string.Equals(webhook.Provider, gateway.Provider, StringComparison.Ordinal))
+        { metrics?.WebhookRejected("AccountOrProviderMismatch"); throw new PaymentServiceException(HttpStatusCode.BadRequest, "Webhook account or provider is not accepted."); }
         if (webhook.EventType is not ("checkout.session.completed" or "checkout.session.expired" or
             "payment_intent.succeeded" or "payment_intent.payment_failed" or "payment_intent.processing"))
+        {
+            metrics?.WebhookUnsupported();
             return;
+        }
 
         var registration = await repository.RegisterWebhookEventAsync(webhook, _clock.GetUtcNow().UtcDateTime, cancellationToken);
-        if (registration.AlreadyProcessed) return;
-        try
-        {
-            var attempt = await repository.FindAttemptForWebhookAsync(webhook.PaymentAttemptId,
-                webhook.ObjectType == "checkout.session" ? webhook.ProviderObjectReference : null,
-                webhook.ObjectType == "payment_intent" ? webhook.ProviderObjectReference : null, cancellationToken);
-            if (attempt is null)
-            {
-                await repository.MarkWebhookEventAsync(webhook.Provider, webhook.ProviderEventId,
-                    PaymentWebhookStatuses.NeedsReview, null, "AttemptNotFound", _clock.GetUtcNow().UtcDateTime, cancellationToken);
-                return;
-            }
-            await ReconcileRecordAsync(attempt, cancellationToken, webhook.ProviderEventId);
-        }
-        catch
-        {
-            await repository.MarkWebhookEventAsync(webhook.Provider, webhook.ProviderEventId,
-                PaymentWebhookStatuses.Retry, null, "ProcessingFailed", _clock.GetUtcNow().UtcDateTime, CancellationToken.None);
-            throw;
-        }
+        if (registration.IsConflict)
+            throw new PaymentServiceException(HttpStatusCode.Conflict, "Webhook event reference conflicts with the persisted event.");
+        if (registration.IsDuplicate) metrics?.WebhookDuplicate();
+        else metrics?.WebhookAccepted();
+        // A 2xx is returned only after durable inbox persistence. Financial work is performed by
+        // PaymentWebhookRetryService, so request cancellation cannot turn memory-only work into an ack.
     }
+
+    public async Task<string> ProcessWebhookEventAsync(WebhookEventClaim claim, CancellationToken cancellationToken)
+    {
+        var now = _clock.GetUtcNow().UtcDateTime;
+        var inbox = repository as IPaymentWebhookInboxRepository ?? throw new InvalidOperationException("Webhook inbox repository is unavailable.");
+        if (!await inbox.IsClaimCurrentAsync(claim, now, cancellationToken)) throw new PaymentWebhookLeaseLostException();
+
+        GatewayCheckoutSession? session = null;
+        GatewayPaymentIntent? intent = null;
+        PaymentAttemptRecord? attempt;
+        VerifiedPaymentWebhook correlated;
+        if (claim.EventType.StartsWith("checkout.session.", StringComparison.Ordinal))
+        {
+            if (string.IsNullOrWhiteSpace(claim.ProviderObjectReference)) throw new PaymentWebhookReviewException("MissingProviderReference");
+            session = await ReadSessionAsync(claim.ProviderObjectReference, cancellationToken);
+            if (session.SessionReference != claim.ProviderObjectReference || session.IsLiveMode || session.Mode != "payment")
+                throw new PaymentWebhookReviewException("ProviderReferenceMismatch");
+            // C4: preserved metadata must agree with the retrieved provider resource before
+            // any local association is attempted. Conflicting identifiers are never guessed.
+            ValidateMetadataAgainstResource(claim, session.PaymentAttemptId, session.OrderId, session.PaymentIntentReference);
+            attempt = await repository.FindAttemptForWebhookAsync(session.PaymentAttemptId, session.SessionReference,
+                session.PaymentIntentReference, cancellationToken);
+            if (attempt is null || session.OrderId != attempt.OrderId || session.PaymentAttemptId != attempt.Id)
+                throw new PaymentWebhookReviewException("CorrelationMismatch");
+            ValidateMetadataAgainstAttempt(claim, attempt);
+            // Identifiers are proven here; a financial conflict on a proven correlation moves
+            // the attempt and order into review atomically instead of guessing ownership.
+            if (session.CurrencyCode != attempt.CurrencyCode)
+                await CorrelatedReviewAsync(attempt, "ProviderCurrencyMismatch", cancellationToken);
+            if (session.AmountTotalMinor != attempt.AmountMinor)
+                await CorrelatedReviewAsync(attempt, "ProviderAmountMismatch", cancellationToken);
+            if (attempt.CheckoutSessionReference is null)
+            {
+                if (!await inbox.IsClaimCurrentAsync(claim, _clock.GetUtcNow().UtcDateTime, cancellationToken))
+                    throw new PaymentWebhookLeaseLostException();
+                await PersistValidatedAsync(attempt, session, cancellationToken);
+                attempt = await repository.GetAttemptForReconciliationAsync(attempt.Id, cancellationToken)
+                    ?? throw new PaymentWebhookRetryException("AttemptDisappeared");
+            }
+            if (session.PaymentIntentReference is { } pi) intent = await ReadIntentAsync(pi, cancellationToken);
+            correlated = new(claim.Provider, claim.ProviderEventId, claim.EventType, "PersistedSignedEvent",
+                false, claim.ProviderObjectReference, "checkout.session", attempt.Id, attempt.OrderId,
+                IntentReference: session.PaymentIntentReference, Amount: session.AmountTotalMinor,
+                Currency: session.CurrencyCode, ObjectStatus: session.SessionStatus, PaymentStatus: session.PaymentStatus);
+        }
+        else if (claim.EventType.StartsWith("payment_intent.", StringComparison.Ordinal))
+        {
+            if (string.IsNullOrWhiteSpace(claim.ProviderObjectReference)) throw new PaymentWebhookReviewException("MissingProviderReference");
+            intent = await ReadIntentAsync(claim.ProviderObjectReference, cancellationToken);
+            if (intent.PaymentIntentReference != claim.ProviderObjectReference || intent.IsLiveMode)
+                throw new PaymentWebhookReviewException("ProviderReferenceMismatch");
+            ValidateMetadataAgainstResource(claim, intent.PaymentAttemptId, intent.OrderId, intent.PaymentIntentReference);
+            attempt = await repository.FindAttemptForWebhookAsync(intent.PaymentAttemptId, null,
+                intent.PaymentIntentReference, cancellationToken);
+            if (attempt is null || intent.PaymentAttemptId != attempt.Id || intent.OrderId != attempt.OrderId)
+                throw new PaymentWebhookReviewException("CorrelationMismatch");
+            ValidateMetadataAgainstAttempt(claim, attempt);
+            if (intent.CurrencyCode != attempt.CurrencyCode)
+                await CorrelatedReviewAsync(attempt, "ProviderCurrencyMismatch", cancellationToken);
+            if (intent.AmountMinor != attempt.AmountMinor)
+                await CorrelatedReviewAsync(attempt, "ProviderAmountMismatch", cancellationToken);
+            session = attempt.CheckoutSessionReference is null
+                ? await FindSessionAsync(intent.PaymentIntentReference, cancellationToken)
+                : await ReadSessionAsync(attempt.CheckoutSessionReference, cancellationToken);
+            if (session is null) throw new PaymentWebhookRetryException("AwaitingSessionReference");
+            if (session.PaymentIntentReference != intent.PaymentIntentReference || session.PaymentAttemptId != attempt.Id || session.OrderId != attempt.OrderId)
+                throw new PaymentWebhookReviewException("SessionIntentMismatch");
+            if (attempt.CheckoutSessionReference is null)
+            {
+                if (!await inbox.IsClaimCurrentAsync(claim, _clock.GetUtcNow().UtcDateTime, cancellationToken))
+                    throw new PaymentWebhookLeaseLostException();
+                await PersistValidatedAsync(attempt, session, cancellationToken);
+                attempt = await repository.GetAttemptForReconciliationAsync(attempt.Id, cancellationToken)
+                    ?? throw new PaymentWebhookRetryException("AttemptDisappeared");
+            }
+            correlated = new(claim.Provider, claim.ProviderEventId, claim.EventType, "PersistedSignedEvent",
+                false, claim.ProviderObjectReference, "payment_intent", attempt.Id, attempt.OrderId,
+                IntentReference: intent.PaymentIntentReference, Amount: intent.AmountMinor, Currency: intent.CurrencyCode,
+                ObjectStatus: intent.Status, Received: intent.AmountReceivedMinor);
+        }
+        else throw new PaymentWebhookReviewException("UnsupportedEventType");
+
+        if (!await inbox.IsClaimCurrentAsync(claim, _clock.GetUtcNow().UtcDateTime, cancellationToken))
+            throw new PaymentWebhookLeaseLostException();
+        if (StripePaymentReferenceValidator.Event(attempt!, correlated))
+        {
+            await ReconcileRecordAsync(attempt!, cancellationToken, correlated, claim.RowVersion);
+            return await inbox.GetEventStatusAsync(claim.Id, cancellationToken) ??
+                throw new PaymentWebhookLeaseLostException();
+        }
+        // C1 out-of-order policy: a verified older event is acknowledged as stale when the
+        // authoritative provider state confirms the already-settled successful payment and
+        // every identifier, amount and currency matches. No financial transition happens.
+        if (IsStaleAfterConfirmedSuccess(attempt!, correlated, session, intent))
+        {
+            await inbox.CompleteClaimAsync(claim, PaymentWebhookStatuses.Processed, attempt!.Id,
+                "StaleProviderEvent", _clock.GetUtcNow().UtcDateTime, null, cancellationToken);
+            return await inbox.GetEventStatusAsync(claim.Id, cancellationToken) ??
+                throw new PaymentWebhookLeaseLostException();
+        }
+        // C3: identity is proven but the financial evidence conflicts. Keep the correlated
+        // attempt and order in review state atomically and retain the event for manual review.
+        if (StripePaymentReferenceValidator.Identity(attempt!, correlated))
+            await CorrelatedReviewAsync(attempt!, correlated.ObjectStatus == "succeeded" &&
+                correlated.Received is long received && received != attempt!.AmountMinor
+                ? "ProviderAmountMismatch" : "ProviderStateMismatch", cancellationToken);
+        throw new PaymentWebhookReviewException("ReferenceMismatch");
+    }
+
+    // Metadata is correlation evidence only. It is never used to find an attempt, and it is
+    // rejected when it disagrees with the retrieved provider resource or the local attempt.
+    // Guid.Empty is treated as absent: it is not a reachable attempt identifier.
+    private static void ValidateMetadataAgainstResource(WebhookEventClaim claim, Guid? resourceAttemptId,
+        int? resourceOrderId, string? resourceIntentReference)
+    {
+        if (claim.VerifiedPaymentAttemptId is Guid claimAttempt && claimAttempt != Guid.Empty &&
+            resourceAttemptId is Guid resourceAttempt && claimAttempt != resourceAttempt)
+            throw new PaymentWebhookReviewException("MetadataAttemptConflict");
+        if (claim.VerifiedOrderId is int claimOrder && resourceOrderId is int resourceOrder && claimOrder != resourceOrder)
+            throw new PaymentWebhookReviewException("MetadataOrderConflict");
+        if (claim.VerifiedIntentReference is string claimIntent &&
+            (resourceIntentReference is null || !string.Equals(claimIntent, resourceIntentReference, StringComparison.Ordinal)))
+            throw new PaymentWebhookReviewException("MetadataReferenceConflict");
+    }
+
+    private static void ValidateMetadataAgainstAttempt(WebhookEventClaim claim, PaymentAttemptRecord attempt)
+    {
+        if (claim.VerifiedPaymentAttemptId is Guid claimAttempt && claimAttempt != Guid.Empty && claimAttempt != attempt.Id)
+            throw new PaymentWebhookReviewException("MetadataAttemptConflict");
+        if (claim.VerifiedOrderId is int claimOrder && claimOrder != attempt.OrderId)
+            throw new PaymentWebhookReviewException("MetadataOrderConflict");
+    }
+
+    // Correlated review: ownership of the event is proven (resource identifiers, metadata and
+    // the local attempt all agree), only the financial evidence conflicts. The attempt and its
+    // order are moved into review state in one transaction; nothing settles and no inventory
+    // is released. The exception carries the proven attempt so the worker can link the event.
+    private async Task CorrelatedReviewAsync(PaymentAttemptRecord attempt, string category, CancellationToken cancellationToken)
+    {
+        await repository.MarkAttemptUnknownAsync(attempt.Id, "ReferenceMismatch",
+            _clock.GetUtcNow().UtcDateTime, cancellationToken);
+        throw new PaymentWebhookReviewException(category) { PaymentAttemptId = attempt.Id };
+    }
+
+    // An older event is stale only when the payment is already settled locally and the
+    // retrieved provider state independently confirms that settlement. Anything less keeps
+    // the event for review instead of acknowledging it.
+    private static bool IsStaleAfterConfirmedSuccess(PaymentAttemptRecord attempt, VerifiedPaymentWebhook correlated,
+        GatewayCheckoutSession? session, GatewayPaymentIntent? intent) =>
+        attempt.Status == PaymentAttemptStatuses.Succeeded &&
+        correlated.EventType is not ("payment_intent.succeeded" or "checkout.session.completed") &&
+        StripePaymentReferenceValidator.Identity(attempt, correlated) &&
+        ProviderConfirmsSuccess(attempt, session, intent);
+
+    private static bool ProviderConfirmsSuccess(PaymentAttemptRecord attempt, GatewayCheckoutSession? session,
+        GatewayPaymentIntent? intent) =>
+        intent is not null && !intent.IsLiveMode &&
+        intent.PaymentAttemptId == attempt.Id && intent.OrderId == attempt.OrderId &&
+        intent.PaymentIntentReference == attempt.PaymentIntentReference &&
+        intent.AmountMinor == attempt.AmountMinor && intent.CurrencyCode == attempt.CurrencyCode &&
+        intent.Status == "succeeded" && intent.AmountReceivedMinor == attempt.AmountMinor &&
+        session is not null && !session.IsLiveMode &&
+        session.SessionReference == attempt.CheckoutSessionReference &&
+        session.PaymentAttemptId == attempt.Id && session.OrderId == attempt.OrderId &&
+        (session.PaymentIntentReference is null || session.PaymentIntentReference == intent.PaymentIntentReference) &&
+        session.AmountTotalMinor == attempt.AmountMinor && session.CurrencyCode == attempt.CurrencyCode &&
+        session.SessionStatus == "complete" && session.PaymentStatus == "paid";
 
     public async Task<int> ReconcilePendingAsync(CancellationToken cancellationToken)
     {
@@ -131,65 +281,105 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
             if (attempt is null) continue;
             try { await ReconcileRecordAsync(attempt, cancellationToken); count++; }
             catch (PaymentGatewayException exception)
-            { await repository.MarkAttemptUnknownAsync(attempt.Id, exception.SafeCategory, _clock.GetUtcNow().UtcDateTime, CancellationToken.None); }
+            { await repository.MarkAttemptUnknownAsync(attempt.Id, exception.SafeCategory, _clock.GetUtcNow().UtcDateTime, CancellationToken.None, attempt.Version); }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
             catch (Exception)
-            { await repository.MarkAttemptUnknownAsync(attempt.Id, "ReconciliationFailure", _clock.GetUtcNow().UtcDateTime, CancellationToken.None); }
+            { await repository.MarkAttemptUnknownAsync(attempt.Id, "ReconciliationFailure", _clock.GetUtcNow().UtcDateTime, CancellationToken.None, attempt.Version); }
         }
         return count;
     }
 
-    private async Task ReconcileRecordAsync(PaymentAttemptRecord attempt, CancellationToken cancellationToken, string? webhookProviderEventId = null)
+    private async Task ReconcileRecordAsync(PaymentAttemptRecord attempt, CancellationToken cancellationToken,
+        VerifiedPaymentWebhook? webhook = null, byte[]? expectedWebhookVersion = null)
     {
-        if (attempt.CheckoutSessionReference is null && _clock.GetUtcNow().UtcDateTime - attempt.CreatedAtUtc <= TimeSpan.FromHours(23))
-        {
-            var recovered = await gateway.CreateCheckoutSessionAsync(new GatewayCheckoutRequest(
-                attempt.Id, attempt.OrderId, attempt.AmountMinor, attempt.CurrencyCode, attempt.ProviderIdempotencyKey,
-                RequireUrl(options.SuccessUrl), RequireUrl(options.CancelUrl), DateTime.SpecifyKind(attempt.CreatedAtUtc, DateTimeKind.Utc).AddMinutes(options.SessionLifetimeMinutes)), cancellationToken);
-            ValidateSession(attempt, recovered);
-            await repository.PersistCheckoutSessionAsync(attempt.Id, recovered, _clock.GetUtcNow().UtcDateTime, cancellationToken);
-            attempt = attempt with { CheckoutSessionReference = recovered.SessionReference, PaymentIntentReference = recovered.PaymentIntentReference };
-        }
         if (attempt.CheckoutSessionReference is not null)
         {
-            var session = await gateway.GetCheckoutSessionAsync(attempt.CheckoutSessionReference, cancellationToken);
+            var session = await ReadSessionAsync(attempt.CheckoutSessionReference, cancellationToken);
             GatewayPaymentIntent? intent = null;
-            var piRef = session.PaymentIntentReference ?? attempt.PaymentIntentReference;
-            if (piRef is not null) intent = await gateway.GetPaymentIntentAsync(piRef, cancellationToken);
-            ValidateSession(attempt, session);
-            await repository.ApplyVerifiedProviderStateAsync(attempt.Id, session, intent, webhookProviderEventId,
-                _clock.GetUtcNow().UtcDateTime, cancellationToken);
+            if (StripePaymentReferenceValidator.Session(attempt, session) && session.PaymentIntentReference is string piRef)
+                intent = await ReadIntentAsync(piRef, cancellationToken);
+            await repository.ApplyVerifiedProviderStateAsync(attempt.Id,
+                session with { ExpectedVersion = attempt.Version, Event = webhook }, intent, webhook?.ProviderEventId,
+                _clock.GetUtcNow().UtcDateTime, cancellationToken, expectedWebhookVersion);
         }
         else
         {
-            await repository.MarkAttemptUnknownAsync(attempt.Id, "AwaitingProviderReference", _clock.GetUtcNow().UtcDateTime, cancellationToken);
-            if (webhookProviderEventId is not null)
-                await repository.MarkWebhookEventAsync(attempt.Provider, webhookProviderEventId,
-                    PaymentWebhookStatuses.Retry, attempt.Id, "AwaitingProviderReference", _clock.GetUtcNow().UtcDateTime, cancellationToken);
+            if (webhook is not null) throw new PaymentWebhookRetryException("AwaitingSessionReference");
+            await repository.MarkAttemptUnknownAsync(attempt.Id, "AwaitingProviderReference", _clock.GetUtcNow().UtcDateTime, cancellationToken, attempt.Version);
         }
     }
 
-    private static void ValidateSession(PaymentAttemptRecord attempt, GatewayCheckoutSession session)
+    private async Task PersistValidatedAsync(PaymentAttemptRecord attempt, GatewayCheckoutSession session, CancellationToken token)
     {
-        if (session.IsLiveMode || session.Provider != attempt.Provider || session.PaymentAttemptId != attempt.Id ||
-            session.AmountTotalMinor != attempt.AmountMinor || !string.Equals(session.CurrencyCode, attempt.CurrencyCode, StringComparison.OrdinalIgnoreCase))
-            throw new PaymentServiceException(HttpStatusCode.Conflict, "Provider payment details do not match the authorized order amount.");
-        if (session.HostedUrl is not null && (!Uri.TryCreate(session.HostedUrl, UriKind.Absolute, out var hostedUri) ||
-            hostedUri.Scheme != Uri.UriSchemeHttps || !string.Equals(hostedUri.Host, "checkout.stripe.com", StringComparison.OrdinalIgnoreCase)))
-            throw new PaymentServiceException(HttpStatusCode.Conflict, "Provider returned an invalid hosted checkout URL.");
+        if (!await ValidAsync(attempt, session, token))
+        {
+            await repository.MarkAttemptUnknownAsync(attempt.Id, "ReferenceMismatch", _clock.GetUtcNow().UtcDateTime, token, attempt.Version);
+            throw Conflict();
+        }
+        await repository.PersistCheckoutSessionAsync(attempt.Id, session with { ExpectedVersion = attempt.Version },
+            _clock.GetUtcNow().UtcDateTime, token);
     }
 
-    private static string NormalizeSessionStatus(GatewayCheckoutSession session) =>
-        session.PaymentStatus == "paid" ? PaymentAttemptStatuses.Processing : session.SessionStatus switch
-        {
-            "expired" => PaymentAttemptStatuses.Expired,
-            "complete" => PaymentAttemptStatuses.Processing,
-            _ => PaymentAttemptStatuses.RequiresCustomerAction
-        };
+    private async Task<bool> ValidAsync(PaymentAttemptRecord attempt, GatewayCheckoutSession session, CancellationToken token)
+    {
+        if (!StripePaymentReferenceValidator.Session(attempt, session)) return false;
+        var intent = session.PaymentIntentReference is string pi
+            ? await ReadIntentAsync(pi, token) : null;
+        return StripePaymentReferenceValidator.Matches(attempt, session, intent);
+    }
 
-    private static PaymentAttemptResponse ToResponse(PaymentAttemptRecord attempt, string? url) => new(
+    private async Task<PaymentAttemptResponse> ValidatedResponseAsync(PaymentAttemptRecord attempt, CancellationToken token, bool readOnly = false)
+    {
+        if (attempt.CheckoutSessionReference is null || PaymentStateMachine.Closed(attempt.Status) || attempt.Status == "NeedsReview")
+            return ToResponse(attempt, null);
+        var session = await ReadSessionAsync(attempt.CheckoutSessionReference, token);
+        if (!await ValidAsync(attempt, session, token))
+        {
+            if (!readOnly) await repository.MarkAttemptUnknownAsync(attempt.Id, "ReferenceMismatch", _clock.GetUtcNow().UtcDateTime, token, attempt.Version);
+            throw Conflict();
+        }
+        var current = await repository.GetAttemptAsync(attempt.UserId, attempt.OrderId, attempt.Id, token) ?? throw NotFound();
+        if (attempt.Version != null && !attempt.Version.SequenceEqual(current.Version ?? [])) throw Conflict();
+        return ValidatedResponse(current, session);
+    }
+
+    private static PaymentAttemptResponse ValidatedResponse(PaymentAttemptRecord attempt, GatewayCheckoutSession session)
+    {
+        if (attempt.CheckoutSessionReference != session.SessionReference ||
+            !StripePaymentReferenceValidator.Session(attempt, session)) throw Conflict();
+        return ToResponse(attempt, attempt.Status == "RequiresCustomerAction" &&
+            session is { SessionStatus: "open", PaymentStatus: "unpaid" } ? session.HostedUrl : null,
+            session.ExpiresAtUtc);
+    }
+
+    private async Task<GatewayCheckoutSession> ReadSessionAsync(string reference, CancellationToken token)
+    {
+        var sw = Stopwatch.StartNew();
+        try { var result = await gateway.GetCheckoutSessionAsync(reference, token); metrics?.ProviderFetch("success", sw.Elapsed.TotalMilliseconds); return result; }
+        catch { metrics?.ProviderFetch("failure", sw.Elapsed.TotalMilliseconds); throw; }
+    }
+
+    private async Task<GatewayPaymentIntent> ReadIntentAsync(string reference, CancellationToken token)
+    {
+        var sw = Stopwatch.StartNew();
+        try { var result = await gateway.GetPaymentIntentAsync(reference, token); metrics?.ProviderFetch("success", sw.Elapsed.TotalMilliseconds); return result; }
+        catch { metrics?.ProviderFetch("failure", sw.Elapsed.TotalMilliseconds); throw; }
+    }
+
+    private async Task<GatewayCheckoutSession?> FindSessionAsync(string intentReference, CancellationToken token)
+    {
+        var sw = Stopwatch.StartNew();
+        try { var result = await gateway.FindCheckoutSessionForPaymentIntentAsync(intentReference, token); metrics?.ProviderFetch("success", sw.Elapsed.TotalMilliseconds); return result; }
+        catch { metrics?.ProviderFetch("failure", sw.Elapsed.TotalMilliseconds); throw; }
+    }
+
+    private static PaymentServiceException Conflict() =>
+        new(HttpStatusCode.Conflict, "Provider evidence requires review.");
+
+    private static PaymentAttemptResponse ToResponse(PaymentAttemptRecord attempt, string? url,
+        DateTime? sessionExpiresAtUtc = null) => new(
         attempt.Id, attempt.OrderId, attempt.AmountMinor, attempt.CurrencyCode, attempt.Status,
-        url, attempt.NextReconciliationAtUtc, attempt.SafeFailureCategory, attempt.CheckoutSessionReference);
+        url, sessionExpiresAtUtc, attempt.SafeFailureCategory, attempt.CheckoutSessionReference);
 
     private static string RequireUrl(string? value) => Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
         (uri.Scheme == Uri.UriSchemeHttps || uri.IsLoopback && uri.Scheme == Uri.UriSchemeHttp)

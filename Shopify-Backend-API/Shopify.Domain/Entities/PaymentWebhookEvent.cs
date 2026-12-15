@@ -9,6 +9,13 @@ public sealed class PaymentWebhookEvent
     public string? ProviderObjectReference { get; set; }
     public Guid? PaymentAttemptId { get; set; }
     public PaymentAttempt? PaymentAttempt { get; set; }
+    // Correlation evidence preserved from the signature-verified event payload. These
+    // columns intentionally carry no foreign key: metadata is validated against the
+    // retrieved provider resource and the local attempt before any association is made,
+    // and it never proves payment by itself.
+    public Guid? VerifiedPaymentAttemptId { get; set; }
+    public int? VerifiedOrderId { get; set; }
+    public string? VerifiedIntentReference { get; set; }
     public DateTime ReceivedAtUtc { get; set; }
     public DateTime? ProcessedAtUtc { get; set; }
     public DateTime? NextAttemptAtUtc { get; set; }

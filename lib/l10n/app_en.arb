@@ -1434,6 +1434,7 @@
   "checkoutHosted": "Enter your card details on Stripe after reviewing your Gearix quote.",
   "checkoutPay": "Continue to Stripe",
   "checkoutUnavailable": "Checkout is unavailable. Check your sign-in and connection.",
+  "checkoutReceived": "Payment received. Fulfillment awaits confirmation.",
   "checkoutPaid": "Payment confirmed",
   "checkoutPending": "Awaiting payment confirmation",
   "checkoutClosed": "This order is closed.",

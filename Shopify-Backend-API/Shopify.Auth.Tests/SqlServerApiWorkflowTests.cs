@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Shopify.Application.Services;
+using Shopify.Infrastructure.Services;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -69,6 +73,25 @@ public sealed class SqlServerApiWorkflowTests
             Assert.Equal(1, await db.Products.Where(x => x.Id == product.Id).Select(x => x.StockQuantity).SingleAsync());
             Assert.Equal(HttpStatusCode.ServiceUnavailable,
                 (await client.PostAsJsonAsync($"/api/orders/{orderId}/payment-attempts", new { })).StatusCode);
+            // Separate in-process reader retains authentication and SQL ownership checks.
+            // Only the provider is a development fake. The original disabled-payment assertion above still applies.
+            await using var historyHost = factory.WithWebHostBuilder(web => web.ConfigureTestServices(services =>
+                services.AddScoped<IPaymentService>(sp => new PaymentService(
+                    sp.GetRequiredService<IPaymentRepository>(), new MockPaymentGateway(),
+                    new PaymentGatewayOptions { Enabled = true, SchemaReady = true }))));
+            using var reader = historyHost.CreateClient();
+            var path = $"/api/orders/{orderId}/payments";
+            Assert.Equal(HttpStatusCode.Unauthorized, (await reader.GetAsync(path)).StatusCode);
+            reader.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", other);
+            Assert.Equal(HttpStatusCode.NotFound, (await reader.GetAsync(path)).StatusCode);
+            reader.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", owner);
+            var history = await reader.GetFromJsonAsync<JsonElement>(path);
+            Assert.Equal(orderId, history.GetProperty("orderId").GetInt32());
+            Assert.Equal(10000, history.GetProperty("remainingMinor").GetInt64());
+            var settlement = history.GetProperty("settlement");
+            Assert.Equal("Unpaid", settlement.GetProperty("settlementStatus").GetString());
+            Assert.True(settlement.GetProperty("canInitiatePayment").GetBoolean());
+            Assert.False(settlement.GetProperty("canFulfill").GetBoolean());
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", other);
             Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/orders/{orderId}")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync($"/api/orders/{orderId}/cancel", new { })).StatusCode);

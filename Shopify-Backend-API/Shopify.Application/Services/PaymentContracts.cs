@@ -2,14 +2,35 @@ using System.Net;
 
 namespace Shopify.Application.Services;
 
-public sealed class PaymentServiceException(HttpStatusCode statusCode, string message) : Exception(message)
+public sealed class PaymentServiceException(HttpStatusCode statusCode, string message,
+    string code = "payment_error") : Exception(message)
 {
     public HttpStatusCode StatusCode { get; } = statusCode;
+    public string Code { get; } = code;
 }
 
 public sealed class PaymentWebhookVerificationException : Exception
 {
     public PaymentWebhookVerificationException() : base("Webhook verification failed.") { }
+}
+
+public sealed class PaymentWebhookLeaseLostException : Exception
+{
+    public PaymentWebhookLeaseLostException() : base("Webhook processing lease is no longer owned by this worker.") { }
+}
+
+public sealed class PaymentWebhookReviewException(string safeCategory) : Exception("Webhook evidence requires review.")
+{
+    public string SafeCategory { get; } = safeCategory;
+    // Set only when correlation to a specific attempt was proven before the conflict was
+    // detected. The worker links the event to this attempt when finalizing NeedsReview;
+    // without it the event stays unlinked for manual triage.
+    public Guid? PaymentAttemptId { get; init; }
+}
+
+public sealed class PaymentWebhookRetryException(string safeCategory) : Exception("Webhook evidence is not yet complete.")
+{
+    public string SafeCategory { get; } = safeCategory;
 }
 
 public sealed class PaymentGatewayException(string safeCategory) : Exception("Payment provider request failed.")
@@ -24,6 +45,7 @@ public interface IPaymentService
     Task<PaymentHistoryResponse?> GetHistoryAsync(string userId, int orderId, CancellationToken cancellationToken);
     Task<PaymentAttemptResponse> ReconcileAsync(string userId, int orderId, Guid attemptId, CancellationToken cancellationToken);
     Task ProcessWebhookAsync(string rawBody, string signature, CancellationToken cancellationToken);
+    Task<string> ProcessWebhookEventAsync(WebhookEventClaim claim, CancellationToken cancellationToken);
     Task<int> ReconcilePendingAsync(CancellationToken cancellationToken);
 }
 
@@ -33,6 +55,8 @@ public interface IPaymentGateway
     VerifiedPaymentWebhook VerifyWebhook(string rawBody, string signature);
     Task<GatewayCheckoutSession> CreateCheckoutSessionAsync(GatewayCheckoutRequest request, CancellationToken cancellationToken);
     Task<GatewayCheckoutSession> GetCheckoutSessionAsync(string sessionReference, CancellationToken cancellationToken);
+    Task<GatewayCheckoutSession?> FindCheckoutSessionForPaymentIntentAsync(string paymentIntentReference, CancellationToken cancellationToken) =>
+        Task.FromResult<GatewayCheckoutSession?>(null);
     Task<GatewayPaymentIntent> GetPaymentIntentAsync(string paymentIntentReference, CancellationToken cancellationToken);
 }
 
@@ -46,12 +70,24 @@ public interface IPaymentRepository
     Task<PaymentHistoryResponse?> GetHistoryAsync(string userId, int orderId, CancellationToken cancellationToken);
     Task<IReadOnlyList<Guid>> GetDueAttemptIdsAsync(DateTime nowUtc, int limit, CancellationToken cancellationToken);
     Task PersistCheckoutSessionAsync(Guid attemptId, GatewayCheckoutSession session, DateTime nowUtc, CancellationToken cancellationToken);
-    Task MarkAttemptUnknownAsync(Guid attemptId, string safeFailureCategory, DateTime nowUtc, CancellationToken cancellationToken);
+    Task MarkAttemptUnknownAsync(Guid attemptId, string safeFailureCategory, DateTime nowUtc, CancellationToken cancellationToken, byte[]? expectedVersion = null);
     Task ApplyVerifiedProviderStateAsync(Guid attemptId, GatewayCheckoutSession? session, GatewayPaymentIntent? paymentIntent,
-        string? webhookProviderEventId, DateTime nowUtc, CancellationToken cancellationToken);
+        string? webhookProviderEventId, DateTime nowUtc, CancellationToken cancellationToken,
+        byte[]? expectedWebhookVersion = null);
     Task<PaymentWebhookRegistration> RegisterWebhookEventAsync(VerifiedPaymentWebhook webhook, DateTime nowUtc, CancellationToken cancellationToken);
-    Task MarkWebhookEventAsync(string provider, string providerEventId, string status, Guid? attemptId,
-        string? safeDiagnosticCode, DateTime nowUtc, CancellationToken cancellationToken);
+}
+
+public interface IPaymentWebhookInboxRepository
+{
+    Task<IReadOnlyList<WebhookEventClaim>> ClaimDueAsync(DateTime nowUtc, DateTime leaseUntilUtc, int batchSize,
+        CancellationToken cancellationToken);
+    Task<WebhookEventClaim?> ClaimEventAsync(Guid eventId, DateTime nowUtc, DateTime leaseUntilUtc,
+        CancellationToken cancellationToken);
+    Task CompleteClaimAsync(WebhookEventClaim claim, string status, Guid? attemptId, string? safeDiagnosticCode,
+        DateTime nowUtc, DateTime? nextAttemptAtUtc, CancellationToken cancellationToken);
+    Task<bool> IsClaimCurrentAsync(WebhookEventClaim claim, DateTime nowUtc, CancellationToken cancellationToken);
+    Task<string?> GetEventStatusAsync(Guid eventId, CancellationToken cancellationToken);
+    Task<WebhookQueueSnapshot> GetQueueSnapshotAsync(DateTime nowUtc, CancellationToken cancellationToken);
 }
 
 public sealed record PaymentAttemptResponse(
@@ -72,7 +108,8 @@ public sealed record PaymentHistoryResponse(
     long RemainingMinor,
     string Currency,
     string PaymentStatus,
-    IReadOnlyList<PaymentTransactionResponse> Transactions);
+    IReadOnlyList<PaymentTransactionResponse> Transactions,
+    SettlementDecision? Settlement = null);
 
 public sealed record PaymentTransactionResponse(
     Guid TransactionId,
@@ -84,7 +121,9 @@ public sealed record PaymentTransactionResponse(
     DateTime VerifiedAtUtc,
     Guid? PaymentAttemptId = null,
     string? CheckoutSessionId = null,
-    bool SuccessWebhookProcessed = false);
+    bool SuccessWebhookProcessed = false,
+    DateTime? ProviderCreatedAtUtc = null,
+    DateTime? ProviderCollectedAtUtc = null);
 
 public sealed record PaymentAttemptRegistration(PaymentAttemptRecord Attempt, bool Existing);
 
@@ -105,7 +144,7 @@ public sealed record PaymentAttemptRecord(
     DateTime? LastReconciliationAtUtc,
     DateTime? NextReconciliationAtUtc,
     int ReconciliationAttempts,
-    string? SafeFailureCategory);
+    string? SafeFailureCategory, byte[]? Version = null);
 
 public sealed record GatewayCheckoutRequest(
     Guid PaymentAttemptId,
@@ -131,7 +170,8 @@ public sealed record GatewayCheckoutSession(
     long AmountReceivedMinor,
     bool IsLiveMode,
     DateTime? ExpiresAtUtc,
-    DateTime? ProviderUpdatedAtUtc);
+    DateTime? ProviderUpdatedAtUtc, int? OrderId = null, string? Mode = null,
+    byte[]? ExpectedVersion = null, VerifiedPaymentWebhook? Event = null);
 
 public sealed record GatewayPaymentIntent(
     string Provider,
@@ -142,7 +182,9 @@ public sealed record GatewayPaymentIntent(
     string CurrencyCode,
     string Status,
     bool IsLiveMode,
-    DateTime? ProviderUpdatedAtUtc);
+    DateTime? ProviderUpdatedAtUtc, int? OrderId = null,
+    DateTime? ProviderCreatedAtUtc = null,
+    DateTime? ProviderCollectedAtUtc = null);
 
 public sealed record VerifiedPaymentWebhook(
     string Provider,
@@ -152,9 +194,20 @@ public sealed record VerifiedPaymentWebhook(
     bool IsLiveMode,
     string? ProviderObjectReference,
     string? ObjectType,
-    Guid? PaymentAttemptId);
+    Guid? PaymentAttemptId, int? OrderId = null, string? Account = null,
+    string? IntentReference = null, long? Amount = null, string? Currency = null,
+    string? ObjectStatus = null, string? PaymentStatus = null, long? Received = null);
 
-public sealed record PaymentWebhookRegistration(Guid WebhookEventId, bool AlreadyProcessed, bool IsDuplicate);
+public sealed record PaymentWebhookRegistration(Guid WebhookEventId, bool AlreadyProcessed, bool IsDuplicate, bool IsConflict = false);
+// VerifiedPaymentAttemptId/OrderId/IntentReference are the correlation metadata preserved
+// from the signature-verified event at registration. They are evidence for correlation
+// only: processing always revalidates them against the retrieved provider resource.
+public sealed record WebhookEventClaim(Guid Id, string Provider, string ProviderEventId, string EventType,
+    string? ProviderObjectReference, Guid? PaymentAttemptId, int ProcessingAttempts, byte[] RowVersion,
+    DateTime LeaseUntilUtc, Guid? VerifiedPaymentAttemptId = null, int? VerifiedOrderId = null,
+    string? VerifiedIntentReference = null);
+public sealed record WebhookQueueSnapshot(long Received, long Retry, long Processing, long NeedsReview,
+    long OldestPendingAgeSeconds, long OldestRetryAgeSeconds, long MaximumPendingAgeSeconds, long ExpiredLeases);
 
 public sealed class PaymentGatewayOptions
 {
@@ -169,6 +222,9 @@ public sealed class PaymentGatewayOptions
     public int WebhookToleranceSeconds { get; set; } = 300;
     public int ReconciliationIntervalSeconds { get; set; } = 30;
     public int ReconciliationBatchSize { get; set; } = 50;
+    public int WebhookBatchSize { get; set; } = 25;
+    public int WebhookPollIntervalSeconds { get; set; } = 5;
+    public int WebhookLeaseSeconds { get; set; } = 90;
 }
 
 public sealed class StripeSecrets

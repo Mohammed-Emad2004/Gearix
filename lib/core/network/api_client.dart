@@ -58,6 +58,7 @@ class ApiClient {
       throw ApiHttpException(
         statusCode: response.statusCode,
         message: _errorMessage(response.headers['content-type'], body),
+        code: _errorCode(response.headers['content-type'], body),
       );
     }
 
@@ -107,6 +108,7 @@ class ApiClient {
       throw ApiHttpException(
         statusCode: response.statusCode,
         message: _errorMessage(response.headers['content-type'], body),
+        code: _errorCode(response.headers['content-type'], body),
       );
     }
     if (body.isEmpty) return null;
@@ -172,6 +174,20 @@ class ApiClient {
       return 'The Gearix API returned an error.';
     }
     return _limitMessage(body);
+  }
+
+  String? _errorCode(String? contentType, String body) {
+    if (!(contentType?.toLowerCase().contains('json') ?? false)) return null;
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is! Map<String, dynamic>) return null;
+      final value = decoded['code'];
+      return value is String && RegExp(r'^[a-z0-9_.-]{1,80}$').hasMatch(value)
+          ? value
+          : null;
+    } on FormatException {
+      return null;
+    }
   }
 
   String _limitMessage(String value) =>

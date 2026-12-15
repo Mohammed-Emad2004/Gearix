@@ -4943,6 +4943,12 @@ abstract class AppLocalizations {
   /// **'Checkout is unavailable. Check your sign-in and connection.'**
   String get checkoutUnavailable;
 
+  /// No description provided for @checkoutReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received. Fulfillment awaits confirmation.'**
+  String get checkoutReceived;
+
   /// No description provided for @checkoutPaid.
   ///
   /// In en, this message translates to:

@@ -2848,6 +2848,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Checkout is unavailable. Check your sign-in and connection.';
 
   @override
+  String get checkoutReceived =>
+      'Payment received. Fulfillment awaits confirmation.';
+
+  @override
   String get checkoutPaid => 'Payment confirmed';
 
   @override

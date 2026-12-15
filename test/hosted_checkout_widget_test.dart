@@ -41,6 +41,7 @@ void main() {
       const session = 'cs_test_BrowserExample';
       const attempt = 'ce04168a-a8f0-45ff-97bd-14fdb335ac02';
       var eventProcessed = false;
+      var fulfillmentAllowed = true;
       final posts = <String>[];
       final api = ApiClient(
         baseUri: Uri.parse('http://localhost'),
@@ -80,6 +81,19 @@ void main() {
               'remainingMinor': 0,
               'currency': 'EGP',
               'paymentStatus': 'Paid',
+              'settlement': {
+                'paymentAttemptId': attempt,
+                'checkoutSessionId': session,
+                'settlementStatus': 'Paid',
+                'verificationSource': eventProcessed
+                    ? 'ProviderAndWebhook'
+                    : 'ProviderReconciliation',
+                'providerPaymentVerified': true,
+                'successWebhookProcessed': eventProcessed,
+                'canInitiatePayment': false,
+                'canFulfill': eventProcessed && fulfillmentAllowed,
+                'requiresReview': false,
+              },
               'transactions': [
                 {
                   'paymentAttemptId': attempt,
@@ -145,12 +159,20 @@ void main() {
           .state<NavigatorState>(find.byType(Navigator))
           .pushNamed('/checkout/success?session_id=$session');
       await tester.pumpAndSettle();
-      expect(find.text('Awaiting payment confirmation'), findsOneWidget);
+      expect(
+        find.text('Payment received. Fulfillment awaits confirmation.'),
+        findsOneWidget,
+      );
       expect(store.cartItemCount, 1);
       eventProcessed = true;
+      fulfillmentAllowed = false;
       await tester.tap(find.text('Refresh payment status'));
       await tester.pumpAndSettle();
       expect(find.text('Payment confirmed'), findsOneWidget);
+      expect(
+        find.text('Payment received. Fulfillment awaits confirmation.'),
+        findsOneWidget,
+      );
       expect(store.cartItemCount, 0);
     },
   );

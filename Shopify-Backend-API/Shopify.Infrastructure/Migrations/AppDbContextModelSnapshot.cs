@@ -502,6 +502,12 @@ namespace Shopify.Infrastructure.Migrations
                         .HasMaxLength(24)
                         .HasColumnType("nvarchar(24)");
 
+                    b.Property<DateTime?>("ProviderCollectedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ProviderCreatedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("ProviderTransactionAtUtc")
                         .HasColumnType("datetime2");
 
@@ -603,6 +609,16 @@ namespace Shopify.Infrastructure.Migrations
                     b.Property<string>("SafeDiagnosticCode")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("VerifiedIntentReference")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int?>("VerifiedOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("VerifiedPaymentAttemptId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 

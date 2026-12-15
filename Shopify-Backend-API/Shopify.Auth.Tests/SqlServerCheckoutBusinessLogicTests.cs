@@ -21,13 +21,49 @@ using Xunit;
 namespace Shopify.Auth.Tests;
 
 [Collection("Gearix SQL Server integration")]
-public sealed class SqlServerCheckoutBusinessLogicTests : IAsyncLifetime
+public sealed class SqlServerCheckoutBusinessLogicTests(Xunit.Abstractions.ITestOutputHelper output) : IAsyncLifetime
 {
     private const string DatabaseName = "GearixCheckoutIntegrationTest";
     private static readonly string ExistingSyntheticUserId = SqlTestDatabase.RunPrefix + "checkout";
     private readonly List<int> _products = [];
     private readonly List<string> _identityUsers = [];
     private string? _createdRoleId;
+
+    [SqlServerFact]
+    [Trait("Category", "SqlServerIntegration")]
+    public async Task HundredEarlierProtectedOrdersCannotStarveEligibleReservation()
+    {
+        var productId = await SeedProductAsync(20m, 102);
+        // Use the real order path for all reservations. Only the test clock reaches their deadlines.
+        var ids = new List<int>();
+        for (var i = 0; i <= 100; i++)
+            ids.Add((await PlaceOrderAsync(productId, 1, "batch-" + i)).OrderId);
+        await using var db = await NewDatabaseContextAsync();
+        foreach (var id in ids.Take(100))
+        {
+            db.PaymentAttempts.Add(new PaymentAttempt
+            {
+                Id = Guid.NewGuid(), OrderId = id, UserId = ExistingSyntheticUserId,
+                Provider = "Stripe", Status = PaymentAttemptStatuses.NeedsReview,
+                AmountMinor = 2000, CurrencyCode = "EGP", CreatedAtUtc = SqlTestDatabase.Now,
+                UpdatedAtUtc = SqlTestDatabase.Now, ClientIdempotencyKeyHash = new string('F', 64),
+                RequestFingerprint = "FULL_ORDER_EGP_V1", ProviderIdempotencyKey = Guid.NewGuid().ToString("N")
+            });
+        }
+        await db.SaveChangesAsync();
+        var last = ids.Last();
+        await db.Orders.Where(o => o.Id == last).ExecuteUpdateAsync(u =>
+            u.SetProperty(o => o.InventoryReservationExpiresAt, SqlTestDatabase.Now.AddMinutes(-1)));
+        Assert.Equal(1, await db.Products.Where(p => p.Id == productId).Select(p => p.StockQuantity).SingleAsync());
+        var repo = new OrderCheckoutRepository(db, new PaymentGatewayOptions { SchemaReady = true });
+        Assert.Equal(1, await repo.ExpireDueOrdersAsync(SqlTestDatabase.Now, default));
+        Assert.Equal(0, await repo.ExpireDueOrdersAsync(SqlTestDatabase.Now, default));
+        await using var verify = await NewDatabaseContextAsync();
+        Assert.Equal(100, await verify.Orders.CountAsync(o => o.UserId == ExistingSyntheticUserId &&
+            o.Status == OrderStatuses.PendingPayment));
+        Assert.Equal(OrderStatuses.Expired, (await verify.Orders.SingleAsync(o => o.Id == last)).Status);
+        Assert.Equal(2, (await verify.Products.SingleAsync(p => p.Id == productId)).StockQuantity);
+    }
 
     public async Task InitializeAsync()
     {
@@ -40,6 +76,9 @@ public sealed class SqlServerCheckoutBusinessLogicTests : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await using var db = await NewDatabaseContextAsync();
+        var final = await db.Products.Where(p => _products.Contains(p.Id)).OrderBy(p => p.Id)
+            .Select(p => p.StockQuantity).ToListAsync();
+        output.WriteLine("StockEvidence final=" + string.Join(",", final));
         var orders = await db.Orders.Where(x => x.UserId == ExistingSyntheticUserId).Select(x => x.Id).ToListAsync();
         db.PaymentWebhookEvents.RemoveRange(db.PaymentWebhookEvents.Where(x => x.PaymentAttempt != null && orders.Contains(x.PaymentAttempt.OrderId)));
         db.PaymentTransactions.RemoveRange(db.PaymentTransactions.Where(x => orders.Contains(x.OrderId)));
@@ -210,19 +249,20 @@ public sealed class SqlServerCheckoutBusinessLogicTests : IAsyncLifetime
         var expiring = await PlaceOrderAsync(productId, 1, "expire-" + Guid.NewGuid().ToString("N"));
         await using (var setExpiry = await NewDatabaseContextAsync())
             await setExpiry.Orders.Where(x => x.Id == expiring.OrderId)
-                .ExecuteUpdateAsync(update => update.SetProperty(x => x.InventoryReservationExpiresAt, DateTime.UtcNow.AddMinutes(-5)));
+                .ExecuteUpdateAsync(update => update.SetProperty(x => x.InventoryReservationExpiresAt, SqlTestDatabase.Now.AddMinutes(-5)));
 
         // Resolve a fresh scoped repository from a fresh application-like service provider.
         var services = new ServiceCollection();
         services.AddScoped<AppDbContext>(_ => SqlTestDatabase.CreateContext());
+        services.AddSingleton(new PaymentGatewayOptions { SchemaReady = true });
         services.AddScoped<IOrderCheckoutRepository, OrderCheckoutRepository>();
         using var provider = services.BuildServiceProvider();
         using var recoveredScope = provider.CreateScope();
         var recoveredDb = recoveredScope.ServiceProvider.GetRequiredService<AppDbContext>();
         await AssertActualDatabaseNameAsync(recoveredDb);
         var recoveredRepository = recoveredScope.ServiceProvider.GetRequiredService<IOrderCheckoutRepository>();
-        Assert.Equal(1, await recoveredRepository.ExpireDueOrdersAsync(DateTime.UtcNow, default));
-        Assert.Equal(0, await recoveredRepository.ExpireDueOrdersAsync(DateTime.UtcNow, default));
+        Assert.Equal(1, await recoveredRepository.ExpireDueOrdersAsync(SqlTestDatabase.Now, default));
+        Assert.Equal(0, await recoveredRepository.ExpireDueOrdersAsync(SqlTestDatabase.Now, default));
         Assert.Equal(6, await recoveredDb.Products.Where(x => x.Id == productId).Select(x => x.StockQuantity).SingleAsync());
         Assert.Equal(OrderStatuses.Expired, await recoveredDb.Orders.Where(x => x.Id == expiring.OrderId).Select(x => x.Status).SingleAsync());
     }
@@ -235,11 +275,11 @@ public sealed class SqlServerCheckoutBusinessLogicTests : IAsyncLifetime
         var order = await PlaceOrderAsync(productId, 1, "race-release-" + Guid.NewGuid().ToString("N"));
         await using (var setExpiry = await NewDatabaseContextAsync())
             await setExpiry.Orders.Where(x => x.Id == order.OrderId)
-                .ExecuteUpdateAsync(update => update.SetProperty(x => x.InventoryReservationExpiresAt, DateTime.UtcNow.AddMinutes(-1)));
+                .ExecuteUpdateAsync(update => update.SetProperty(x => x.InventoryReservationExpiresAt, SqlTestDatabase.Now.AddMinutes(-1)));
 
         var results = await RunTogetherAsync(
             async db => await CaptureAsync(async () => await CreateService(db).CancelOrderAsync(ExistingSyntheticUserId, order.OrderId, default)),
-            async db => await CaptureAsync(async () => await new OrderCheckoutRepository(db).ExpireDueOrdersAsync(DateTime.UtcNow, default)));
+            async db => await CaptureAsync(async () => await new OrderCheckoutRepository(db, new PaymentGatewayOptions { SchemaReady = true }).ExpireDueOrdersAsync(SqlTestDatabase.Now, default)));
 
         Assert.Null(results[1].Error);
         Assert.True(results[1].Value is int expirationCount && expirationCount >= 0);
@@ -444,6 +484,34 @@ public sealed class SqlServerCheckoutBusinessLogicTests : IAsyncLifetime
         return product.Id;
     }
 
+    [SqlServerFact]
+    [Trait("Category", "SqlServerIntegration")]
+    public async Task SecondLineSqlOverflowRollsBackFirstProductAndOrderClaim()
+    {
+        var first = await SeedProductAsync(10m, 5);
+        var second = await SeedProductAsync(15m, 9);
+        Assert.True(first < second);
+        var request = Request(first, 2, "two lines");
+        request.Items.Add(new OrderLineRequest { ProductId = second, Quantity = 1 });
+        var quote = await QuoteAsync(ExistingSyntheticUserId, request);
+        await using var db = await NewDatabaseContextAsync();
+        var order = await CreateService(db).CreateOrderAsync(ExistingSyntheticUserId,
+            Guid.NewGuid().ToString("N"), ToCreateRequest(request, quote), default);
+        Assert.Equal(3, await db.Products.Where(p => p.Id == first).Select(p => p.StockQuantity).SingleAsync());
+        Assert.Equal(8, await db.Products.Where(p => p.Id == second).Select(p => p.StockQuantity).SingleAsync());
+        // SQL Server must fail on the second line after restoring the first.
+        Assert.Equal(1, await db.Products.Where(p => p.Id == second)
+            .ExecuteUpdateAsync(u => u.SetProperty(p => p.StockQuantity, int.MaxValue)));
+        await using var cancel = await NewDatabaseContextAsync();
+        var ex = await Assert.ThrowsAsync<SqlException>(() =>
+            CreateService(cancel).CancelOrderAsync(ExistingSyntheticUserId, order.OrderId, default));
+        Assert.Equal(8115, ex.Number);
+        await using var verify = await NewDatabaseContextAsync();
+        Assert.Equal(3, (await verify.Products.SingleAsync(p => p.Id == first)).StockQuantity);
+        Assert.Equal(int.MaxValue, (await verify.Products.SingleAsync(p => p.Id == second)).StockQuantity);
+        Assert.Equal(OrderStatuses.PendingPayment, (await verify.Orders.SingleAsync(o => o.Id == order.OrderId)).Status);
+    }
+
     private static async Task<OrderSummaryResponse> PlaceOrderAsync(int productId, int quantity, string customerName)
     {
         var request = Request(productId, quantity, customerName);
@@ -460,7 +528,7 @@ public sealed class SqlServerCheckoutBusinessLogicTests : IAsyncLifetime
     }
 
     private static OrderCheckoutService CreateService(AppDbContext db) => new(
-        new OrderCheckoutRepository(db), QuoteTokens, new OrderCheckoutOptions
+        new OrderCheckoutRepository(db, new PaymentGatewayOptions { SchemaReady = true }), QuoteTokens, new OrderCheckoutOptions
         {
             ReservationMinutes = 30,
             QuoteLifetimeMinutes = 5,

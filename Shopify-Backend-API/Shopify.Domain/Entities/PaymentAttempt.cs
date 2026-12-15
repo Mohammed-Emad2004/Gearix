@@ -37,7 +37,8 @@ public static class PaymentAttemptStatuses
     public const string Unknown = "Unknown";
     public const string NeedsReview = "NeedsReview";
 
-    public static bool ProtectsReservation(string status) => status is Created or RequiresCustomerAction or Processing or Unknown or NeedsReview;
+    // A false result only permits checking terminal evidence. Status alone never authorizes release.
+    public static bool ProtectsReservation(string status) => status is not (Expired or Canceled);
 }
 
 public static class PaymentTransactionTypes

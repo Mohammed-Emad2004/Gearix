@@ -22,6 +22,18 @@ public sealed class OrderCheckoutServiceTests
     }
 
     [Fact]
+    public void U2_MoneyBoundsRejectsNonPositiveUnsupportedAndOutOfRangeAmounts()
+    {
+        Assert.Equal(99_999_999L, Money.ToPaymentMinorUnits(999_999.99m, "EGP"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Money.ToPaymentMinorUnits(0m, "EGP"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Money.ToPaymentMinorUnits(-0.01m, "EGP"));
+        Assert.Throws<ArgumentException>(() => Money.ToPaymentMinorUnits(1.001m, "EGP"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Money.ToPaymentMinorUnits(1_000_000m, "EGP"));
+        Assert.Throws<ArgumentException>(() => Money.ToPaymentMinorUnits(1m, "USD"));
+        Assert.Throws<OverflowException>(() => Money.ToMinorUnits(decimal.MaxValue));
+    }
+
+    [Fact]
     public async Task QuoteUsesCurrentProductPricesAndDevelopmentCheckoutRules()
     {
         var repository = new FakeCheckoutRepository();

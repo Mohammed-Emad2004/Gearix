@@ -1,6 +1,7 @@
 using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Shopify.Application.DTO.Orders;
 using Shopify.Application.Services;
 using Shopify.Domain.Entities;
@@ -8,7 +9,8 @@ using Shopify.Infrastructure.Persistence;
 
 namespace Shopify.Infrastructure.Services;
 
-public sealed class OrderCheckoutRepository(AppDbContext db, PaymentGatewayOptions? paymentSettings = null) : IOrderCheckoutRepository
+public sealed class OrderCheckoutRepository(AppDbContext db, PaymentGatewayOptions? paymentSettings = null,
+    ILogger<OrderCheckoutRepository>? logger = null) : IOrderCheckoutRepository
 {
     private readonly PaymentGatewayOptions _paymentOptions = paymentSettings ?? new();
     public async Task<IReadOnlyList<CheckoutLineSnapshot>> LoadLinesAsync(
@@ -34,7 +36,7 @@ public sealed class OrderCheckoutRepository(AppDbContext db, PaymentGatewayOptio
         if (!string.Equals(existing.RequestFingerprint, requestFingerprint, StringComparison.Ordinal))
             throw new OrderCheckoutException(System.Net.HttpStatusCode.Conflict,
                 "Idempotency-Key was already used with a different checkout request.");
-        return ToResponse(existing);
+        return await SummaryAsync(existing, cancellationToken);
     }
 
     public async Task<OrderSummaryResponse> CreateOrderAtomicallyAsync(
@@ -61,7 +63,8 @@ public sealed class OrderCheckoutRepository(AppDbContext db, PaymentGatewayOptio
                         product => product.StockQuantity, product => product.StockQuantity - line.Quantity), cancellationToken);
                 if (changed != 1)
                     throw new OrderCheckoutException(System.Net.HttpStatusCode.Conflict,
-                        "Price or availability changed during checkout. Request a refreshed quote.");
+                        "Price or availability changed during checkout. Request a refreshed quote.",
+                        "checkout_quote_changed");
             }
 
             var order = new Order
@@ -98,7 +101,7 @@ public sealed class OrderCheckoutRepository(AppDbContext db, PaymentGatewayOptio
             db.Orders.Add(order);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return ToResponse(order);
+            return await SummaryAsync(order, cancellationToken);
         }
         catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
@@ -124,14 +127,18 @@ public sealed class OrderCheckoutRepository(AppDbContext db, PaymentGatewayOptio
         var orders = await query.OrderByDescending(x => x.OrderDate).ThenByDescending(x => x.Id)
             .Skip((page - 1) * pageSize).Take(pageSize)
             .Include(x => x.OrderItems).ToListAsync(cancellationToken);
-        return new PagedOrdersResponse(page, pageSize, total, orders.Select(ToResponse).ToArray());
+        var summaries = orders.Select(ToResponse).ToArray();
+        if (_paymentOptions.SchemaReady)
+            await PaymentBalanceShadow.ObserveAsync(db, logger, PaymentBalanceShadow.Path.Summary,
+                orders.ToArray(), cancellationToken, summaries: summaries);
+        return new PagedOrdersResponse(page, pageSize, total, summaries);
     }
 
     public async Task<OrderSummaryResponse?> GetOrderAsync(string userId, int orderId, CancellationToken cancellationToken)
     {
         var order = await db.Orders.AsNoTracking().Include(x => x.OrderItems)
             .FirstOrDefaultAsync(x => x.Id == orderId && x.UserId == userId, cancellationToken);
-        return order is null ? null : ToResponse(order);
+        return order is null ? null : await SummaryAsync(order, cancellationToken);
     }
 
     public async Task<OrderSummaryResponse> CancelOrderAsync(string userId, int orderId, DateTime nowUtc, CancellationToken cancellationToken)
@@ -145,83 +152,70 @@ public sealed class OrderCheckoutRepository(AppDbContext db, PaymentGatewayOptio
         if (order.Status == OrderStatuses.Cancelled)
         {
             await transaction.CommitAsync(cancellationToken);
-            return ToResponse(order);
+            return await SummaryAsync(order, cancellationToken);
         }
         if (order.Status != OrderStatuses.PendingPayment || order.PaymentStatus != PaymentStatuses.Unpaid)
             throw new OrderCheckoutException(System.Net.HttpStatusCode.Conflict, "This order can no longer be cancelled.");
-        if (await HasPaymentThatMayCompleteAsync(orderId, cancellationToken))
-            throw new OrderCheckoutException(System.Net.HttpStatusCode.Conflict, "Payment is unresolved; reconcile it before releasing this reservation.");
+        var eligible = ReleasableOrders().Where(x => x.Id == orderId && x.UserId == userId);
+        if (!await TryReleaseAsync(eligible, orderId, OrderStatuses.Cancelled, cancellationToken))
+            throw new OrderCheckoutException(System.Net.HttpStatusCode.Conflict,
+                "Payment is unresolved; reconcile it before releasing this reservation.");
 
-        var cancellationQuery = db.Orders.Where(x => x.Id == orderId && x.UserId == userId &&
-                    x.Status == OrderStatuses.PendingPayment && x.PaymentStatus == PaymentStatuses.Unpaid);
-        if (_paymentOptions.SchemaReady)
-            cancellationQuery = cancellationQuery.Where(x => !db.PaymentAttempts.Any(a => a.OrderId == x.Id &&
-                (a.Status == PaymentAttemptStatuses.Created || a.Status == PaymentAttemptStatuses.RequiresCustomerAction ||
-                 a.Status == PaymentAttemptStatuses.Processing || a.Status == PaymentAttemptStatuses.Unknown ||
-                 a.Status == PaymentAttemptStatuses.NeedsReview)));
-        var changed = await cancellationQuery.ExecuteUpdateAsync(update => update.SetProperty(x => x.Status, OrderStatuses.Cancelled), cancellationToken);
-        if (changed == 1)
-        {
-            foreach (var line in order.OrderItems)
-                await db.Products.Where(x => x.Id == line.ProductId)
-                    .ExecuteUpdateAsync(update => update.SetProperty(x => x.StockQuantity, x => x.StockQuantity + line.Quantity), cancellationToken);
-        }
-        else
-        {
-            var currentStatus = await db.Orders.AsNoTracking()
-                .Where(x => x.Id == orderId && x.UserId == userId)
-                .Select(x => x.Status)
-                .FirstOrDefaultAsync(cancellationToken);
-            if (currentStatus != OrderStatuses.Cancelled)
-                throw new OrderCheckoutException(System.Net.HttpStatusCode.Conflict, "This order can no longer be cancelled.");
-        }
         await transaction.CommitAsync(cancellationToken);
-        return await GetOrderAsync(userId, orderId, cancellationToken)
-            ?? throw new OrderCheckoutException(System.Net.HttpStatusCode.NotFound, "Order was not found.");
+        order.Status = OrderStatuses.Cancelled;
+        return await SummaryAsync(order, cancellationToken);
     }
+
+    private IQueryable<Order> ReleasableOrders() =>
+        InventoryReservationPolicy.ReleasableOrders(db, _paymentOptions.SchemaReady);
 
     public async Task<int> ExpireDueOrdersAsync(DateTime nowUtc, CancellationToken cancellationToken)
     {
-        var ids = await db.Orders.AsNoTracking()
-            .Where(x => x.Status == OrderStatuses.PendingPayment && x.PaymentStatus == PaymentStatuses.Unpaid &&
-                        x.InventoryReservationExpiresAt <= nowUtc)
-            .OrderBy(x => x.InventoryReservationExpiresAt).Select(x => x.Id).Take(100).ToListAsync(cancellationToken);
+        var eligible = ReleasableOrders();
+        var ids = await InventoryReservationPolicy.DueBatch(eligible, nowUtc).ToListAsync(cancellationToken);
+
         var expired = 0;
         foreach (var id in ids)
         {
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
             await LockOrderRowAsync(id, cancellationToken);
-            var order = await db.Orders.AsNoTracking().Include(x => x.OrderItems)
-                .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
-            if (order is null || order.Status != OrderStatuses.PendingPayment ||
-                order.PaymentStatus != PaymentStatuses.Unpaid || order.InventoryReservationExpiresAt > nowUtc)
-            {
-                await transaction.CommitAsync(cancellationToken);
-                continue;
-            }
-            if (await HasPaymentThatMayCompleteAsync(id, cancellationToken))
-            {
-                await transaction.CommitAsync(cancellationToken);
-                continue;
-            }
-            var expirationQuery = db.Orders.Where(x => x.Id == id && x.Status == OrderStatuses.PendingPayment &&
-                    x.PaymentStatus == PaymentStatuses.Unpaid && x.InventoryReservationExpiresAt <= nowUtc);
-            if (_paymentOptions.SchemaReady)
-                expirationQuery = expirationQuery.Where(x => !db.PaymentAttempts.Any(a => a.OrderId == x.Id &&
-                        (a.Status == PaymentAttemptStatuses.Created || a.Status == PaymentAttemptStatuses.RequiresCustomerAction ||
-                         a.Status == PaymentAttemptStatuses.Processing || a.Status == PaymentAttemptStatuses.Unknown ||
-                         a.Status == PaymentAttemptStatuses.NeedsReview)));
-            var changed = await expirationQuery.ExecuteUpdateAsync(update => update.SetProperty(x => x.Status, OrderStatuses.Expired), cancellationToken);
-            if (changed == 1)
-            {
-                foreach (var line in order.OrderItems)
-                    await db.Products.Where(x => x.Id == line.ProductId)
-                        .ExecuteUpdateAsync(update => update.SetProperty(x => x.StockQuantity, x => x.StockQuantity + line.Quantity), cancellationToken);
+            var due = eligible.Where(o => o.Id == id && o.InventoryReservationExpiresAt <= nowUtc);
+            if (await TryReleaseAsync(due, id, OrderStatuses.Expired, cancellationToken))
                 expired++;
-            }
+            else
+                logger?.LogInformation("Reservation {OrderId} skipped after locked eligibility recheck.", id);
             await transaction.CommitAsync(cancellationToken);
         }
         return expired;
+    }
+
+    private async Task<bool> TryReleaseAsync(IQueryable<Order> eligible, int orderId, string status, CancellationToken token)
+    {
+        // Repeat the entire eligibility predicate in the write under the order
+        // lock shared with registration and settlement. Never trust the scan.
+        var changed = await eligible.ExecuteUpdateAsync(u => u.SetProperty(o => o.Status, status), token);
+        if (changed == 0) return false;
+        if (changed != 1) throw new InvalidOperationException("Unexpected reservation update count.");
+
+        var lines = await db.OrderItems.AsNoTracking().Where(i => i.OrderId == orderId)
+            .OrderBy(i => i.ProductId).Select(i => new { i.ProductId, i.Quantity }).ToListAsync(token);
+        if (lines.Count == 0) throw new InvalidOperationException("Missing reservation items.");
+        foreach (var line in lines)
+        {
+            if (line.Quantity <= 0 || await db.Products.Where(p => p.Id == line.ProductId)
+                .ExecuteUpdateAsync(u => u.SetProperty(p => p.StockQuantity, p => p.StockQuantity + line.Quantity), token) != 1)
+                throw new InvalidOperationException("Inventory restoration failed.");
+        }
+        return true;
+    }
+
+    private async Task<OrderSummaryResponse> SummaryAsync(Order order, CancellationToken token)
+    {
+        var response = ToResponse(order);
+        if (_paymentOptions.SchemaReady)
+            await PaymentBalanceShadow.ObserveAsync(db, logger, PaymentBalanceShadow.Path.Summary,
+                [order], token, summaries: [response]);
+        return response;
     }
 
     private static OrderSummaryResponse ToResponse(Order order)
@@ -252,12 +246,6 @@ public sealed class OrderCheckoutRepository(AppDbContext db, PaymentGatewayOptio
     private async Task LockOrderRowAsync(int orderId, CancellationToken cancellationToken) =>
         _ = await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT [Id] FROM [dbo].[Orders] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {orderId}", cancellationToken);
-
-    private Task<bool> HasPaymentThatMayCompleteAsync(int orderId, CancellationToken cancellationToken) =>
-        !_paymentOptions.SchemaReady ? Task.FromResult(false) : db.PaymentAttempts.AnyAsync(a => a.OrderId == orderId &&
-            (a.Status == PaymentAttemptStatuses.Created || a.Status == PaymentAttemptStatuses.RequiresCustomerAction ||
-             a.Status == PaymentAttemptStatuses.Processing || a.Status == PaymentAttemptStatuses.Unknown ||
-             a.Status == PaymentAttemptStatuses.NeedsReview), cancellationToken);
 
     private static string Normalize(string value) => string.Join(' ', value.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries));
     private static string? NormalizeNullable(string? value) => string.IsNullOrWhiteSpace(value) ? null : Normalize(value);

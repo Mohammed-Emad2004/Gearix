@@ -3,9 +3,11 @@ using Shopify.Application.DTO.Orders;
 
 namespace Shopify.Application.Services;
 
-public sealed class OrderCheckoutException(HttpStatusCode statusCode, string message) : Exception(message)
+public sealed class OrderCheckoutException(HttpStatusCode statusCode, string message,
+    string code = "checkout_error") : Exception(message)
 {
     public HttpStatusCode StatusCode { get; } = statusCode;
+    public string Code { get; } = code;
 }
 
 public interface IOrderCheckoutService

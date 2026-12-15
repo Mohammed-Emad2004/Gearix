@@ -15,7 +15,7 @@ public sealed class MockPaymentGateway : IPaymentGateway
         cancellationToken.ThrowIfCancellationRequested();
         var session = _sessions.GetOrAdd(request.ProviderIdempotencyKey, _ => new GatewayCheckoutSession(
             Provider, "mock_" + Guid.NewGuid().ToString("N"), null, null, request.PaymentAttemptId,
-            request.AmountMinor, request.CurrencyCode, "open", "unpaid", null, 0, false, request.ExpiresAtUtc, DateTime.UtcNow));
+            request.AmountMinor, request.CurrencyCode, "open", "unpaid", null, 0, false, request.ExpiresAtUtc, DateTime.UtcNow, request.OrderId, "payment"));
         return Task.FromResult(session);
     }
 

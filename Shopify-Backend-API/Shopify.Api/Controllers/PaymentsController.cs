@@ -48,19 +48,27 @@ public sealed class PaymentsController(IPaymentService payments, ILogger<Payment
     private async Task<IActionResult> ExecuteAsync(Func<Task<IActionResult>> action)
     {
         try { return await action(); }
-        catch (PaymentServiceException exception) { return Problem(statusCode: (int)exception.StatusCode, title: exception.Message); }
+        catch (PaymentServiceException exception) { return ToProblem(exception); }
         catch (Exception)
         {
             logger.LogWarning("Payment request failed; correlation {TraceId}.", HttpContext.TraceIdentifier);
             return Problem(statusCode: 502, title: "Payment status could not be verified. Retry by checking payment history.");
         }
     }
+
+    private ObjectResult ToProblem(PaymentServiceException exception)
+    {
+        var result = Problem(statusCode: (int)exception.StatusCode, title: exception.Message);
+        if (result.Value is ProblemDetails details) details.Extensions["code"] = exception.Code;
+        return result;
+    }
 }
 
 [ApiController]
 [Route("api/webhooks/stripe")]
 [AllowAnonymous]
-public sealed class StripeWebhookController(IPaymentService payments, ILogger<StripeWebhookController> logger) : ControllerBase
+public sealed class StripeWebhookController(IPaymentService payments, PaymentLifecycleMetrics metrics,
+    ILogger<StripeWebhookController> logger) : ControllerBase
 {
     [HttpPost]
     [RequestSizeLimit(131072)]
@@ -70,8 +78,20 @@ public sealed class StripeWebhookController(IPaymentService payments, ILogger<St
             Request.ContentLength is > 131072)
             return BadRequest();
         string body;
-        using (var reader = new StreamReader(Request.Body, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false, leaveOpen: true))
-            body = await reader.ReadToEndAsync(cancellationToken);
+        try
+        {
+            using var buffer = new MemoryStream();
+            var chunk = new byte[8192];
+            while (true)
+            {
+                var read = await Request.Body.ReadAsync(chunk.AsMemory(), cancellationToken);
+                if (read == 0) break;
+                if (buffer.Length + read > 131072) return BadRequest();
+                await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
+            }
+            body = new UTF8Encoding(false, true).GetString(buffer.GetBuffer(), 0, checked((int)buffer.Length));
+        }
+        catch (DecoderFallbackException) { return BadRequest(); }
         try
         {
             await payments.ProcessWebhookAsync(body, signatures.ToString(), cancellationToken);
@@ -83,6 +103,7 @@ public sealed class StripeWebhookController(IPaymentService payments, ILogger<St
         }
         catch (Exception)
         {
+            metrics.WebhookPersistenceFailure();
             logger.LogWarning("Stripe webhook processing failed; correlation {TraceId}.", HttpContext.TraceIdentifier);
             return StatusCode(500);
         }

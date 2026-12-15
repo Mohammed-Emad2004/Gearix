@@ -2909,6 +2909,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعذر إتمام الدفع. تحقق من تسجيل الدخول والاتصال.';
 
   @override
+  String get checkoutReceived =>
+      'تم استلام الدفع. تنفيذ الطلب بانتظار التأكيد.';
+
+  @override
   String get checkoutPaid => 'تم تأكيد الدفع';
 
   @override

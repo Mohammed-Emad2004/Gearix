@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hardware_app/core/network/api_client.dart';
@@ -20,9 +21,26 @@ void main() {
   late Map<String, String> storage;
   late List<String?> orderKeys, paymentKeys;
   late bool timeout, webhook, ownerMatches, changeOwnerDuringAttempt;
+  late bool fulfillment, omitFulfillment, malformedFulfillment;
+  late bool wrongSession, wrongOrder;
+  Completer<String?>? delayedDraftRead;
+  String? capturedDraft;
   late String hosted, orderStatus, paymentStatus, attemptStatus;
   late CheckoutRepository repo;
+  int? statusError;
+  String? orderErrorCode;
+  bool wrongReference = false;
   setUp(() {
+    statusError = null;
+    delayedDraftRead = null;
+    capturedDraft = null;
+    orderErrorCode = null;
+    wrongReference = false;
+    wrongSession = false;
+    wrongOrder = false;
+    fulfillment = true;
+    omitFulfillment = false;
+    malformedFulfillment = false;
     storage = {};
     orderKeys = [];
     paymentKeys = [];
@@ -54,6 +72,16 @@ void main() {
               ...body,
               'quoteToken': 'synthetic-quote',
             });
+            if (orderErrorCode != null) {
+              return http.Response(
+                jsonEncode({
+                  'title': 'localized server message',
+                  'code': orderErrorCode,
+                }),
+                409,
+                headers: {'content-type': 'application/problem+json'},
+              );
+            }
             json = {'orderId': 21, 'total': 19, 'currency': 'EGP'};
           case ('POST', '/api/orders/21/payment-attempts'):
             paymentKeys.add(r.headers['Idempotency-Key']);
@@ -61,32 +89,60 @@ void main() {
             if (changeOwnerDuringAttempt) ownerMatches = false;
             expect(jsonDecode(r.body), isEmpty);
             json = {
-              'orderId': 21,
+              'orderId': wrongOrder ? 22 : 21,
               'paymentAttemptId': attempt,
               'checkoutSessionId': session,
               'hostedCheckoutUrl': hosted,
             };
           case ('GET', '/api/orders/21/payment-attempts/$attempt'):
             json = {
-              'orderId': 21,
+              'orderId': wrongOrder ? 22 : 21,
               'paymentAttemptId': attempt,
               'checkoutSessionId': session,
               'status': attemptStatus,
             };
           case ('GET', '/api/orders/21'):
             json = {
-              'orderId': 21,
+              'orderId': wrongOrder ? 22 : 21,
               'status': orderStatus,
               'paymentStatus': paymentStatus,
             };
           case ('GET', '/api/orders/21/payments'):
+            if (statusError == 0) throw http.ClientException('timeout');
+            if (statusError != null) return http.Response('{}', statusError!);
             json = {
-              'orderId': 21,
+              'orderId': wrongOrder ? 22 : 21,
               'orderTotalMinor': 1900,
               'confirmedPaidMinor': 1900,
               'remainingMinor': 0,
               'currency': 'EGP',
               'paymentStatus': paymentStatus,
+              'settlement': {
+                'settlementStatus': paymentStatus == 'Paid'
+                    ? 'Paid'
+                    : paymentStatus == 'RequiresReview'
+                    ? 'RequiresReview'
+                    : orderStatus == 'Expired'
+                    ? 'Expired'
+                    : attemptStatus == 'Failed'
+                    ? 'Failed'
+                    : 'Processing',
+                'requiresReview': paymentStatus == 'RequiresReview',
+                'verificationSource': paymentStatus == 'Paid'
+                    ? (webhook
+                          ? 'ProviderAndWebhook'
+                          : 'ProviderReconciliation')
+                    : 'None',
+                'providerPaymentVerified': paymentStatus == 'Paid',
+                'canInitiatePayment': false,
+                if (!omitFulfillment)
+                  'canFulfill': malformedFulfillment
+                      ? 'true'
+                      : webhook && fulfillment,
+                'successWebhookProcessed': webhook,
+                'paymentAttemptId': wrongReference ? 'other' : attempt,
+                'checkoutSessionId': wrongSession ? 'cs_test_other' : session,
+              },
               'transactions': [
                 {
                   'type': 'Charge',
@@ -109,7 +165,14 @@ void main() {
       client,
       read: (k) => storage[k],
       write: (k, v) => storage[k] = v,
-      loadDraft: (k) async => storage['draft:$k'],
+      loadDraft: (k) async {
+        final completer = delayedDraftRead;
+        if (completer != null) {
+          capturedDraft = storage['draft:$k'];
+          return completer.future;
+        }
+        return storage['draft:$k'];
+      },
       saveDraft: (k, v) async {
         if (v == null) {
           storage.remove('draft:$k');
@@ -137,6 +200,23 @@ void main() {
         storage.entries.firstWhere((e) => !e.key.startsWith("draft:")).value,
         isNot(contains('synthetic-quote')),
       );
+    },
+  );
+  test('K2_RedirectBoundary_StableQuoteErrorCodeRecoversDraft', () async {
+    orderErrorCode = 'checkout_quote_expired';
+    await expectLater(submit(), throwsA(isA<ApiHttpException>()));
+    expect(
+      storage.values.where((value) => value.contains('synthetic-quote')),
+      isEmpty,
+    );
+    expect(await repo.pending(owner), isNull);
+  });
+  test(
+    'K2_RedirectBoundary_UnknownConflictCodePreservesUnresolvedDraft',
+    () async {
+      orderErrorCode = 'unknown_conflict';
+      await expectLater(submit(), throwsA(isA<ApiHttpException>()));
+      expect(await repo.pending(owner), isNotNull);
     },
   );
   group('Stripe handoff', () {
@@ -193,28 +273,181 @@ void main() {
         await repo.status(owner, session: 'cs_test_wrong', cancel: false),
         isNull,
       );
-      expect(await repo.status(owner, cancel: true), CheckoutState.pending);
-      orderStatus = 'Confirmed';
-      paymentStatus = 'Paid';
       expect(
-        await repo.status(owner, session: session, cancel: false),
+        (await repo.status(owner, cancel: true))?.state,
         CheckoutState.pending,
       );
-      webhook = true;
-      expect(
-        await repo.status(owner, session: session, cancel: false),
-        CheckoutState.paid,
+      orderStatus = 'Confirmed';
+      paymentStatus = 'Paid';
+      final received = await repo.status(
+        owner,
+        session: session,
+        cancel: false,
       );
+      expect(received?.state, CheckoutState.received);
+      expect(received?.settlement.providerPaymentVerified, isTrue);
+      expect(received?.settlement.canFulfill, isFalse);
+      await expectLater(submit(), throwsA(isA<ApiContractException>()));
+      expect(paymentKeys, hasLength(1));
+      webhook = true;
+      final paid = await repo.status(owner, session: session, cancel: false);
+      expect(paid?.state, CheckoutState.paid);
+      expect(paid?.settlement.canFulfill, isTrue);
+      await expectLater(submit(), throwsA(isA<ApiContractException>()));
+      expect(orderKeys, hasLength(1));
     },
   );
   test('failed attempt cannot confirm or close the order', () async {
     await submit();
     attemptStatus = 'Failed';
-    expect(await repo.status(owner, cancel: true), CheckoutState.unsuccessful);
+    expect(
+      (await repo.status(owner, cancel: true))?.state,
+      CheckoutState.unsuccessful,
+    );
   });
   test('expired order remains closed and unpaid', () async {
     await submit();
     orderStatus = 'Expired';
-    expect(await repo.status(owner, cancel: true), CheckoutState.closed);
+    expect(
+      (await repo.status(owner, cancel: true))?.state,
+      CheckoutState.closed,
+    );
+  });
+  for (final stage in ['Processing', 'Shipped', 'Delivered']) {
+    test('verified payment survives $stage', () async {
+      await submit();
+      orderStatus = stage;
+      paymentStatus = 'Paid';
+      webhook = true;
+      expect(
+        (await repo.status(owner, cancel: true))?.state,
+        CheckoutState.paid,
+      );
+    });
+  }
+  test(
+    'review, mismatched proof and unavailable history cannot clear cart',
+    () async {
+      await submit();
+      paymentStatus = 'RequiresReview';
+      expect(
+        (await repo.status(owner, cancel: true))?.state,
+        CheckoutState.review,
+      );
+      paymentStatus = 'Paid';
+      webhook = true;
+      wrongReference = true;
+      await expectLater(
+        repo.status(owner, cancel: true),
+        throwsA(isA<ApiContractException>()),
+      );
+      wrongReference = false;
+      for (final error in [401, 0]) {
+        statusError = error;
+        await expectLater(
+          repo.status(owner, cancel: true),
+          throwsA(isA<ApiException>()),
+        );
+      }
+      expect(await repo.pending(owner), isNotNull);
+    },
+  );
+  test('processed webhook does not promote a paid but blocked order', () async {
+    await submit();
+    paymentStatus = 'Paid';
+    webhook = true;
+    fulfillment = false;
+
+    final result = await repo.status(owner, session: session, cancel: false);
+
+    expect(result?.state, CheckoutState.paid);
+    expect(result?.settlement.providerPaymentVerified, isTrue);
+    expect(result?.settlement.successWebhookProcessed, isTrue);
+    expect(result?.settlement.canFulfill, isFalse);
+  });
+
+  test('K4_DraftRecovery_CartFingerprintMismatchIsNotConsumed', () async {
+    await submit();
+    paymentStatus = 'Paid';
+    webhook = true;
+    expect(
+      (await repo.status(owner, session: session, cancel: false))?.state,
+      CheckoutState.paid,
+    );
+
+    expect(
+      repo.consumePaidCart(owner, [
+        {'productId': 999, 'quantity': 1},
+      ]),
+      isFalse,
+    );
+    expect(
+      repo.consumePaidCart(owner, [
+        {'productId': 8, 'quantity': 1},
+      ]),
+      isTrue,
+    );
+  });
+
+  test('K4_DraftRecovery_RejectsStateChangedDuringAsyncDraftRead', () async {
+    await submit();
+    final stateKey = storage.keys.singleWhere(
+      (key) => !key.startsWith('draft:'),
+    );
+    delayedDraftRead = Completer<String?>();
+    final pending = repo.pending(owner);
+    final state = jsonDecode(storage[stateKey]!) as Map<String, dynamic>;
+    storage[stateKey] = jsonEncode({...state, 'attempt': 'switched-attempt'});
+    delayedDraftRead!.complete(capturedDraft);
+    await expectLater(pending, throwsA(same(CheckoutRepository.invalid)));
+  });
+
+  test(
+    'missing canFulfill fails closed without clearing checkout draft',
+    () async {
+      await submit();
+      paymentStatus = 'Paid';
+      webhook = true;
+      omitFulfillment = true;
+      await expectLater(
+        repo.status(owner, session: session, cancel: false),
+        throwsA(same(CheckoutRepository.invalid)),
+      );
+      expect(await repo.pending(owner), isNotNull);
+    },
+  );
+
+  test('malformed canFulfill fails closed', () async {
+    await submit();
+    paymentStatus = 'Paid';
+    webhook = true;
+    malformedFulfillment = true;
+    await expectLater(
+      repo.status(owner, session: session, cancel: false),
+      throwsA(same(CheckoutRepository.invalid)),
+    );
+  });
+
+  test('attempt and session identity mismatches are rejected', () async {
+    await submit();
+    paymentStatus = 'Paid';
+    webhook = true;
+    wrongOrder = true;
+    await expectLater(
+      repo.status(owner, session: session, cancel: false),
+      throwsA(same(CheckoutRepository.invalid)),
+    );
+    wrongOrder = false;
+    wrongReference = true;
+    await expectLater(
+      repo.status(owner, session: session, cancel: false),
+      throwsA(same(CheckoutRepository.invalid)),
+    );
+    wrongReference = false;
+    wrongSession = true;
+    await expectLater(
+      repo.status(owner, session: session, cancel: false),
+      throwsA(same(CheckoutRepository.invalid)),
+    );
   });
 }

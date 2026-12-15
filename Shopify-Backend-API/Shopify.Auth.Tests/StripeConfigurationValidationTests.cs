@@ -7,6 +7,14 @@ namespace Shopify.Auth.Tests;
 public sealed class StripeConfigurationValidationTests
 {
     [Theory]
+    [InlineData("sk_live_synthetic")]
+    [InlineData("rk_live_synthetic")]
+    public void U6_TestBoundary_RejectsLiveApiKeys(string key) =>
+        Assert.False(StripeConfigurationValidator.IsValid(
+            new StripeSecrets { SecretKey = key, WebhookSecret = "whsec_synthetic" },
+            StripePaymentGateway.SdkApiVersion, true, restrictedKeyPermissionsConfirmed: true));
+
+    [Theory]
     [InlineData("sk_test_synthetic", false, true)]
     [InlineData("sk_test_synthetic", true, true)]
     [InlineData("rk_test_synthetic", false, false)]

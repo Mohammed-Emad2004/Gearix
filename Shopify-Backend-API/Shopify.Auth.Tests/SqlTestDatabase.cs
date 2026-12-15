@@ -13,6 +13,14 @@ internal static class SqlTestDatabase
     public const string Name = "GearixCheckoutIntegrationTest";
     public static readonly string RunPrefix = "gearix-it-" + Guid.NewGuid().ToString("N") + "-";
 
+    // Keep synthetic deadlines out of reach of a concurrently running local worker.
+    internal static readonly DateTime Now = DateTime.UtcNow.AddDays(2);
+    internal static readonly TimeProvider Clock = new TestClock();
+    private sealed class TestClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(Now);
+    }
+
     internal static string ValidateConnection(string? raw)
     {
         var cs = new SqlConnectionStringBuilder(raw);
@@ -29,18 +37,18 @@ internal static class SqlTestDatabase
         return cs.ConnectionString;
     }
 
-    public static AppDbContext CreateContext() => new OwnedOrdersContext(
+    public static AppDbContext CreateContext(params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] interceptors) => new OwnedOrdersContext(
         new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(ValidateConnection(
-            Environment.GetEnvironmentVariable("GEARIX_CHECKOUT_TEST_CONNECTION"))).Options);
+            Environment.GetEnvironmentVariable("GEARIX_CHECKOUT_TEST_CONNECTION"))).AddInterceptors(interceptors).Options);
 
-    public static async Task<AppDbContext> OpenAsync()
+    public static async Task<AppDbContext> OpenAsync(params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] interceptors)
     {
-        var db = CreateContext();
+        var db = CreateContext(interceptors);
         try
         {
             await db.Database.OpenConnectionAsync();
             await using var command = db.Database.GetDbConnection().CreateCommand();
-            command.CommandText = "SELECT DB_NAME();";
+            command.CommandText = "SELECT DB_NAME() WHERE SERVERPROPERTY('MachineName') = HOST_NAME() AND DATABASEPROPERTYEX(DB_NAME(), 'Status') = 'ONLINE'";
             Assert.Equal(Name, (string?)await command.ExecuteScalarAsync());
             Assert.Contains("20261204222301_AddSecurePaymentFoundation", await db.Database.GetAppliedMigrationsAsync());
             return db;
@@ -55,6 +63,7 @@ internal static class SqlTestDatabase
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.Entity<Order>().HasQueryFilter(order => order.UserId.StartsWith(OwnerPrefix));
+            modelBuilder.Entity<PaymentAttempt>().HasQueryFilter(a => a.UserId.StartsWith(OwnerPrefix));
         }
     }
 }

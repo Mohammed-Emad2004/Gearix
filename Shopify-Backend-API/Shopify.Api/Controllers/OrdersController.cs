@@ -75,7 +75,9 @@ public sealed class OrdersController(IOrderCheckoutService checkout, ILogger<Ord
         }
         catch (OrderCheckoutException exception)
         {
-            return Problem(statusCode: (int)exception.StatusCode, title: exception.Message);
+            var result = Problem(statusCode: (int)exception.StatusCode, title: exception.Message);
+            if (result.Value is ProblemDetails details) details.Extensions["code"] = exception.Code;
+            return result;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

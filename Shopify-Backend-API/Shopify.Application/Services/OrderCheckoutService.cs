@@ -39,13 +39,15 @@ public sealed class OrderCheckoutService(
         if (!string.Equals(userId, quoteUser, StringComparison.Ordinal))
             throw new OrderCheckoutException(HttpStatusCode.Conflict, "The checkout quote belongs to a different user.");
         if (DateTime.UtcNow >= quoteExpiresAt)
-            throw new OrderCheckoutException(HttpStatusCode.Conflict, "The checkout quote expired. Request a new quote and confirm it.");
+            throw new OrderCheckoutException(HttpStatusCode.Conflict,
+                "The checkout quote expired. Request a new quote and confirm it.", "checkout_quote_expired");
 
         var (calculation, requestFingerprint, calculationFingerprint) =
             await CalculateAsync(userId, request, cancellationToken);
         if (!FixedTimeEquals(quoteRequest, requestFingerprint) || !FixedTimeEquals(quoteCalculation, calculationFingerprint))
             throw new OrderCheckoutException(HttpStatusCode.Conflict,
-                "Checkout pricing or details changed. Request a refreshed quote and confirm the new total.");
+                "Checkout pricing or details changed. Request a refreshed quote and confirm the new total.",
+                "checkout_quote_changed");
 
         var reservationMinutes = _options.ReservationMinutes
             ?? throw new InvalidOperationException("Checkout:ReservationMinutes must be configured.");
@@ -83,7 +85,7 @@ public sealed class OrderCheckoutService(
             var line = byId[item.ProductId] with { Quantity = item.Quantity };
             if (line.AvailableQuantity < item.Quantity)
                 throw new OrderCheckoutException(HttpStatusCode.Conflict,
-                    $"Insufficient inventory for product {item.ProductId}.");
+                    $"Insufficient inventory for product {item.ProductId}.", "inventory_unavailable");
             return line;
         }).ToArray();
         if (orderedLines.Any(line => line.UnitPrice < 0m || line.ProductName.Length > 200))
@@ -114,6 +116,12 @@ public sealed class OrderCheckoutService(
         if (subtotal > maxOrderAmount || discount > maxOrderAmount || shipping > maxOrderAmount ||
             tax > maxOrderAmount || total > maxOrderAmount)
             throw new OrderCheckoutException(HttpStatusCode.BadRequest, "Order total exceeds the supported currency precision.");
+        try { _ = Shopify.Domain.Entities.Money.ToPaymentMinorUnits(total, "EGP"); }
+        catch (Exception exception) when (exception is ArgumentException or OverflowException)
+        {
+            throw new OrderCheckoutException(HttpStatusCode.BadRequest,
+                "Order total is outside the supported payment range.", "payment_amount_out_of_range");
+        }
         var calculation = new CheckoutCalculation(orderedLines, subtotal, discount, shipping, tax, total, "EGP", promotion);
         var calculationFingerprint = Fingerprint(new
         {

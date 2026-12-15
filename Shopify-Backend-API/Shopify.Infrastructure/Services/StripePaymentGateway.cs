@@ -26,6 +26,7 @@ public sealed class StripePaymentGateway(StripeSecrets secrets, PaymentGatewayOp
         }
         catch (Exception ex) when (ex is StripeException or ArgumentException or FormatException)
         { throw new PaymentWebhookVerificationException(); }
+        if (!string.IsNullOrEmpty(ev.Context)) throw new PaymentWebhookVerificationException();
         string? objectRef = null;
         string? objectType = null;
         Guid? attemptId = null;
@@ -39,7 +40,22 @@ public sealed class StripePaymentGateway(StripeSecrets secrets, PaymentGatewayOp
             objectRef = intent.Id; objectType = "payment_intent";
             if (intent.Metadata?.TryGetValue("gearix_payment_attempt_id", out var intentAttempt) == true && Guid.TryParse(intentAttempt, out var parsed)) attemptId = parsed;
         }
-        return new("Stripe", ev.Id, ev.Type, ev.ApiVersion ?? "", ev.Livemode, objectRef, objectType, attemptId);
+        var result = new VerifiedPaymentWebhook("Stripe", ev.Id, ev.Type, ev.ApiVersion ?? "",
+            ev.Livemode, objectRef, objectType, attemptId, Account: ev.Account);
+        return ev.Data?.Object switch
+        {
+            Session s when s.Mode == "payment" && !s.Livemode => result with
+            {
+                OrderId = OrderId(s.Metadata), IntentReference = s.PaymentIntentId, Amount = s.AmountTotal,
+                Currency = s.Currency?.ToUpperInvariant(), ObjectStatus = s.Status, PaymentStatus = s.PaymentStatus
+            },
+            PaymentIntent p when !p.Livemode => result with
+            {
+                OrderId = OrderId(p.Metadata), IntentReference = p.Id, Amount = p.Amount,
+                Currency = p.Currency?.ToUpperInvariant(), ObjectStatus = p.Status, Received = p.AmountReceived
+            },
+            _ => result
+        };
     }
 
     public async Task<GatewayCheckoutSession> CreateCheckoutSessionAsync(GatewayCheckoutRequest request, CancellationToken cancellationToken)
@@ -97,6 +113,26 @@ public sealed class StripePaymentGateway(StripeSecrets secrets, PaymentGatewayOp
         catch (HttpRequestException) { throw new PaymentGatewayException("ProviderUnavailable"); }
     }
 
+    public async Task<GatewayCheckoutSession?> FindCheckoutSessionForPaymentIntentAsync(string paymentIntentReference,
+        CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(options.RequestTimeoutSeconds));
+        try
+        {
+            var page = await new SessionService(_client).ListAsync(new SessionListOptions
+            {
+                PaymentIntent = paymentIntentReference,
+                Limit = 2
+            }, cancellationToken: timeout.Token);
+            if (page.Data.Count == 0) return null;
+            if (page.Data.Count != 1) throw new PaymentGatewayException("AmbiguousSessionCorrelation");
+            return Map(page.Data[0]);
+        }
+        catch (StripeException) { throw new PaymentGatewayException("SessionLookupFailed"); }
+        catch (HttpRequestException) { throw new PaymentGatewayException("ProviderUnavailable"); }
+    }
+
     public async Task<GatewayPaymentIntent> GetPaymentIntentAsync(string paymentIntentReference, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -107,14 +143,19 @@ public sealed class StripePaymentGateway(StripeSecrets secrets, PaymentGatewayOp
         catch (HttpRequestException) { throw new PaymentGatewayException("ProviderUnavailable"); }
         Guid? attempt = pi.Metadata?.TryGetValue("gearix_payment_attempt_id", out var text) == true && Guid.TryParse(text, out var id) ? id : null;
         return new("Stripe", pi.Id, attempt, pi.Amount, pi.AmountReceived, pi.Currency.ToUpperInvariant(), pi.Status,
-            pi.Livemode, pi.Created);
+            pi.Livemode, null, OrderId(pi.Metadata), pi.Created, null);
     }
+
+    private static int? OrderId(Dictionary<string, string>? metadata) =>
+        metadata?.TryGetValue("gearix_order_id", out var value) == true &&
+        int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var id)
+            ? id : null;
 
     private static GatewayCheckoutSession Map(Session x)
     {
         Guid? attempt = x.Metadata?.TryGetValue("gearix_payment_attempt_id", out var text) == true && Guid.TryParse(text, out var id) ? id : null;
         return new("Stripe", x.Id, x.PaymentIntentId, x.Url, attempt, x.AmountTotal ?? 0,
             (x.Currency ?? "").ToUpperInvariant(), x.Status ?? "", x.PaymentStatus ?? "",
-            null, 0, x.Livemode, x.ExpiresAt, x.Created);
+            null, 0, x.Livemode, x.ExpiresAt, x.Created, OrderId(x.Metadata), x.Mode);
     }
 }

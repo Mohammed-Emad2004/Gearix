@@ -60,13 +60,18 @@ public sealed class ApiSecurityTests
             builder.UseSetting("Jwt:Issuer", "gearix-http-tests");
             builder.UseSetting("Jwt:Audience", "gearix-http-client");
             builder.UseSetting("Payments:Enabled", "false");
-            if (connection is not null) builder.UseSetting("ConnectionStrings:CS", connection);
+            if (connection is not null)
+            {
+                builder.UseSetting("ConnectionStrings:CS", connection);
+                builder.UseSetting("Payments:SchemaReady", "true");
+            }
             builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:5300");
             builder.ConfigureTestServices(services =>
             {
                 foreach (var service in services.Where(s => s.ServiceType == typeof(IHostedService) &&
                     (s.ImplementationType == typeof(OrderReservationExpirationService) ||
-                     s.ImplementationType == typeof(PaymentReconciliationService))).ToArray())
+                     s.ImplementationType == typeof(PaymentReconciliationService) ||
+                     s.ImplementationType == typeof(PaymentWebhookRetryService))).ToArray())
                     services.Remove(service);
             });
         }
