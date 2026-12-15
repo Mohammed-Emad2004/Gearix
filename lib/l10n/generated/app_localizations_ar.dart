@@ -3117,4 +3117,169 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get refundNoActivity => 'لا توجد حركة استرداد';
+
+  @override
+  String get adminDashboard => 'لوحة تحكم الإدارة';
+
+  @override
+  String get adminDashboardHint =>
+      'الطلبات والمدفوعات والاستردادات والصلاحيات وسجل التدقيق';
+
+  @override
+  String get adminOverview => 'نظرة عامة';
+
+  @override
+  String get adminOrdersTab => 'الطلبات';
+
+  @override
+  String get adminPermissionsTab => 'الصلاحيات';
+
+  @override
+  String get adminAuditTab => 'السجل والتدقيق';
+
+  @override
+  String get adminTotalOrders => 'إجمالي الطلبات';
+
+  @override
+  String get adminPaidOrders => 'طلبات مدفوعة';
+
+  @override
+  String get adminUnpaidOrders => 'طلبات غير مدفوعة';
+
+  @override
+  String get adminPartiallyRefundedOrders => 'مستردة جزئيًا';
+
+  @override
+  String get adminRefundedOrders => 'مستردة بالكامل';
+
+  @override
+  String get adminRequiresReviewOrders => 'تتطلب مراجعة مالية';
+
+  @override
+  String get adminPendingRefundRequests => 'طلبات استرداد قيد المعالجة';
+
+  @override
+  String get adminUnknownRefundRequests => 'طلبات استرداد غير مؤكدة';
+
+  @override
+  String get adminExternalNeedsReview => 'استردادات خارجية تحتاج مراجعة';
+
+  @override
+  String get adminRefundsDisabledBanner =>
+      'تنفيذ الاستردادات معطل (Refunds:Enabled = false). تعمل اللوحة في وضع المراقبة والقراءة فقط.';
+
+  @override
+  String get adminReadOnlyAuditBadge => 'تدقيق مالي للقراءة فقط';
+
+  @override
+  String get adminWriteEnabledBadge => 'صلاحية تنفيذ مالي مفعّلة';
+
+  @override
+  String get adminOrderIdFilter => 'رقم الطلب';
+
+  @override
+  String get adminCustomerFilter => 'العميل (الاسم أو البريد)';
+
+  @override
+  String get adminFulfillmentFilter => 'حالة التنفيذ';
+
+  @override
+  String get adminProviderFilter => 'مزود الدفع';
+
+  @override
+  String get adminDateFrom => 'من تاريخ';
+
+  @override
+  String get adminDateTo => 'إلى تاريخ';
+
+  @override
+  String get adminClearFilters => 'مسح الفلاتر';
+
+  @override
+  String get adminApplyFilters => 'بحث';
+
+  @override
+  String get adminOrderInfo => 'معلومات الطلب';
+
+  @override
+  String get adminCustomerInfo => 'بيانات العميل';
+
+  @override
+  String get adminShippingInfo => 'عنوان الشحن';
+
+  @override
+  String get adminItems => 'عناصر الطلب';
+
+  @override
+  String get adminPaymentInfo => 'محاولات الدفع والمعاملات';
+
+  @override
+  String get adminPaymentAttempts => 'محاولات الدفع';
+
+  @override
+  String get adminPaymentTransactions => 'سجل المعاملات';
+
+  @override
+  String get adminRefundInfo => 'طلبات الاسترداد والاستردادات الخارجية';
+
+  @override
+  String get adminExternalRefunds => 'استردادات Stripe الخارجية';
+
+  @override
+  String get adminNoExternalRefunds =>
+      'لا توجد استردادات خارجية مسجلة من المزود.';
+
+  @override
+  String get adminNoAttempts => 'لا توجد محاولات دفع مسجلة.';
+
+  @override
+  String get adminNoTransactions => 'لا توجد معاملات مالية مسجلة.';
+
+  @override
+  String get adminRefundsDisabledNotice =>
+      'إنشاء الاستردادات والتحقق الحي من السعة معطلان طالما أن Refunds:Enabled = false.';
+
+  @override
+  String get adminPermissionsReadOnlyNotice =>
+      'شاشة الصلاحيات للقراءة فقط. لا يمكن منح أو تعديل الأدوار المالية من خلال الواجهة.';
+
+  @override
+  String get adminRegisteredAdmins => 'حسابات الإدارة المسجلة';
+
+  @override
+  String get adminRoleMatrix => 'مصفوفة صلاحيات الأدوار';
+
+  @override
+  String get adminEndpointPolicies => 'سياسات حماية نقاط النهاية';
+
+  @override
+  String get adminCurrentActor => 'المسؤول المسجل حاليًا';
+
+  @override
+  String get adminAllowed => 'مسموح';
+
+  @override
+  String get adminForbidden => 'ممنوع';
+
+  @override
+  String get adminLockedOut => 'مقفل';
+
+  @override
+  String get adminActive => 'نشط';
+
+  @override
+  String get adminAuditEmpty => 'لا توجد أحداث تدقيق إدارية أو مالية مسجلة.';
+
+  @override
+  String get adminStorefront => 'المتجر';
+
+  @override
+  String get adminSignInRequired =>
+      'سجّل الدخول بحساب إداري مخوّل لفتح لوحة التحكم.';
+
+  @override
+  String get adminUnpaid => 'غير مدفوع';
+
+  @override
+  String get adminPartiallyPaid => 'مدفوع جزئيًا';
 }

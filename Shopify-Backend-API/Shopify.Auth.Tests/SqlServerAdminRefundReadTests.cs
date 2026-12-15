@@ -137,10 +137,34 @@ public sealed class SqlServerAdminRefundReadTests
         Assert.Equal(allPage.Items.Select(x => x.OrderId),
             p1.Items.Concat(p2.Items).Concat(p3.Items).Select(x => x.OrderId));
 
-        // Explicit verification that individual states not accepted by the filter contract throw ArgumentException
-        foreach (var unsupported in new[] { "Reserved", "Dispatching", "Succeeded", "Failed" })
-            await Assert.ThrowsAsync<ArgumentException>(() =>
-                repo.GetAdminOrdersAsync(1, 25, "All", unsupported, CancellationToken.None));
+        // Newly expanded individual status filters also work on SQL Server, while invalid strings throw ArgumentException
+        Assert.Equal(2, (await repo.GetAdminOrdersAsync(1, 25, "All", "Succeeded", CancellationToken.None)).TotalCount);
+        Assert.Equal(2, (await repo.GetAdminOrdersAsync(1, 25, "All", "Failed", CancellationToken.None)).TotalCount);
+        Assert.Single((await repo.GetAdminOrdersAsync(1, 25, "All", "Reserved", CancellationToken.None)).Items);
+        Assert.Single((await repo.GetAdminOrdersAsync(1, 25, "All", "Dispatching", CancellationToken.None)).Items);
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            repo.GetAdminOrdersAsync(1, 25, "All", "bogus", CancellationToken.None));
+
+        // Server-side filters: OrderId, Customer, DateFrom/DateTo, FulfillmentStatus, PaymentProvider
+        var byOrderId = await repo.GetAdminOrdersAsync(
+            new AdminOrdersQuery(1, 25, OrderId: partialPending.OrderId), CancellationToken.None);
+        Assert.Equal([partialPending.OrderId], byOrderId.Items.Select(x => x.OrderId).ToArray());
+
+        var byFulfillment = await repo.GetAdminOrdersAsync(
+            new AdminOrdersQuery(1, 25, FulfillmentStatus: OrderStatuses.Cancelled), CancellationToken.None);
+        Assert.Equal([paidDispatching.OrderId], byFulfillment.Items.Select(x => x.OrderId).ToArray());
+
+        var byProvider = await repo.GetAdminOrdersAsync(
+            new AdminOrdersQuery(1, 25, PaymentProvider: "Stripe"), CancellationToken.None);
+        Assert.Equal(8, byProvider.TotalCount);
+
+        var byCustomer = await repo.GetAdminOrdersAsync(
+            new AdminOrdersQuery(1, 25, Customer: fixture.UserId), CancellationToken.None);
+        Assert.Equal(8, byCustomer.TotalCount);
+
+        var byDateWindow = await repo.GetAdminOrdersAsync(
+            new AdminOrdersQuery(1, 25, DateFromUtc: t0.AddMinutes(5), DateToUtc: t0.AddMinutes(6)), CancellationToken.None);
+        Assert.Equal([refundedSucceeded.OrderId, partialUnknown.OrderId], byDateWindow.Items.Select(x => x.OrderId).ToArray());
     }
 
     [SqlServerFact]
@@ -221,14 +245,17 @@ public sealed class SqlServerAdminRefundReadTests
             }
         };
 
-        var badPay = Assert.IsType<BadRequestObjectResult>(await controller.AdminOrders(paymentStatus: "Unpaid"));
+        var badPay = Assert.IsType<BadRequestObjectResult>(await controller.AdminOrders(paymentStatus: "invalid_status"));
         Assert.Contains("payment_status_filter_invalid", badPay.Value!.ToString());
 
-        foreach (var badRefundStatus in new[] { "Reserved", "Dispatching", "Succeeded", "Failed", "bogus" })
-        {
-            var badRefund = Assert.IsType<BadRequestObjectResult>(await controller.AdminOrders(refundStatus: badRefundStatus));
-            Assert.Contains("refund_status_filter_invalid", badRefund.Value!.ToString());
-        }
+        var badProvider = Assert.IsType<BadRequestObjectResult>(await controller.AdminOrders(paymentProvider: "UnknownProvider"));
+        Assert.Contains("payment_provider_filter_invalid", badProvider.Value!.ToString());
+
+        var badFulfillment = Assert.IsType<BadRequestObjectResult>(await controller.AdminOrders(fulfillmentStatus: "Bogus"));
+        Assert.Contains("fulfillment_status_filter_invalid", badFulfillment.Value!.ToString());
+
+        var badRefund = Assert.IsType<BadRequestObjectResult>(await controller.AdminOrders(refundStatus: "bogus"));
+        Assert.Contains("refund_status_filter_invalid", badRefund.Value!.ToString());
 
         var ok = Assert.IsType<OkObjectResult>(await controller.AdminOrders(1, 25, "PartiallyRefunded", "NeedsReview"));
         var page = Assert.IsType<AdminRefundOrdersPage>(ok.Value);
@@ -250,7 +277,16 @@ public sealed class SqlServerAdminRefundReadTests
         {
             var f = new AdminReadFixture();
             await using var db = await SqlTestDatabase.OpenAsync();
-            db.Users.Add(new ApplicationUser { Id = f.UserId, UserName = f.UserId, NormalizedUserName = f.UserId.ToUpperInvariant() });
+            db.Users.Add(new ApplicationUser
+            {
+                Id = f.UserId,
+                UserName = f.UserId,
+                NormalizedUserName = f.UserId.ToUpperInvariant(),
+                Email = f.UserId + "@example.test",
+                NormalizedEmail = (f.UserId + "@example.test").ToUpperInvariant(),
+                FirstName = "AdminRead",
+                LastName = f.Token
+            });
             db.Users.Add(new ApplicationUser { Id = f.ApproverId, UserName = f.ApproverId, NormalizedUserName = f.ApproverId.ToUpperInvariant() });
             await db.SaveChangesAsync();
             return f;

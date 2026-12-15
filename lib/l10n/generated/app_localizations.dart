@@ -5350,6 +5350,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No refund activity'**
   String get refundNoActivity;
+
+  /// No description provided for @adminDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin Dashboard'**
+  String get adminDashboard;
+
+  /// No description provided for @adminDashboardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders, payments, refunds, permissions & audit'**
+  String get adminDashboardHint;
+
+  /// No description provided for @adminOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get adminOverview;
+
+  /// No description provided for @adminOrdersTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get adminOrdersTab;
+
+  /// No description provided for @adminPermissionsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get adminPermissionsTab;
+
+  /// No description provided for @adminAuditTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit & Activity'**
+  String get adminAuditTab;
+
+  /// No description provided for @adminTotalOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Total orders'**
+  String get adminTotalOrders;
+
+  /// No description provided for @adminPaidOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid orders'**
+  String get adminPaidOrders;
+
+  /// No description provided for @adminUnpaidOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid orders'**
+  String get adminUnpaidOrders;
+
+  /// No description provided for @adminPartiallyRefundedOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially refunded'**
+  String get adminPartiallyRefundedOrders;
+
+  /// No description provided for @adminRefundedOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Fully refunded'**
+  String get adminRefundedOrders;
+
+  /// No description provided for @adminRequiresReviewOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires financial review'**
+  String get adminRequiresReviewOrders;
+
+  /// No description provided for @adminPendingRefundRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending refund requests'**
+  String get adminPendingRefundRequests;
+
+  /// No description provided for @adminUnknownRefundRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown refund requests'**
+  String get adminUnknownRefundRequests;
+
+  /// No description provided for @adminExternalNeedsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'External refunds requiring review'**
+  String get adminExternalNeedsReview;
+
+  /// No description provided for @adminRefundsDisabledBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund execution is disabled (Refunds:Enabled = false). Dashboard is running in read-only monitoring mode.'**
+  String get adminRefundsDisabledBanner;
+
+  /// No description provided for @adminReadOnlyAuditBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only financial audit'**
+  String get adminReadOnlyAuditBadge;
+
+  /// No description provided for @adminWriteEnabledBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial write enabled'**
+  String get adminWriteEnabledBadge;
+
+  /// No description provided for @adminOrderIdFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Order ID'**
+  String get adminOrderIdFilter;
+
+  /// No description provided for @adminCustomerFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer (name or email)'**
+  String get adminCustomerFilter;
+
+  /// No description provided for @adminFulfillmentFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Fulfillment status'**
+  String get adminFulfillmentFilter;
+
+  /// No description provided for @adminProviderFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment provider'**
+  String get adminProviderFilter;
+
+  /// No description provided for @adminDateFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From date'**
+  String get adminDateFrom;
+
+  /// No description provided for @adminDateTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To date'**
+  String get adminDateTo;
+
+  /// No description provided for @adminClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get adminClearFilters;
+
+  /// No description provided for @adminApplyFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get adminApplyFilters;
+
+  /// No description provided for @adminOrderInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Order information'**
+  String get adminOrderInfo;
+
+  /// No description provided for @adminCustomerInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer information'**
+  String get adminCustomerInfo;
+
+  /// No description provided for @adminShippingInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipping address'**
+  String get adminShippingInfo;
+
+  /// No description provided for @adminItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Order items'**
+  String get adminItems;
+
+  /// No description provided for @adminPaymentInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment attempts & transactions'**
+  String get adminPaymentInfo;
+
+  /// No description provided for @adminPaymentAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment attempts'**
+  String get adminPaymentAttempts;
+
+  /// No description provided for @adminPaymentTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions ledger'**
+  String get adminPaymentTransactions;
+
+  /// No description provided for @adminRefundInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund requests & external refunds'**
+  String get adminRefundInfo;
+
+  /// No description provided for @adminExternalRefunds.
+  ///
+  /// In en, this message translates to:
+  /// **'External Stripe refunds'**
+  String get adminExternalRefunds;
+
+  /// No description provided for @adminNoExternalRefunds.
+  ///
+  /// In en, this message translates to:
+  /// **'No external provider refunds recorded.'**
+  String get adminNoExternalRefunds;
+
+  /// No description provided for @adminNoAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment attempts recorded.'**
+  String get adminNoAttempts;
+
+  /// No description provided for @adminNoTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment transactions recorded.'**
+  String get adminNoTransactions;
+
+  /// No description provided for @adminRefundsDisabledNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Live refund creation and provider capacity verification are disabled while Refunds:Enabled is false.'**
+  String get adminRefundsDisabledNotice;
+
+  /// No description provided for @adminPermissionsReadOnlyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions management is strictly read-only. Financial role assignment cannot be changed through the UI.'**
+  String get adminPermissionsReadOnlyNotice;
+
+  /// No description provided for @adminRegisteredAdmins.
+  ///
+  /// In en, this message translates to:
+  /// **'Registered administrative users'**
+  String get adminRegisteredAdmins;
+
+  /// No description provided for @adminRoleMatrix.
+  ///
+  /// In en, this message translates to:
+  /// **'Role permissions matrix'**
+  String get adminRoleMatrix;
+
+  /// No description provided for @adminEndpointPolicies.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoint authorization policies'**
+  String get adminEndpointPolicies;
+
+  /// No description provided for @adminCurrentActor.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticated administrator'**
+  String get adminCurrentActor;
+
+  /// No description provided for @adminAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get adminAllowed;
+
+  /// No description provided for @adminForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden'**
+  String get adminForbidden;
+
+  /// No description provided for @adminLockedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked out'**
+  String get adminLockedOut;
+
+  /// No description provided for @adminActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get adminActive;
+
+  /// No description provided for @adminAuditEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No administrative or financial audit events found.'**
+  String get adminAuditEmpty;
+
+  /// No description provided for @adminStorefront.
+  ///
+  /// In en, this message translates to:
+  /// **'Storefront'**
+  String get adminStorefront;
+
+  /// No description provided for @adminSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with an authorized administrative account to open the dashboard.'**
+  String get adminSignInRequired;
+
+  /// No description provided for @adminUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid'**
+  String get adminUnpaid;
+
+  /// No description provided for @adminPartiallyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially paid'**
+  String get adminPartiallyPaid;
 }
 
 class _AppLocalizationsDelegate

@@ -9,6 +9,7 @@ import '../core/network/api_exception.dart';
 import '../data/repositories/checkout_repository.dart';
 import '../data/repositories/orders_repository.dart';
 import '../data/repositories/refunds_repository.dart';
+import '../data/repositories/admin_dashboard_repository.dart';
 import '../data/mock_products.dart';
 import '../data/mock_reviews.dart';
 import '../data/repositories/product_repository.dart';
@@ -28,6 +29,7 @@ class AppStore extends ChangeNotifier {
     this.checkout,
     this.orders,
     this.refunds,
+    this.adminDashboard,
     ProductRepository? productRepository,
     RecommendationRepository? recommendationRepository,
     AuthRepository? authRepository,
@@ -64,6 +66,7 @@ class AppStore extends ChangeNotifier {
   final CheckoutRepository? checkout;
   final OrdersRepository? orders;
   final RefundsRepository? refunds;
+  final AdminDashboardRepository? adminDashboard;
 
   // Invalidate screens and in-flight history loads even on same-account re-login.
   Object _orderScope = Object();
@@ -130,6 +133,7 @@ class AppStore extends ChangeNotifier {
 
   String? _authenticationError;
   Future<void>? _authenticationRequest;
+  AuthIdentity? _adminIdentity;
 
   String? _appliedPromoCode;
   double _promoDiscountAmount = 0.0;
@@ -146,6 +150,13 @@ class AppStore extends ChangeNotifier {
       _authenticationStatus == AuthenticationStatus.authenticating;
   String? get authenticationError => _authenticationError;
   String? get authenticatedEmail => _authSession?.email;
+  AuthIdentity? get adminIdentity => _adminIdentity;
+  bool get canAccessAdminDashboard =>
+      isAuthenticated && (_adminIdentity?.canAccessAdminDashboard ?? false);
+  bool get canWriteRefunds =>
+      isAuthenticated && (_adminIdentity?.canWriteRefunds ?? false);
+  bool get canManageCatalog =>
+      isAuthenticated && (_adminIdentity?.canManageCatalog ?? false);
   bool get isRemoteCatalog => _productRepository != null;
 
   RecommendationState recommendationsFor(
@@ -238,9 +249,37 @@ class AppStore extends ChangeNotifier {
       _authenticationStatus = _authSession == null
           ? AuthenticationStatus.unauthenticated
           : AuthenticationStatus.authenticated;
+      if (_authSession != null) {
+        await refreshIdentity();
+      } else {
+        _adminIdentity = null;
+      }
     } catch (_) {
       _authSession = null;
+      _adminIdentity = null;
       _authenticationStatus = AuthenticationStatus.unauthenticated;
+    }
+    if (!_storeDisposed) notifyListeners();
+  }
+
+  Future<void> refreshIdentity() async {
+    final repo = _authRepository;
+    if (repo is! AuthIdentityRepository ||
+        _authSession == null ||
+        _storeDisposed) {
+      _adminIdentity = null;
+      return;
+    }
+    try {
+      _adminIdentity = await (repo as AuthIdentityRepository).getIdentity();
+    } on ApiHttpException catch (e) {
+        if (e.statusCode == 401) {
+          await logout();
+          return;
+        }
+        _adminIdentity = null;
+    } catch (_) {
+      _adminIdentity = null;
     }
     if (!_storeDisposed) notifyListeners();
   }
@@ -249,6 +288,7 @@ class AppStore extends ChangeNotifier {
       _runAuthentication(() async {
         _authSession = await _requiredAuthRepository.login(email, password);
         _authenticationStatus = AuthenticationStatus.authenticated;
+        await refreshIdentity();
       });
 
   Future<bool> register(RegisterRequest request) =>
@@ -272,6 +312,7 @@ class AppStore extends ChangeNotifier {
         credential,
       );
       _authenticationStatus = AuthenticationStatus.authenticated;
+      await refreshIdentity();
     });
   }
 
@@ -301,6 +342,7 @@ class AppStore extends ChangeNotifier {
       completer.complete(false);
     } catch (error) {
       _authSession = null;
+      _adminIdentity = null;
       _authenticationStatus = AuthenticationStatus.unauthenticated;
       _authenticationError = _safeAuthMessage(error);
       completer.complete(false);
@@ -344,6 +386,7 @@ class AppStore extends ChangeNotifier {
       await _authRepository?.logout();
     } finally {
       _authSession = null;
+      _adminIdentity = null;
       _authenticationError = null;
       _authenticationStatus = AuthenticationStatus.unauthenticated;
       if (!_storeDisposed) notifyListeners();

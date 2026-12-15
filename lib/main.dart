@@ -6,6 +6,7 @@ import 'app.dart';
 import 'data/repositories/checkout_repository.dart';
 import 'data/repositories/orders_repository.dart';
 import 'data/repositories/refunds_repository.dart';
+import 'data/repositories/admin_dashboard_repository.dart';
 import 'core/config/api_environment.dart';
 import 'core/network/api_client.dart';
 import 'core/network/api_exception.dart';
@@ -29,6 +30,9 @@ Future<void> main() async {
     refunds: dependencies.apiClient == null
         ? null
         : RefundsRepository(dependencies.apiClient!),
+    adminDashboard: dependencies.apiClient == null
+        ? null
+        : AdminDashboardRepository(dependencies.apiClient!),
     checkout: dependencies.apiClient == null
         ? null
         : CheckoutRepository(dependencies.apiClient!),

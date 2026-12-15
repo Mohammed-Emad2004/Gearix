@@ -19,14 +19,25 @@ public sealed class AdminRefundsController(IRefundService refunds, IAuthorizatio
     [Authorize(Policy = "FinancialRefundRead")]
     public async Task<IActionResult> AdminOrders([FromQuery] int page = 1, [FromQuery] int pageSize = 25,
         [FromQuery] string? paymentStatus = null, [FromQuery] string? refundStatus = null,
+        [FromQuery] int? orderId = null, [FromQuery] string? customer = null,
+        [FromQuery] DateTime? dateFrom = null, [FromQuery] DateTime? dateTo = null,
+        [FromQuery] string? fulfillmentStatus = null, [FromQuery] string? paymentProvider = null,
         CancellationToken ct = default)
     {
         if (page < 1 || pageSize is < 1 or > 100) return BadRequest(new { code = "orders_paging_invalid" });
-        if (paymentStatus is not (null or "All" or "Paid" or "PartiallyRefunded" or "Refunded" or "RequiresReview"))
+        if (orderId is <= 0) return BadRequest(new { code = "orders_filter_invalid" });
+        if (paymentStatus is not (null or "All" or "Unpaid" or "PartiallyPaid" or "Paid" or "PartiallyRefunded" or "Refunded" or "RequiresReview"))
             return BadRequest(new { code = "payment_status_filter_invalid" });
-        if (refundStatus is not (null or "All" or "Pending" or "Unknown" or "NeedsReview"))
+        if (refundStatus is not (null or "All" or "Reserved" or "Dispatching" or "Pending" or "Unknown" or "Succeeded" or "Failed" or "Canceled" or "NeedsReview"))
             return BadRequest(new { code = "refund_status_filter_invalid" });
-        var result = await refunds.GetAdminOrdersAsync(page, pageSize, paymentStatus, refundStatus, ct);
+        if (fulfillmentStatus is not (null or "All" or "PendingPayment" or "Confirmed" or "Processing" or "Shipped" or "Delivered" or "Cancelled" or "Expired"))
+            return BadRequest(new { code = "fulfillment_status_filter_invalid" });
+        if (paymentProvider is not (null or "All" or "Stripe" or "Mock"))
+            return BadRequest(new { code = "payment_provider_filter_invalid" });
+        var result = await refunds.GetAdminOrdersAsync(
+            new AdminOrdersQuery(page, pageSize, paymentStatus, refundStatus, orderId, customer,
+                dateFrom?.ToUniversalTime(), dateTo?.ToUniversalTime(), fulfillmentStatus, paymentProvider),
+            ct);
         var canWrite = (await authorization.AuthorizeAsync(User, policyName: "FinancialRefund")).Succeeded;
         return Ok(result with { CanWrite = canWrite });
     }

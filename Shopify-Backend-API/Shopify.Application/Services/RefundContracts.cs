@@ -46,8 +46,21 @@ public sealed record RefundRecoveryCandidate(Guid Id, Guid OriginalTransactionId
     string? ProviderRefundReference, string VerifiedChargeReference, string? RequestMetadata,
     DateTime CreatedAtUtc, DateTime? NextCheckAtUtc, int CheckAttempts);
 public sealed record RefundQueueSnapshot(long NeedsReview, long OldestUnknownAgeSeconds);
+public sealed record AdminOrdersQuery(
+    int Page = 1,
+    int PageSize = 25,
+    string? PaymentStatus = null,
+    string? RefundStatus = null,
+    int? OrderId = null,
+    string? Customer = null,
+    DateTime? DateFromUtc = null,
+    DateTime? DateToUtc = null,
+    string? FulfillmentStatus = null,
+    string? PaymentProvider = null);
+
 public sealed record AdminRefundOrderView(int OrderId, DateTime CreatedAtUtc, string FulfillmentStatus,
-    string? PaymentStatus, string? Currency, decimal Total, string? RefundStatus);
+    string? PaymentStatus, string? Currency, decimal Total, string? RefundStatus,
+    string? CustomerName = null, string? CustomerEmail = null, string? PaymentProvider = null);
 public sealed record AdminRefundOrdersPage(int Page, int PageSize, int TotalCount,
     IReadOnlyList<AdminRefundOrderView> Items)
 {
@@ -76,6 +89,8 @@ public interface IRefundGateway : IGatewayRefundReader
 
 public interface IRefundRepository
 {
+    Task<AdminRefundOrdersPage> GetAdminOrdersAsync(AdminOrdersQuery query, CancellationToken cancellationToken) =>
+        GetAdminOrdersAsync(query.Page, query.PageSize, query.PaymentStatus, query.RefundStatus, cancellationToken);
     Task<AdminRefundOrdersPage> GetAdminOrdersAsync(int page, int pageSize, string? paymentStatus,
         string? refundStatus, CancellationToken cancellationToken) =>
         Task.FromException<AdminRefundOrdersPage>(new NotSupportedException());
@@ -121,6 +136,8 @@ public interface IRefundWebhookHandler
 
 public interface IRefundService
 {
+    Task<AdminRefundOrdersPage> GetAdminOrdersAsync(AdminOrdersQuery query, CancellationToken cancellationToken) =>
+        GetAdminOrdersAsync(query.Page, query.PageSize, query.PaymentStatus, query.RefundStatus, cancellationToken);
     Task<AdminRefundOrdersPage> GetAdminOrdersAsync(int page, int pageSize, string? paymentStatus,
         string? refundStatus, CancellationToken cancellationToken);
     Task<IReadOnlyList<RefundChargeView>> GetRefundChargesAsync(int orderId, CancellationToken cancellationToken);

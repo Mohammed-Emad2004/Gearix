@@ -45,7 +45,12 @@ abstract interface class AuthRepository {
   Future<void> logout();
 }
 
-class ApiAuthRepository implements AuthRepository {
+abstract interface class AuthIdentityRepository {
+  Future<AuthIdentity> getIdentity();
+}
+
+class ApiAuthRepository
+    implements AuthRepository, AuthIdentityRepository {
   ApiAuthRepository(this._apiClient, this._storage);
   final ApiClient _apiClient;
   final SessionStorage _storage;
@@ -107,6 +112,11 @@ class ApiAuthRepository implements AuthRepository {
       return null;
     }
   }
+
+  @override
+  Future<AuthIdentity> getIdentity() async => AuthIdentity.fromJson(
+    await _apiClient.getJson('/api/Auth/Me', authenticated: true),
+  );
 
   @override
   Future<void> logout() async {

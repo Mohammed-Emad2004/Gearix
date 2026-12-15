@@ -19,6 +19,7 @@ abstract final class AppRoutes {
   static const account = '/account';
   static const profile = '/profile';
   static const orders = '/orders';
+  static const adminDashboard = '/admin';
   static const adminOrders = '/admin/orders';
   static const orderDetails = '/order-details';
   static const addresses = '/addresses';

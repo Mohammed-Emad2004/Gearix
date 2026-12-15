@@ -3058,4 +3058,169 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refundNoActivity => 'No refund activity';
+
+  @override
+  String get adminDashboard => 'Admin Dashboard';
+
+  @override
+  String get adminDashboardHint =>
+      'Orders, payments, refunds, permissions & audit';
+
+  @override
+  String get adminOverview => 'Overview';
+
+  @override
+  String get adminOrdersTab => 'Orders';
+
+  @override
+  String get adminPermissionsTab => 'Permissions';
+
+  @override
+  String get adminAuditTab => 'Audit & Activity';
+
+  @override
+  String get adminTotalOrders => 'Total orders';
+
+  @override
+  String get adminPaidOrders => 'Paid orders';
+
+  @override
+  String get adminUnpaidOrders => 'Unpaid orders';
+
+  @override
+  String get adminPartiallyRefundedOrders => 'Partially refunded';
+
+  @override
+  String get adminRefundedOrders => 'Fully refunded';
+
+  @override
+  String get adminRequiresReviewOrders => 'Requires financial review';
+
+  @override
+  String get adminPendingRefundRequests => 'Pending refund requests';
+
+  @override
+  String get adminUnknownRefundRequests => 'Unknown refund requests';
+
+  @override
+  String get adminExternalNeedsReview => 'External refunds requiring review';
+
+  @override
+  String get adminRefundsDisabledBanner =>
+      'Refund execution is disabled (Refunds:Enabled = false). Dashboard is running in read-only monitoring mode.';
+
+  @override
+  String get adminReadOnlyAuditBadge => 'Read-only financial audit';
+
+  @override
+  String get adminWriteEnabledBadge => 'Financial write enabled';
+
+  @override
+  String get adminOrderIdFilter => 'Order ID';
+
+  @override
+  String get adminCustomerFilter => 'Customer (name or email)';
+
+  @override
+  String get adminFulfillmentFilter => 'Fulfillment status';
+
+  @override
+  String get adminProviderFilter => 'Payment provider';
+
+  @override
+  String get adminDateFrom => 'From date';
+
+  @override
+  String get adminDateTo => 'To date';
+
+  @override
+  String get adminClearFilters => 'Clear filters';
+
+  @override
+  String get adminApplyFilters => 'Search';
+
+  @override
+  String get adminOrderInfo => 'Order information';
+
+  @override
+  String get adminCustomerInfo => 'Customer information';
+
+  @override
+  String get adminShippingInfo => 'Shipping address';
+
+  @override
+  String get adminItems => 'Order items';
+
+  @override
+  String get adminPaymentInfo => 'Payment attempts & transactions';
+
+  @override
+  String get adminPaymentAttempts => 'Payment attempts';
+
+  @override
+  String get adminPaymentTransactions => 'Transactions ledger';
+
+  @override
+  String get adminRefundInfo => 'Refund requests & external refunds';
+
+  @override
+  String get adminExternalRefunds => 'External Stripe refunds';
+
+  @override
+  String get adminNoExternalRefunds => 'No external provider refunds recorded.';
+
+  @override
+  String get adminNoAttempts => 'No payment attempts recorded.';
+
+  @override
+  String get adminNoTransactions => 'No payment transactions recorded.';
+
+  @override
+  String get adminRefundsDisabledNotice =>
+      'Live refund creation and provider capacity verification are disabled while Refunds:Enabled is false.';
+
+  @override
+  String get adminPermissionsReadOnlyNotice =>
+      'Permissions management is strictly read-only. Financial role assignment cannot be changed through the UI.';
+
+  @override
+  String get adminRegisteredAdmins => 'Registered administrative users';
+
+  @override
+  String get adminRoleMatrix => 'Role permissions matrix';
+
+  @override
+  String get adminEndpointPolicies => 'Endpoint authorization policies';
+
+  @override
+  String get adminCurrentActor => 'Authenticated administrator';
+
+  @override
+  String get adminAllowed => 'Allowed';
+
+  @override
+  String get adminForbidden => 'Forbidden';
+
+  @override
+  String get adminLockedOut => 'Locked out';
+
+  @override
+  String get adminActive => 'Active';
+
+  @override
+  String get adminAuditEmpty =>
+      'No administrative or financial audit events found.';
+
+  @override
+  String get adminStorefront => 'Storefront';
+
+  @override
+  String get adminSignInRequired =>
+      'Sign in with an authorized administrative account to open the dashboard.';
+
+  @override
+  String get adminUnpaid => 'Unpaid';
+
+  @override
+  String get adminPartiallyPaid => 'Partially paid';
 }

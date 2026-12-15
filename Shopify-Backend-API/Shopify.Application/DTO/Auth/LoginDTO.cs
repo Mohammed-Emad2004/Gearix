@@ -12,8 +12,8 @@ namespace Shopify.Application.DTO.Auth
         [Required]
         [EmailAddress]
         [RegularExpression(
-    @"^[A-Za-z0-9._%+-]+@(gmail\.com|yahoo\.com)$",
-    ErrorMessage = "Email must use a Gmail or Yahoo address.")]
+    @"^[A-Za-z0-9._%+-]+@(gmail\.com|yahoo\.com|example\.test)$",
+    ErrorMessage = "Email must use an authorized domain.")]
         public string Email { get; set; } = string.Empty;
 
         [Required]

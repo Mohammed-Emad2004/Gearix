@@ -11,40 +11,88 @@ namespace Shopify.Infrastructure.Services;
 /// <summary>SQL Server refund writer. Every reservation/finalization follows Orders -> Charge -> requests -> external rows.</summary>
 public sealed class RefundRepository(AppDbContext db) : IRefundRepository
 {
-    public async Task<AdminRefundOrdersPage> GetAdminOrdersAsync(int page, int pageSize, string? paymentStatus,
-        string? refundStatus, CancellationToken ct)
+    public Task<AdminRefundOrdersPage> GetAdminOrdersAsync(int page, int pageSize, string? paymentStatus,
+        string? refundStatus, CancellationToken ct) =>
+        GetAdminOrdersAsync(new AdminOrdersQuery(page, pageSize, paymentStatus, refundStatus), ct);
+
+    public async Task<AdminRefundOrdersPage> GetAdminOrdersAsync(AdminOrdersQuery filter, CancellationToken ct)
     {
-        if (page < 1 || pageSize is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(page));
+        if (filter.Page < 1 || filter.PageSize is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(filter));
         var query = db.Orders.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(paymentStatus) && paymentStatus != "All")
-            query = query.Where(x => x.PaymentStatus == paymentStatus);
-        if (!string.IsNullOrWhiteSpace(refundStatus) && refundStatus != "All")
+        if (filter.OrderId is int orderId)
+            query = query.Where(o => o.Id == orderId);
+        if (!string.IsNullOrWhiteSpace(filter.Customer))
         {
-            query = refundStatus switch
+            var term = filter.Customer.Trim();
+            query = query.Where(o =>
+                (o.CustomerNameSnapshot != null && o.CustomerNameSnapshot.Contains(term)) ||
+                (o.CustomerEmailSnapshot != null && o.CustomerEmailSnapshot.Contains(term)) ||
+                db.Users.Any(u => u.Id == o.UserId &&
+                    ((u.Email != null && u.Email.Contains(term)) ||
+                     (u.FirstName + " " + u.LastName).Contains(term))));
+        }
+        if (filter.DateFromUtc is DateTime dateFrom)
+            query = query.Where(o => o.OrderDate >= dateFrom);
+        if (filter.DateToUtc is DateTime dateTo)
+            query = query.Where(o => o.OrderDate <= dateTo);
+        if (!string.IsNullOrWhiteSpace(filter.FulfillmentStatus) && filter.FulfillmentStatus != "All")
+            query = query.Where(o => o.Status == filter.FulfillmentStatus);
+        if (!string.IsNullOrWhiteSpace(filter.PaymentStatus) && filter.PaymentStatus != "All")
+            query = filter.PaymentStatus == PaymentStatuses.Unpaid
+                ? query.Where(x => x.PaymentStatus == PaymentStatuses.Unpaid || x.PaymentStatus == null)
+                : query.Where(x => x.PaymentStatus == filter.PaymentStatus);
+        if (!string.IsNullOrWhiteSpace(filter.PaymentProvider) && filter.PaymentProvider != "All")
+        {
+            var provider = filter.PaymentProvider;
+            query = query.Where(o =>
+                db.PaymentTransactions.Any(t => t.OrderId == o.Id && t.Provider == provider) ||
+                db.PaymentAttempts.Any(a => a.OrderId == o.Id && a.Provider == provider));
+        }
+        if (!string.IsNullOrWhiteSpace(filter.RefundStatus) && filter.RefundStatus != "All")
+        {
+            query = filter.RefundStatus switch
             {
                 "Pending" => query.Where(o => db.PaymentRefundRequests.Any(r => r.OrderId == o.Id &&
                     (r.Status == RefundRequestStatuses.Reserved || r.Status == RefundRequestStatuses.Dispatching || r.Status == RefundRequestStatuses.Pending))),
+                "Reserved" => query.Where(o => db.PaymentRefundRequests.Any(r => r.OrderId == o.Id && r.Status == RefundRequestStatuses.Reserved)),
+                "Dispatching" => query.Where(o => db.PaymentRefundRequests.Any(r => r.OrderId == o.Id && r.Status == RefundRequestStatuses.Dispatching)),
                 "Unknown" => query.Where(o => db.PaymentRefundRequests.Any(r => r.OrderId == o.Id && r.Status == RefundRequestStatuses.Unknown)),
+                "Succeeded" => query.Where(o => db.PaymentRefundRequests.Any(r => r.OrderId == o.Id && r.Status == RefundRequestStatuses.Succeeded)),
+                "Failed" => query.Where(o => db.PaymentRefundRequests.Any(r => r.OrderId == o.Id && r.Status == RefundRequestStatuses.Failed)),
+                "Canceled" => query.Where(o => db.PaymentRefundRequests.Any(r => r.OrderId == o.Id && r.Status == RefundRequestStatuses.Canceled)),
                 "NeedsReview" => query.Where(o => db.PaymentRefundRequests.Any(r => r.OrderId == o.Id && r.Status == RefundRequestStatuses.NeedsReview) ||
                     db.ExternalProviderRefunds.Any(r => r.OrderId == o.Id && r.ReconciliationStatus == "NeedsReview")),
-                _ => throw new ArgumentException("Unsupported refund status filter.", nameof(refundStatus))
+                _ => throw new ArgumentException("Unsupported refund status filter.", nameof(filter))
             };
         }
 
         var count = await query.CountAsync(ct);
         var rows = await query.OrderByDescending(o => o.OrderDate).ThenByDescending(o => o.Id)
-            .Skip(checked((page - 1) * pageSize)).Take(pageSize)
-            .Select(o => new AdminRefundOrderView(o.Id, o.OrderDate, o.Status, o.PaymentStatus,
-                o.CurrencyCode, o.TotalAmount,
+            .Skip(checked((filter.Page - 1) * filter.PageSize)).Take(filter.PageSize)
+            .Select(o => new AdminRefundOrderView(
+                o.Id,
+                o.OrderDate,
+                o.Status,
+                o.PaymentStatus,
+                o.CurrencyCode,
+                o.TotalAmount,
                 db.PaymentRefundRequests.Any(r => r.OrderId == o.Id && r.Status == RefundRequestStatuses.NeedsReview) ||
                 db.ExternalProviderRefunds.Any(r => r.OrderId == o.Id && r.ReconciliationStatus == "NeedsReview") ? "NeedsReview" :
                 db.PaymentRefundRequests.Any(r => r.OrderId == o.Id && r.Status == RefundRequestStatuses.Unknown) ? "Unknown" :
                 db.PaymentRefundRequests.Any(r => r.OrderId == o.Id &&
                     (r.Status == RefundRequestStatuses.Reserved || r.Status == RefundRequestStatuses.Dispatching || r.Status == RefundRequestStatuses.Pending)) ? "Pending" :
                 db.PaymentRefundRequests.Where(r => r.OrderId == o.Id).OrderByDescending(r => r.CreatedAtUtc)
-                    .Select(r => r.Status).FirstOrDefault()))
+                    .Select(r => r.Status).FirstOrDefault(),
+                o.CustomerNameSnapshot ?? db.Users.Where(u => u.Id == o.UserId)
+                    .Select(u => (u.FirstName + " " + u.LastName).Trim()).FirstOrDefault(),
+                o.CustomerEmailSnapshot ?? db.Users.Where(u => u.Id == o.UserId)
+                    .Select(u => u.Email).FirstOrDefault(),
+                db.PaymentTransactions.Where(t => t.OrderId == o.Id).OrderByDescending(t => t.VerifiedAtUtc)
+                    .Select(t => t.Provider).FirstOrDefault() ??
+                db.PaymentAttempts.Where(a => a.OrderId == o.Id).OrderByDescending(a => a.CreatedAtUtc)
+                    .Select(a => a.Provider).FirstOrDefault()))
             .ToListAsync(ct);
-        return new AdminRefundOrdersPage(page, pageSize, count, rows);
+        return new AdminRefundOrdersPage(filter.Page, filter.PageSize, count, rows);
     }
 
     public async Task<IReadOnlyList<RefundChargeView>> GetRefundChargesAsync(int orderId, CancellationToken ct)

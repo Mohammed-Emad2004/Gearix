@@ -28,6 +28,9 @@ class AdminRefundOrder {
     required this.currency,
     required this.total,
     required this.refundStatus,
+    this.customerName,
+    this.customerEmail,
+    this.paymentProvider,
   });
   final int id;
   final DateTime createdAtUtc;
@@ -36,6 +39,9 @@ class AdminRefundOrder {
   final String? currency;
   final num total;
   final String? refundStatus;
+  final String? customerName;
+  final String? customerEmail;
+  final String? paymentProvider;
 
   factory AdminRefundOrder.fromJson(Object? value) {
     final o = _map(value);
@@ -50,6 +56,9 @@ class AdminRefundOrder {
       currency: o['currency'] as String?,
       total: total,
       refundStatus: o['refundStatus'] as String?,
+      customerName: o['customerName'] as String?,
+      customerEmail: o['customerEmail'] as String?,
+      paymentProvider: o['paymentProvider'] as String?,
     );
   }
 }
@@ -281,15 +290,29 @@ class RefundsRepository {
     int pageSize = 25,
     String paymentStatus = 'All',
     String refundStatus = 'All',
+    int? orderId,
+    String? customer,
+    DateTime? dateFromUtc,
+    DateTime? dateToUtc,
+    String? fulfillmentStatus,
+    String? paymentProvider,
   }) async {
-    final query = Uri(
-      queryParameters: {
-        'page': '$page',
-        'pageSize': '$pageSize',
-        'paymentStatus': paymentStatus,
-        'refundStatus': refundStatus,
-      },
-    ).query;
+    final params = <String, String>{
+      'page': '$page',
+      'pageSize': '$pageSize',
+      'paymentStatus': paymentStatus,
+      'refundStatus': refundStatus,
+      if (orderId != null) 'orderId': '$orderId',
+      if (customer != null && customer.trim().isNotEmpty)
+        'customer': customer.trim(),
+      if (dateFromUtc != null) 'dateFrom': dateFromUtc.toUtc().toIso8601String(),
+      if (dateToUtc != null) 'dateTo': dateToUtc.toUtc().toIso8601String(),
+      if (fulfillmentStatus != null && fulfillmentStatus != 'All')
+        'fulfillmentStatus': fulfillmentStatus,
+      if (paymentProvider != null && paymentProvider != 'All')
+        'paymentProvider': paymentProvider,
+    };
+    final query = Uri(queryParameters: params).query;
     return AdminRefundOrdersPage.fromJson(
       await _api.getJson('/api/admin/orders?$query', authenticated: true),
     );

@@ -55,7 +55,10 @@ class _SignInScreenState extends State<SignInScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (success) {
-      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
+      final target = widget.store!.canAccessAdminDashboard
+          ? AppRoutes.adminDashboard
+          : AppRoutes.home;
+      Navigator.pushNamedAndRemoveUntil(context, target, (_) => false);
     } else {
       _showAuthError(
         _localizedAuthError(context, widget.store!.authenticationError),
@@ -1057,7 +1060,7 @@ class _SocialSignInButtons extends StatelessWidget {
 String? _emailValidator(BuildContext context, String? value) {
   final email = value?.trim() ?? '';
   if (!RegExp(
-    r'^[A-Za-z0-9._%+-]+@(gmail\.com|yahoo\.com)$',
+    r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
     caseSensitive: false,
   ).hasMatch(email)) {
     return context.l10n.authEmailError;

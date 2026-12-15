@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
@@ -194,6 +195,39 @@ namespace Shopify.Api.Controllers
 
             _logger.LogInformation("External account authenticated with provider {Provider}.", loginProvider);
             return CreateGearixToken(user);
+        }
+
+        [HttpGet("Me")]
+        [Authorize]
+        public async Task<IActionResult> Me()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
+
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user is null || await _userManager.IsLockedOutAsync(user))
+                return Unauthorized();
+
+            var roles = (await _userManager.GetRolesAsync(user))
+                .OrderBy(r => r, StringComparer.Ordinal)
+                .ToArray();
+            var canReadFinancial = roles.Contains("FinancialAudit", StringComparer.Ordinal) ||
+                                   roles.Contains("FinancialRefundAdmin", StringComparer.Ordinal);
+            var canWriteRefunds = roles.Contains("FinancialRefundAdmin", StringComparer.Ordinal);
+            var canManageCatalog = roles.Contains("Admin", StringComparer.Ordinal);
+            var displayName = $"{user.FirstName} {user.LastName}".Trim();
+            if (string.IsNullOrWhiteSpace(displayName)) displayName = user.Email ?? user.UserName ?? user.Id;
+
+            return Ok(new
+            {
+                UserId = user.Id,
+                Email = user.Email ?? string.Empty,
+                DisplayName = displayName,
+                Roles = roles,
+                CanAccessAdminDashboard = canReadFinancial,
+                CanWriteRefunds = canWriteRefunds,
+                CanManageCatalog = canManageCatalog
+            });
         }
 
         private IActionResult CreateGearixToken(ApplicationUser user)

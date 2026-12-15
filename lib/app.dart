@@ -23,7 +23,7 @@ import 'screens/hardware_collection_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/orders/order_details_screen.dart';
 import 'screens/orders/orders_screen.dart';
-import 'screens/orders/admin_refund_orders_screen.dart';
+import 'screens/admin/admin_dashboard_screen.dart';
 import 'screens/orders/order_presentation.dart';
 import 'screens/splash_screen.dart';
 import 'screens/welcome_screen.dart';
@@ -148,8 +148,10 @@ class _GearixAppState extends State<GearixApp> {
           return const ProfileScreen();
         case AppRoutes.orders:
           return OrdersScreen(store: _store);
+        case AppRoutes.adminDashboard:
+          return AdminDashboardScreen(store: _store, initialTab: 0);
         case AppRoutes.adminOrders:
-          return AdminRefundOrdersScreen(repository: _store.refunds);
+          return AdminDashboardScreen(store: _store, initialTab: 1);
         case AppRoutes.orderDetails:
           return OrderDetailsScreen(
             store: _store,
@@ -220,7 +222,9 @@ class _GearixAppState extends State<GearixApp> {
             (widget.showSplash
                 ? AppRoutes.splash
                 : _store.isAuthenticated
-                ? AppRoutes.home
+                ? (_store.canAccessAdminDashboard
+                      ? AppRoutes.adminDashboard
+                      : AppRoutes.home)
                 : _store.onboardingCompleted
                 ? AppRoutes.signIn
                 : AppRoutes.onboarding);

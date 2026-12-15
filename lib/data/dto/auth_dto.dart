@@ -116,3 +116,54 @@ class RegisterRequest {
     'phoneNumber': phoneNumber,
   };
 }
+
+class AuthIdentity {
+  const AuthIdentity({
+    required this.userId,
+    required this.email,
+    required this.displayName,
+    required this.roles,
+    required this.canAccessAdminDashboard,
+    required this.canWriteRefunds,
+    required this.canManageCatalog,
+  });
+
+  final String userId;
+  final String email;
+  final String displayName;
+  final List<String> roles;
+  final bool canAccessAdminDashboard;
+  final bool canWriteRefunds;
+  final bool canManageCatalog;
+
+  factory AuthIdentity.fromJson(Object? value) {
+    if (value is! Map<String, dynamic>) {
+      throw const ApiContractException('Identity response must be an object.');
+    }
+    final userId = value['userId'];
+    final email = value['email'];
+    final displayName = value['displayName'];
+    final rawRoles = value['roles'];
+    final canDashboard = value['canAccessAdminDashboard'];
+    final canWrite = value['canWriteRefunds'];
+    final canCatalog = value['canManageCatalog'];
+    if (userId is! String ||
+        email is! String ||
+        displayName is! String ||
+        rawRoles is! List ||
+        canDashboard is! bool ||
+        canWrite is! bool ||
+        canCatalog is! bool) {
+      throw const ApiContractException('Identity response is malformed.');
+    }
+    return AuthIdentity(
+      userId: userId,
+      email: email,
+      displayName: displayName,
+      roles: List<String>.unmodifiable(rawRoles.whereType<String>()),
+      canAccessAdminDashboard: canDashboard,
+      canWriteRefunds: canWrite,
+      canManageCatalog: canCatalog,
+    );
+  }
+}

@@ -167,15 +167,27 @@ class AccountScreen extends StatelessWidget {
                                         AppRoutes.orders,
                                       ),
                                     ),
-                                    const Divider(height: 1, indent: 68),
-                                    _MenuTile(
-                                      icon: Icons.currency_exchange_rounded,
-                                      title: context.l10n.adminRefundOrders,
-                                      subtitle: context.l10n.adminRefundOrdersHint,
-                                      onTap: () => Navigator.pushNamed(
-                                        context,
-                                        AppRoutes.adminOrders,
-                                      ),
+                                    AnimatedBuilder(
+                                      animation: store,
+                                      builder: (context, _) {
+                                        if (!store.canAccessAdminDashboard) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return Column(
+                                          children: [
+                                            const Divider(height: 1, indent: 68),
+                                            _MenuTile(
+                                              icon: Icons.admin_panel_settings_outlined,
+                                              title: context.l10n.adminDashboard,
+                                              subtitle: context.l10n.adminDashboardHint,
+                                              onTap: () => Navigator.pushNamed(
+                                                context,
+                                                AppRoutes.adminDashboard,
+                                              ),
+                                            ),
+                                          ],
+                                        );
+                                      },
                                     ),
                                     const Divider(height: 1, indent: 68),
                                     _MenuTile(

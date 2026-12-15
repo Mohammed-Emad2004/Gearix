@@ -16,9 +16,12 @@ public sealed class RefundService(IRefundRepository repository, IRefundGateway g
     RefundOptions options, StripeSecrets stripe, PaymentGatewayOptions payments, TimeProvider clock,
     PaymentLifecycleMetrics? metrics = null) : IRefundService
 {
+    public Task<AdminRefundOrdersPage> GetAdminOrdersAsync(AdminOrdersQuery query, CancellationToken cancellationToken) =>
+        repository.GetAdminOrdersAsync(query, cancellationToken);
+
     public Task<AdminRefundOrdersPage> GetAdminOrdersAsync(int page, int pageSize, string? paymentStatus,
         string? refundStatus, CancellationToken cancellationToken) =>
-        repository.GetAdminOrdersAsync(page, pageSize, paymentStatus, refundStatus, cancellationToken);
+        repository.GetAdminOrdersAsync(new AdminOrdersQuery(page, pageSize, paymentStatus, refundStatus), cancellationToken);
 
     public Task<IReadOnlyList<RefundChargeView>> GetRefundChargesAsync(int orderId, CancellationToken cancellationToken) =>
         repository.GetRefundChargesAsync(orderId, cancellationToken);
