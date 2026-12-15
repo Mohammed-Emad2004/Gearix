@@ -2929,4 +2929,192 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get checkoutNeedsReview => 'يراجع Gearix حالة هذه الدفعة.';
+
+  @override
+  String get adminRefundOrders => 'إدارة الاستردادات';
+
+  @override
+  String get adminRefundOrdersHint => 'مراجعة الطلبات المالية';
+
+  @override
+  String get refundPaymentFilter => 'حالة الدفع';
+
+  @override
+  String get refundStateFilter => 'حالة الاسترداد';
+
+  @override
+  String get refundAll => 'الكل';
+
+  @override
+  String get refundPaid => 'مدفوع';
+
+  @override
+  String get refundPartiallyRefunded => 'مسترد جزئيًا';
+
+  @override
+  String get refundRefunded => 'مسترد بالكامل';
+
+  @override
+  String get refundReview => 'يتطلب مراجعة';
+
+  @override
+  String get refundPending => 'استرداد قيد المعالجة';
+
+  @override
+  String get refundUnknown => 'نتيجة الاسترداد غير مؤكدة';
+
+  @override
+  String get refundNeedsReview => 'الاسترداد يحتاج مراجعة';
+
+  @override
+  String get refundNoOrders => 'لا توجد طلبات تطابق هذه الفلاتر.';
+
+  @override
+  String get refundForbidden =>
+      'ليست لديك صلاحية الوصول إلى الاستردادات المالية.';
+
+  @override
+  String get refundLoadError => 'تعذر تحميل معلومات الاسترداد.';
+
+  @override
+  String get refundDetails => 'تفاصيل الاسترداد';
+
+  @override
+  String get refundHistory => 'سجل الاسترداد';
+
+  @override
+  String get refundCapacity => 'المبلغ المتاح للاسترداد';
+
+  @override
+  String get refundCaptured => 'المبلغ الأصلي المحصل';
+
+  @override
+  String get refundAvailable => 'المتاح للاسترداد';
+
+  @override
+  String get refundCharge => 'عملية التحصيل الأصلية';
+
+  @override
+  String get refundStatus => 'حالة الاسترداد';
+
+  @override
+  String get refundReason => 'السبب';
+
+  @override
+  String get refundCreated => 'تاريخ الإنشاء';
+
+  @override
+  String get refundUpdated => 'آخر تحديث';
+
+  @override
+  String get refundTimeline => 'سجل تغيّر الحالة';
+
+  @override
+  String get refundDiagnostic => 'رمز التشخيص';
+
+  @override
+  String get refundNoHistory => 'لا توجد طلبات استرداد مسجلة.';
+
+  @override
+  String get refundRequestAction => 'طلب استرداد';
+
+  @override
+  String get refundApproveDispatch => 'اعتماد وإرسال';
+
+  @override
+  String get refundReconcile => 'مطابقة الحالة';
+
+  @override
+  String get refundResolveReview => 'حسم المراجعة';
+
+  @override
+  String get refundAmount => 'المبلغ';
+
+  @override
+  String get refundReasonCategory => 'تصنيف السبب';
+
+  @override
+  String get refundReasonDetail => 'تفاصيل السبب';
+
+  @override
+  String get refundConfirm => 'تأكيد طلب الاسترداد';
+
+  @override
+  String get refundCancel => 'إلغاء';
+
+  @override
+  String get refundSubmit => 'إرسال الطلب';
+
+  @override
+  String get refundSecondApproval =>
+      'يجب أن يعتمد الطلب ويرسله مسؤول مالي آخر مختلف.';
+
+  @override
+  String get refundStatusReserved => 'محجوز';
+
+  @override
+  String get refundStatusDispatching => 'جارٍ الإرسال';
+
+  @override
+  String get refundStatusPending => 'قيد المعالجة';
+
+  @override
+  String get refundStatusUnknown => 'غير مؤكد';
+
+  @override
+  String get refundStatusSucceeded => 'تم الاسترداد';
+
+  @override
+  String get refundStatusFailed => 'فشل';
+
+  @override
+  String get refundStatusCanceled => 'ملغي';
+
+  @override
+  String get refundStatusNeedsReview => 'يحتاج مراجعة مالية';
+
+  @override
+  String get refundReasonCustomerCancellation => 'إلغاء العميل';
+
+  @override
+  String get refundReasonDamaged => 'تالف أو معيب';
+
+  @override
+  String get refundReasonWrongItem => 'تم تسليم منتج خاطئ';
+
+  @override
+  String get refundReasonShortage => 'نقص في تنفيذ الطلب';
+
+  @override
+  String get refundReasonOvercharge => 'مبلغ زائد أو مكرر';
+
+  @override
+  String get refundReasonGoodwill => 'تسوية تقديرية';
+
+  @override
+  String get refundApprovalConflict =>
+      'لم يتم قبول العملية. تحقق من حالة الطلب وصلاحية الاعتماد.';
+
+  @override
+  String get refundRequestSubmitted => 'تم حجز طلب الاسترداد لاعتماد منفصل.';
+
+  @override
+  String get refundNoCapacity => 'المبلغ غير متاح للاسترداد أو يتطلب مراجعة.';
+
+  @override
+  String get refundExternal => 'استرداد خارجي من المزود — يتطلب المراجعة';
+
+  @override
+  String get refundConfirmAbsence => 'تأكيد عدم وجود استرداد لدى المزود';
+
+  @override
+  String get refundActionCompleted =>
+      'اكتملت العملية. راجع الحالة الحالية أدناه.';
+
+  @override
+  String get refundActiveRequestBlocksNew =>
+      'يوجد طلب استرداد غير محسوم يحجز السعة. طابق حالته أو راجعه أولًا.';
+
+  @override
+  String get refundNoActivity => 'لا توجد حركة استرداد';
 }

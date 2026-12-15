@@ -196,7 +196,8 @@ public sealed record VerifiedPaymentWebhook(
     string? ObjectType,
     Guid? PaymentAttemptId, int? OrderId = null, string? Account = null,
     string? IntentReference = null, long? Amount = null, string? Currency = null,
-    string? ObjectStatus = null, string? PaymentStatus = null, long? Received = null);
+    string? ObjectStatus = null, string? PaymentStatus = null, long? Received = null,
+    string? RefundRequestId = null);
 
 public sealed record PaymentWebhookRegistration(Guid WebhookEventId, bool AlreadyProcessed, bool IsDuplicate, bool IsConflict = false);
 // VerifiedPaymentAttemptId/OrderId/IntentReference are the correlation metadata preserved

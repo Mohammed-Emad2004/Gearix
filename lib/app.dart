@@ -23,6 +23,7 @@ import 'screens/hardware_collection_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/orders/order_details_screen.dart';
 import 'screens/orders/orders_screen.dart';
+import 'screens/orders/admin_refund_orders_screen.dart';
 import 'screens/orders/order_presentation.dart';
 import 'screens/splash_screen.dart';
 import 'screens/welcome_screen.dart';
@@ -147,6 +148,8 @@ class _GearixAppState extends State<GearixApp> {
           return const ProfileScreen();
         case AppRoutes.orders:
           return OrdersScreen(store: _store);
+        case AppRoutes.adminOrders:
+          return AdminRefundOrdersScreen(repository: _store.refunds);
         case AppRoutes.orderDetails:
           return OrderDetailsScreen(
             store: _store,

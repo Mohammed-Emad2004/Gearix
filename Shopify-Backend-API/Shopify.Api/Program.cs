@@ -110,9 +110,17 @@ namespace Shopify.Api
                 .AddDefaultTokenProviders();
 
             builder.Services.AddAuthorization(options =>
+            {
                 options.AddPolicy("CatalogAdmin", policy =>
-                    policy.RequireAuthenticatedUser().AddRequirements(new CatalogAdminRequirement())));
+                    policy.RequireAuthenticatedUser().AddRequirements(new CatalogAdminRequirement()));
+                options.AddPolicy("FinancialRefund", policy =>
+                    policy.RequireAuthenticatedUser().AddRequirements(new FinancialRefundRequirement()));
+                options.AddPolicy("FinancialRefundRead", policy =>
+                    policy.RequireAuthenticatedUser().AddRequirements(new FinancialRefundReadRequirement()));
+            });
             builder.Services.AddScoped<IAuthorizationHandler, CatalogAdminAuthorizationHandler>();
+            builder.Services.AddScoped<IAuthorizationHandler, FinancialRefundAuthorizationHandler>();
+            builder.Services.AddScoped<IAuthorizationHandler, FinancialRefundReadAuthorizationHandler>();
 
             // JWT Configuration
             var secretKey = builder.Configuration["Jwt:SecretKey"];
@@ -220,6 +228,22 @@ namespace Shopify.Api
                 SecretKey = builder.Configuration["Stripe:SecretKey"],
                 WebhookSecret = builder.Configuration["Stripe:WebhookSecret"]
             };
+            var refundOptions = builder.Configuration.GetSection("Refunds").Get<RefundOptions>() ?? new RefundOptions();
+            refundOptions.SchemaReady = bool.TryParse(builder.Configuration["Refunds:SchemaReady"], out var refundsSchemaReady) && refundsSchemaReady;
+            refundOptions.ExpectedAccountId = builder.Configuration["Stripe:ExpectedAccountId"];
+            if (refundOptions.Enabled)
+            {
+                var restrictedRefundKeyConfirmed = bool.TryParse(builder.Configuration["Stripe:RestrictedKeyPermissionsConfirmed"], out var restrictedConfirmed) && restrictedConfirmed;
+                var validRefundConfiguration = paymentOptions.Enabled && paymentOptions.SchemaReady && refundOptions.SchemaReady &&
+                    StripeConfigurationValidator.IsTestApiKey(stripeSecrets.SecretKey, restrictedRefundKeyConfirmed) &&
+                    refundOptions.ExpectedAccountId is { Length: 21 } expectedAccount && expectedAccount.StartsWith("acct_", StringComparison.Ordinal) &&
+                    refundOptions.DispatchWindowMinutes is >= 1 and <= 60 &&
+                    refundOptions.MinAbsenceCoolingMinutes > refundOptions.DispatchWindowMinutes &&
+                    refundOptions.MaxAutoProbeAttempts is >= 1 and <= 12 && refundOptions.MaxUnknownDurationMinutes is > 0 and <= 30 &&
+                    refundOptions.MaxPendingHours is > 0 and <= 72;
+                if (!validRefundConfiguration)
+                    throw new InvalidOperationException("Refund configuration is incomplete or unsafe; refunds remain disabled.");
+            }
             if (paymentOptions.Enabled)
             {
                 var webhookVersion = builder.Configuration["Stripe:WebhookApiVersion"];
@@ -245,10 +269,12 @@ namespace Shopify.Api
                     throw new InvalidOperationException("Payment configuration is incomplete or incompatible; payments remain disabled until corrected.");
             }
             builder.Services.AddSingleton(paymentOptions);
+            builder.Services.AddSingleton(refundOptions);
             builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddSingleton<PaymentLifecycleMetrics>();
             builder.Services.AddSingleton(stripeSecrets);
             builder.Services.AddHttpClient("StripeGateway", client => client.Timeout = Timeout.InfiniteTimeSpan);
+            builder.Services.AddHttpClient("StripeRefundGateway", client => client.Timeout = TimeSpan.FromSeconds(30));
             builder.Services.AddScoped<IPaymentGateway>(serviceProvider =>
             {
                 if (!paymentOptions.Enabled) return new DisabledPaymentGateway();
@@ -257,6 +283,12 @@ namespace Shopify.Api
                     serviceProvider.GetRequiredService<IHttpClientFactory>());
             });
             builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
+            builder.Services.AddScoped<IRefundRepository, RefundRepository>();
+            builder.Services.AddScoped<IRefundGateway, StripeRefundGateway>();
+            builder.Services.AddScoped<IGatewayRefundReader>(sp => sp.GetRequiredService<IRefundGateway>());
+            builder.Services.AddScoped<IRefundService, Shopify.Application.Services.RefundService>();
+            builder.Services.AddScoped<IRefundWebhookHandler, RefundWebhookHandler>();
+            builder.Services.AddHostedService<RefundReconciliationService>();
             builder.Services.AddScoped<IPaymentWebhookInboxRepository>(sp => (IPaymentWebhookInboxRepository)sp.GetRequiredService<IPaymentRepository>());
             builder.Services.AddScoped<IPaymentService, PaymentService>();
             builder.Services.AddHostedService<PaymentWebhookRetryService>();

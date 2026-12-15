@@ -223,6 +223,101 @@ namespace Shopify.Infrastructure.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("Shopify.Domain.Entities.ExternalProviderRefund", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("AmountMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("CountsAgainstCapacity")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateTime>("DiscoveredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("LinkedTransactionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("OriginalTransactionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PaymentAttemptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("ProviderChargeReference")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ProviderRefundReference")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ProviderStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("ReconciliationStatus")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OriginalTransactionId", "CountsAgainstCapacity");
+
+                    b.HasIndex("Provider", "ProviderRefundReference")
+                        .IsUnique();
+
+                    b.HasIndex("LinkedTransactionId", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode");
+
+                    b.HasIndex("OriginalTransactionId", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode");
+
+                    b.ToTable("ExternalProviderRefunds", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ExternalProviderRefunds_AmountMinor", "[AmountMinor] > 0 AND [AmountMinor] <= 99999999");
+
+                            t.HasCheckConstraint("CK_ExternalProviderRefunds_CurrencyCode", "[CurrencyCode] = UPPER([CurrencyCode]) AND LEN([CurrencyCode]) = 3 AND [CurrencyCode] NOT LIKE '%[^A-Z]%'");
+
+                            t.HasCheckConstraint("CK_ExternalProviderRefunds_Linkage", "([ReconciliationStatus] <> 'LedgerRecorded' OR ([LinkedTransactionId] IS NOT NULL AND [CountsAgainstCapacity] = 0)) AND ([LinkedTransactionId] IS NULL OR ([ReconciliationStatus] = 'LedgerRecorded' AND [CountsAgainstCapacity] = 0)) AND ([ReconciliationStatus] <> 'LinkedToGearixRequest' OR ([LinkedTransactionId] IS NULL AND [CountsAgainstCapacity] = 0))");
+
+                            t.HasCheckConstraint("CK_ExternalProviderRefunds_Provider", "[Provider] = 'Stripe'");
+
+                            t.HasCheckConstraint("CK_ExternalProviderRefunds_ProviderReferences", "[ProviderChargeReference] LIKE 'ch[_]%' AND LEN([ProviderChargeReference]) > 3 AND [ProviderChargeReference] NOT LIKE '%[^A-Za-z0-9_]%' AND [ProviderRefundReference] LIKE 're[_]%' AND LEN([ProviderRefundReference]) > 3 AND [ProviderRefundReference] NOT LIKE '%[^A-Za-z0-9_]%' ");
+
+                            t.HasCheckConstraint("CK_ExternalProviderRefunds_ProviderStatus", "[ProviderStatus] IN ('pending','requires_action','succeeded','failed','canceled','unknown')");
+
+                            t.HasCheckConstraint("CK_ExternalProviderRefunds_ReconciliationStatus", "[ReconciliationStatus] IN ('NeedsReview','LedgerRecorded','LinkedToGearixRequest')");
+                        });
+                });
+
             modelBuilder.Entity("Shopify.Domain.Entities.Order", b =>
                 {
                     b.Property<int>("Id")
@@ -477,6 +572,238 @@ namespace Shopify.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Shopify.Domain.Entities.PaymentRefundRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("AmountMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CheckAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ClientIdempotencyKeyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateTime>("DispatchDeadlineUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastCheckedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NextCheckAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("OriginalTransactionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PaymentAttemptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("ProviderIdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(96)
+                        .HasColumnType("nvarchar(96)");
+
+                    b.Property<string>("ProviderRefundReference")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ReasonCategory")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ReasonDetail")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("RequestedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ResolvedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ResultTransactionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("SafeDiagnosticCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("VerifiedCapturedAmountMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("VerifiedChargeReference")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("VerifiedPaymentIntentReference")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApprovedByUserId");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("ProviderIdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("ProviderRefundReference")
+                        .IsUnique()
+                        .HasFilter("[ProviderRefundReference] IS NOT NULL");
+
+                    b.HasIndex("ResultTransactionId")
+                        .IsUnique()
+                        .HasFilter("[ResultTransactionId] IS NOT NULL");
+
+                    b.HasIndex("PaymentAttemptId", "OrderId");
+
+                    b.HasIndex("RequestedByUserId", "ClientIdempotencyKeyHash")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "NextCheckAtUtc");
+
+                    b.HasIndex("OriginalTransactionId", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode");
+
+                    b.HasIndex("ResultTransactionId", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode");
+
+                    b.ToTable("PaymentRefundRequests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentRefundRequests_AmountMinor", "[AmountMinor] > 0 AND [AmountMinor] <= 99999999");
+
+                            t.HasCheckConstraint("CK_PaymentRefundRequests_CurrencyCode", "[CurrencyCode] = UPPER([CurrencyCode]) AND LEN([CurrencyCode]) = 3 AND [CurrencyCode] NOT LIKE '%[^A-Z]%'");
+
+                            t.HasCheckConstraint("CK_PaymentRefundRequests_Provider", "[Provider] = 'Stripe'");
+
+                            t.HasCheckConstraint("CK_PaymentRefundRequests_ProviderReferences", "[VerifiedPaymentIntentReference] LIKE 'pi[_]%' AND [VerifiedChargeReference] LIKE 'ch[_]%' AND ([ProviderRefundReference] IS NULL OR [ProviderRefundReference] LIKE 're[_]%')");
+
+                            t.HasCheckConstraint("CK_PaymentRefundRequests_ReasonCategory", "[ReasonCategory] IN ('CustomerCancellation','DamagedOrDefective','WrongItemDelivered','FulfillmentShortage','OverchargeOrDuplicate','GoodwillAdjustment')");
+
+                            t.HasCheckConstraint("CK_PaymentRefundRequests_ReasonDetail", "LEN(LTRIM(RTRIM([ReasonDetail]))) >= 10");
+
+                            t.HasCheckConstraint("CK_PaymentRefundRequests_Status", "[Status] IN ('Reserved','Dispatching','Pending','Unknown','Succeeded','Failed','Canceled','NeedsReview')");
+
+                            t.HasCheckConstraint("CK_PaymentRefundRequests_VerifiedAmount", "[VerifiedCapturedAmountMinor] > 0 AND [VerifiedCapturedAmountMinor] <= 99999999 AND [AmountMinor] <= [VerifiedCapturedAmountMinor]");
+                        });
+                });
+
+            modelBuilder.Entity("Shopify.Domain.Entities.PaymentRefundTransition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActorType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("ActorUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("ProviderRefundReference")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("RefundRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SafeReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("SequenceNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("TriggerSource")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("RefundRequestId", "SequenceNumber")
+                        .IsUnique();
+
+                    b.ToTable("PaymentRefundTransitions", (string)null);
+                });
+
             modelBuilder.Entity("Shopify.Domain.Entities.PaymentTransaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -501,6 +828,10 @@ namespace Shopify.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(24)
                         .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("ProviderChargeReference")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.Property<DateTime?>("ProviderCollectedAtUtc")
                         .HasColumnType("datetime2");
@@ -534,6 +865,9 @@ namespace Shopify.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("Id", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode")
+                        .HasName("AK_PaymentTransactions_Id_OrderId_PaymentAttemptId_Provider_CurrencyCode");
+
                     b.HasIndex("RelatedTransactionId");
 
                     b.HasIndex("OrderId", "VerifiedAtUtc");
@@ -542,6 +876,11 @@ namespace Shopify.Infrastructure.Migrations
 
                     b.HasIndex("Provider", "ProviderTransactionReference")
                         .IsUnique();
+
+                    b.HasIndex("Provider", "ProviderChargeReference", "Type")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentTransactions_Provider_ChargeReference_Charge")
+                        .HasFilter("[ProviderChargeReference] IS NOT NULL AND [Type] = 'Charge'");
 
                     b.ToTable("PaymentTransactions", t =>
                         {
@@ -819,6 +1158,22 @@ namespace Shopify.Infrastructure.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("Shopify.Domain.Entities.ExternalProviderRefund", b =>
+                {
+                    b.HasOne("Shopify.Domain.Entities.PaymentTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("LinkedTransactionId", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode")
+                        .HasPrincipalKey("Id", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Shopify.Domain.Entities.PaymentTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("OriginalTransactionId", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode")
+                        .HasPrincipalKey("Id", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Shopify.Domain.Entities.Order", b =>
                 {
                     b.HasOne("Shopify.Infrastructure.Identity.ApplicationUser", null)
@@ -862,6 +1217,60 @@ namespace Shopify.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("Shopify.Domain.Entities.PaymentRefundRequest", b =>
+                {
+                    b.HasOne("Shopify.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Shopify.Domain.Entities.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shopify.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shopify.Domain.Entities.PaymentAttempt", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentAttemptId", "OrderId")
+                        .HasPrincipalKey("Id", "OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shopify.Domain.Entities.PaymentTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("OriginalTransactionId", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode")
+                        .HasPrincipalKey("Id", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shopify.Domain.Entities.PaymentTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("ResultTransactionId", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode")
+                        .HasPrincipalKey("Id", "OrderId", "PaymentAttemptId", "Provider", "CurrencyCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Shopify.Domain.Entities.PaymentRefundTransition", b =>
+                {
+                    b.HasOne("Shopify.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Shopify.Domain.Entities.PaymentRefundRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RefundRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Shopify.Domain.Entities.PaymentTransaction", b =>

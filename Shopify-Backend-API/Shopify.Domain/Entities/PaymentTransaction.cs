@@ -9,6 +9,7 @@ public sealed class PaymentTransaction
     public PaymentAttempt PaymentAttempt { get; set; } = null!;
     public string Provider { get; set; } = string.Empty;
     public string ProviderTransactionReference { get; set; } = string.Empty;
+    public string? ProviderChargeReference { get; set; }
     public string Type { get; set; } = PaymentTransactionTypes.Charge;
     public string Status { get; set; } = PaymentTransactionStatuses.Succeeded;
     public long AmountMinor { get; set; }

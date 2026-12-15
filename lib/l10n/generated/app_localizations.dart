@@ -4984,6 +4984,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Gearix is reviewing this payment.'**
   String get checkoutNeedsReview;
+
+  /// No description provided for @adminRefundOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund management'**
+  String get adminRefundOrders;
+
+  /// No description provided for @adminRefundOrdersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial order review'**
+  String get adminRefundOrdersHint;
+
+  /// No description provided for @refundPaymentFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment status'**
+  String get refundPaymentFilter;
+
+  /// No description provided for @refundStateFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund status'**
+  String get refundStateFilter;
+
+  /// No description provided for @refundAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get refundAll;
+
+  /// No description provided for @refundPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get refundPaid;
+
+  /// No description provided for @refundPartiallyRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially refunded'**
+  String get refundPartiallyRefunded;
+
+  /// No description provided for @refundRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get refundRefunded;
+
+  /// No description provided for @refundReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires review'**
+  String get refundReview;
+
+  /// No description provided for @refundPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund pending'**
+  String get refundPending;
+
+  /// No description provided for @refundUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund outcome unknown'**
+  String get refundUnknown;
+
+  /// No description provided for @refundNeedsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund needs review'**
+  String get refundNeedsReview;
+
+  /// No description provided for @refundNoOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders match these filters.'**
+  String get refundNoOrders;
+
+  /// No description provided for @refundForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have financial refund access.'**
+  String get refundForbidden;
+
+  /// No description provided for @refundLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund information could not be loaded.'**
+  String get refundLoadError;
+
+  /// No description provided for @refundDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund details'**
+  String get refundDetails;
+
+  /// No description provided for @refundHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund history'**
+  String get refundHistory;
+
+  /// No description provided for @refundCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund capacity'**
+  String get refundCapacity;
+
+  /// No description provided for @refundCaptured.
+  ///
+  /// In en, this message translates to:
+  /// **'Original captured amount'**
+  String get refundCaptured;
+
+  /// No description provided for @refundAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available to refund'**
+  String get refundAvailable;
+
+  /// No description provided for @refundCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Original charge'**
+  String get refundCharge;
+
+  /// No description provided for @refundStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund status'**
+  String get refundStatus;
+
+  /// No description provided for @refundReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get refundReason;
+
+  /// No description provided for @refundCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get refundCreated;
+
+  /// No description provided for @refundUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated'**
+  String get refundUpdated;
+
+  /// No description provided for @refundTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Status history'**
+  String get refundTimeline;
+
+  /// No description provided for @refundDiagnostic.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostic code'**
+  String get refundDiagnostic;
+
+  /// No description provided for @refundNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No refund requests recorded.'**
+  String get refundNoHistory;
+
+  /// No description provided for @refundRequestAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Request refund'**
+  String get refundRequestAction;
+
+  /// No description provided for @refundApproveDispatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve and dispatch'**
+  String get refundApproveDispatch;
+
+  /// No description provided for @refundReconcile.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconcile'**
+  String get refundReconcile;
+
+  /// No description provided for @refundResolveReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve review'**
+  String get refundResolveReview;
+
+  /// No description provided for @refundAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get refundAmount;
+
+  /// No description provided for @refundReasonCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason category'**
+  String get refundReasonCategory;
+
+  /// No description provided for @refundReasonDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason details'**
+  String get refundReasonDetail;
+
+  /// No description provided for @refundConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm refund request'**
+  String get refundConfirm;
+
+  /// No description provided for @refundCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get refundCancel;
+
+  /// No description provided for @refundSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit request'**
+  String get refundSubmit;
+
+  /// No description provided for @refundSecondApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'A different financial administrator must approve and dispatch this request.'**
+  String get refundSecondApproval;
+
+  /// No description provided for @refundStatusReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get refundStatusReserved;
+
+  /// No description provided for @refundStatusDispatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatching'**
+  String get refundStatusDispatching;
+
+  /// No description provided for @refundStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get refundStatusPending;
+
+  /// No description provided for @refundStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get refundStatusUnknown;
+
+  /// No description provided for @refundStatusSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Succeeded'**
+  String get refundStatusSucceeded;
+
+  /// No description provided for @refundStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get refundStatusFailed;
+
+  /// No description provided for @refundStatusCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Canceled'**
+  String get refundStatusCanceled;
+
+  /// No description provided for @refundStatusNeedsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs financial review'**
+  String get refundStatusNeedsReview;
+
+  /// No description provided for @refundReasonCustomerCancellation.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer cancellation'**
+  String get refundReasonCustomerCancellation;
+
+  /// No description provided for @refundReasonDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged or defective'**
+  String get refundReasonDamaged;
+
+  /// No description provided for @refundReasonWrongItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong item delivered'**
+  String get refundReasonWrongItem;
+
+  /// No description provided for @refundReasonShortage.
+  ///
+  /// In en, this message translates to:
+  /// **'Fulfillment shortage'**
+  String get refundReasonShortage;
+
+  /// No description provided for @refundReasonOvercharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Overcharge or duplicate'**
+  String get refundReasonOvercharge;
+
+  /// No description provided for @refundReasonGoodwill.
+  ///
+  /// In en, this message translates to:
+  /// **'Goodwill adjustment'**
+  String get refundReasonGoodwill;
+
+  /// No description provided for @refundApprovalConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This action was not accepted. Check the request state and approval permissions.'**
+  String get refundApprovalConflict;
+
+  /// No description provided for @refundRequestSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund request reserved for separate approval.'**
+  String get refundRequestSubmitted;
+
+  /// No description provided for @refundNoCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund capacity is unavailable or requires review.'**
+  String get refundNoCapacity;
+
+  /// No description provided for @refundExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'External provider refund — review required'**
+  String get refundExternal;
+
+  /// No description provided for @refundConfirmAbsence.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm no provider refund exists'**
+  String get refundConfirmAbsence;
+
+  /// No description provided for @refundActionCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund action completed. Confirm the current status below.'**
+  String get refundActionCompleted;
+
+  /// No description provided for @refundActiveRequestBlocksNew.
+  ///
+  /// In en, this message translates to:
+  /// **'An unresolved refund already reserves capacity. Reconcile or review that request first.'**
+  String get refundActiveRequestBlocksNew;
+
+  /// No description provided for @refundNoActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'No refund activity'**
+  String get refundNoActivity;
 }
 
 class _AppLocalizationsDelegate

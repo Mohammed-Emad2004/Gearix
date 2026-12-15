@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/network/api_exception.dart';
 import '../data/repositories/checkout_repository.dart';
 import '../data/repositories/orders_repository.dart';
+import '../data/repositories/refunds_repository.dart';
 import '../data/mock_products.dart';
 import '../data/mock_reviews.dart';
 import '../data/repositories/product_repository.dart';
@@ -26,6 +27,7 @@ class AppStore extends ChangeNotifier {
     List<Product> products = mockProducts,
     this.checkout,
     this.orders,
+    this.refunds,
     ProductRepository? productRepository,
     RecommendationRepository? recommendationRepository,
     AuthRepository? authRepository,
@@ -61,6 +63,7 @@ class AppStore extends ChangeNotifier {
 
   final CheckoutRepository? checkout;
   final OrdersRepository? orders;
+  final RefundsRepository? refunds;
 
   // Invalidate screens and in-flight history loads even on same-account re-login.
   Object _orderScope = Object();

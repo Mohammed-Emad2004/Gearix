@@ -12,6 +12,13 @@ public sealed class PaymentLifecycleMetrics : IDisposable
     private readonly Histogram<double> _duration;
     private readonly Histogram<double> _retryDelay;
     private readonly Counter<long> _expiredLeases;
+    private readonly Counter<long> _refundRequests;
+    private readonly Counter<long> _refundOutcomes;
+    private readonly Counter<long> _refundExternal;
+    private readonly Counter<long> _refundProbes;
+    private readonly Histogram<double> _refundProbeDuration;
+    private readonly Histogram<double> _refundRetryDelay;
+    private long _refundNeedsReview, _refundUnknownAgeSeconds;
     private long _received, _retry, _processing, _needsReview, _oldestPendingSeconds, _oldestRetrySeconds, _maximumPendingSeconds;
 
     public PaymentLifecycleMetrics()
@@ -22,6 +29,14 @@ public sealed class PaymentLifecycleMetrics : IDisposable
         _duration = _meter.CreateHistogram<double>("gearix.payments.duration", "ms");
         _retryDelay = _meter.CreateHistogram<double>("gearix.webhooks.retry_delay", "s");
         _expiredLeases = _meter.CreateCounter<long>("gearix.webhooks.expired_leases");
+        _refundRequests = _meter.CreateCounter<long>("gearix.refunds.requests");
+        _refundOutcomes = _meter.CreateCounter<long>("gearix.refunds.outcomes");
+        _refundExternal = _meter.CreateCounter<long>("gearix.refunds.external_discovered");
+        _refundProbes = _meter.CreateCounter<long>("gearix.refunds.probes");
+        _refundProbeDuration = _meter.CreateHistogram<double>("gearix.refunds.provider_retrieval.duration", "ms");
+        _refundRetryDelay = _meter.CreateHistogram<double>("gearix.refunds.retry_delay", "s");
+        _meter.CreateObservableGauge("gearix.refunds.backlog.needs_review", () => Interlocked.Read(ref _refundNeedsReview), "requests");
+        _meter.CreateObservableGauge("gearix.refunds.backlog.unknown_age_seconds", () => Interlocked.Read(ref _refundUnknownAgeSeconds), "s");
         _meter.CreateObservableGauge("gearix.webhooks.queue.received", () => Interlocked.Read(ref _received));
         _meter.CreateObservableGauge("gearix.webhooks.queue.retry", () => Interlocked.Read(ref _retry));
         _meter.CreateObservableGauge("gearix.webhooks.queue.processing", () => Interlocked.Read(ref _processing));
@@ -49,6 +64,21 @@ public sealed class PaymentLifecycleMetrics : IDisposable
         Interlocked.Exchange(ref _oldestPendingSeconds, oldestPendingSeconds);
         Interlocked.Exchange(ref _oldestRetrySeconds, oldestRetrySeconds);
         Interlocked.Exchange(ref _maximumPendingSeconds, maximumPendingSeconds);
+    }
+
+    public void RefundRequest(string result) => _refundRequests.Add(1, new KeyValuePair<string, object?>("result", result));
+    public void RefundOutcome(string status) => _refundOutcomes.Add(1, new KeyValuePair<string, object?>("result", status));
+    public void RefundExternalDiscovered() => _refundExternal.Add(1);
+    public void RefundProbe(string result, double elapsedMs)
+    {
+        _refundProbes.Add(1, new KeyValuePair<string, object?>("result", result));
+        _refundProbeDuration.Record(elapsedMs, new KeyValuePair<string, object?>("operation", "refund_provider_read"));
+    }
+    public void RefundRetryDelay(double seconds) => _refundRetryDelay.Record(seconds);
+    public void RefundBacklog(long needsReview, long oldestUnknownAgeSeconds)
+    {
+        Interlocked.Exchange(ref _refundNeedsReview, needsReview);
+        Interlocked.Exchange(ref _refundUnknownAgeSeconds, oldestUnknownAgeSeconds);
     }
 
     public void Dispose() => _meter.Dispose();

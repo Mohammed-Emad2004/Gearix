@@ -8,7 +8,7 @@ namespace Shopify.Application.Services;
 
 public sealed class PaymentService(IPaymentRepository repository, IPaymentGateway gateway,
     PaymentGatewayOptions options, TimeProvider? timeProvider = null,
-    PaymentLifecycleMetrics? metrics = null) : IPaymentService
+    PaymentLifecycleMetrics? metrics = null, IRefundWebhookHandler? refundWebhookHandler = null) : IPaymentService
 {
     private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
 
@@ -87,7 +87,8 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
         if (webhook.Account is not null || !string.Equals(webhook.Provider, gateway.Provider, StringComparison.Ordinal))
         { metrics?.WebhookRejected("AccountOrProviderMismatch"); throw new PaymentServiceException(HttpStatusCode.BadRequest, "Webhook account or provider is not accepted."); }
         if (webhook.EventType is not ("checkout.session.completed" or "checkout.session.expired" or
-            "payment_intent.succeeded" or "payment_intent.payment_failed" or "payment_intent.processing"))
+            "payment_intent.succeeded" or "payment_intent.payment_failed" or "payment_intent.processing" or
+            "refund.created" or "refund.updated" or "refund.failed"))
         {
             metrics?.WebhookUnsupported();
             return;
@@ -107,6 +108,17 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
         var now = _clock.GetUtcNow().UtcDateTime;
         var inbox = repository as IPaymentWebhookInboxRepository ?? throw new InvalidOperationException("Webhook inbox repository is unavailable.");
         if (!await inbox.IsClaimCurrentAsync(claim, now, cancellationToken)) throw new PaymentWebhookLeaseLostException();
+
+        if (claim.EventType is "refund.created" or "refund.updated" or "refund.failed")
+        {
+            if (claim.Provider != "Stripe" || string.IsNullOrWhiteSpace(claim.ProviderObjectReference) || refundWebhookHandler is null)
+                throw new PaymentWebhookReviewException("RefundEventUncorrelated");
+            await refundWebhookHandler.ProcessAsync(claim, cancellationToken);
+            await inbox.CompleteClaimAsync(claim, PaymentWebhookStatuses.Processed, claim.PaymentAttemptId,
+                null, _clock.GetUtcNow().UtcDateTime, null, cancellationToken);
+            return await inbox.GetEventStatusAsync(claim.Id, cancellationToken) ??
+                throw new PaymentWebhookLeaseLostException();
+        }
 
         GatewayCheckoutSession? session = null;
         GatewayPaymentIntent? intent = null;

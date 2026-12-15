@@ -2869,4 +2869,193 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkoutNeedsReview => 'Gearix is reviewing this payment.';
+
+  @override
+  String get adminRefundOrders => 'Refund management';
+
+  @override
+  String get adminRefundOrdersHint => 'Financial order review';
+
+  @override
+  String get refundPaymentFilter => 'Payment status';
+
+  @override
+  String get refundStateFilter => 'Refund status';
+
+  @override
+  String get refundAll => 'All';
+
+  @override
+  String get refundPaid => 'Paid';
+
+  @override
+  String get refundPartiallyRefunded => 'Partially refunded';
+
+  @override
+  String get refundRefunded => 'Refunded';
+
+  @override
+  String get refundReview => 'Requires review';
+
+  @override
+  String get refundPending => 'Refund pending';
+
+  @override
+  String get refundUnknown => 'Refund outcome unknown';
+
+  @override
+  String get refundNeedsReview => 'Refund needs review';
+
+  @override
+  String get refundNoOrders => 'No orders match these filters.';
+
+  @override
+  String get refundForbidden => 'You do not have financial refund access.';
+
+  @override
+  String get refundLoadError => 'Refund information could not be loaded.';
+
+  @override
+  String get refundDetails => 'Refund details';
+
+  @override
+  String get refundHistory => 'Refund history';
+
+  @override
+  String get refundCapacity => 'Refund capacity';
+
+  @override
+  String get refundCaptured => 'Original captured amount';
+
+  @override
+  String get refundAvailable => 'Available to refund';
+
+  @override
+  String get refundCharge => 'Original charge';
+
+  @override
+  String get refundStatus => 'Refund status';
+
+  @override
+  String get refundReason => 'Reason';
+
+  @override
+  String get refundCreated => 'Created';
+
+  @override
+  String get refundUpdated => 'Last updated';
+
+  @override
+  String get refundTimeline => 'Status history';
+
+  @override
+  String get refundDiagnostic => 'Diagnostic code';
+
+  @override
+  String get refundNoHistory => 'No refund requests recorded.';
+
+  @override
+  String get refundRequestAction => 'Request refund';
+
+  @override
+  String get refundApproveDispatch => 'Approve and dispatch';
+
+  @override
+  String get refundReconcile => 'Reconcile';
+
+  @override
+  String get refundResolveReview => 'Resolve review';
+
+  @override
+  String get refundAmount => 'Amount';
+
+  @override
+  String get refundReasonCategory => 'Reason category';
+
+  @override
+  String get refundReasonDetail => 'Reason details';
+
+  @override
+  String get refundConfirm => 'Confirm refund request';
+
+  @override
+  String get refundCancel => 'Cancel';
+
+  @override
+  String get refundSubmit => 'Submit request';
+
+  @override
+  String get refundSecondApproval =>
+      'A different financial administrator must approve and dispatch this request.';
+
+  @override
+  String get refundStatusReserved => 'Reserved';
+
+  @override
+  String get refundStatusDispatching => 'Dispatching';
+
+  @override
+  String get refundStatusPending => 'Pending';
+
+  @override
+  String get refundStatusUnknown => 'Unknown';
+
+  @override
+  String get refundStatusSucceeded => 'Succeeded';
+
+  @override
+  String get refundStatusFailed => 'Failed';
+
+  @override
+  String get refundStatusCanceled => 'Canceled';
+
+  @override
+  String get refundStatusNeedsReview => 'Needs financial review';
+
+  @override
+  String get refundReasonCustomerCancellation => 'Customer cancellation';
+
+  @override
+  String get refundReasonDamaged => 'Damaged or defective';
+
+  @override
+  String get refundReasonWrongItem => 'Wrong item delivered';
+
+  @override
+  String get refundReasonShortage => 'Fulfillment shortage';
+
+  @override
+  String get refundReasonOvercharge => 'Overcharge or duplicate';
+
+  @override
+  String get refundReasonGoodwill => 'Goodwill adjustment';
+
+  @override
+  String get refundApprovalConflict =>
+      'This action was not accepted. Check the request state and approval permissions.';
+
+  @override
+  String get refundRequestSubmitted =>
+      'Refund request reserved for separate approval.';
+
+  @override
+  String get refundNoCapacity =>
+      'Refund capacity is unavailable or requires review.';
+
+  @override
+  String get refundExternal => 'External provider refund — review required';
+
+  @override
+  String get refundConfirmAbsence => 'Confirm no provider refund exists';
+
+  @override
+  String get refundActionCompleted =>
+      'Refund action completed. Confirm the current status below.';
+
+  @override
+  String get refundActiveRequestBlocksNew =>
+      'An unresolved refund already reserves capacity. Reconcile or review that request first.';
+
+  @override
+  String get refundNoActivity => 'No refund activity';
 }

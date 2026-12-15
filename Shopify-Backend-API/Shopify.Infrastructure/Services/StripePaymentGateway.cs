@@ -40,6 +40,10 @@ public sealed class StripePaymentGateway(StripeSecrets secrets, PaymentGatewayOp
             objectRef = intent.Id; objectType = "payment_intent";
             if (intent.Metadata?.TryGetValue("gearix_payment_attempt_id", out var intentAttempt) == true && Guid.TryParse(intentAttempt, out var parsed)) attemptId = parsed;
         }
+        else if (ev.Data?.Object is Stripe.Refund refund)
+        {
+            objectRef = refund.Id; objectType = "refund";
+        }
         var result = new VerifiedPaymentWebhook("Stripe", ev.Id, ev.Type, ev.ApiVersion ?? "",
             ev.Livemode, objectRef, objectType, attemptId, Account: ev.Account);
         return ev.Data?.Object switch
@@ -53,6 +57,12 @@ public sealed class StripePaymentGateway(StripeSecrets secrets, PaymentGatewayOp
             {
                 OrderId = OrderId(p.Metadata), IntentReference = p.Id, Amount = p.Amount,
                 Currency = p.Currency?.ToUpperInvariant(), ObjectStatus = p.Status, Received = p.AmountReceived
+            },
+            Stripe.Refund r when secrets.SecretKey?.StartsWith("sk_test_", StringComparison.Ordinal) == true ||
+                secrets.SecretKey?.StartsWith("rk_test_", StringComparison.Ordinal) == true => result with
+            {
+                IntentReference = r.PaymentIntentId, Amount = r.Amount, Currency = r.Currency?.ToUpperInvariant(),
+                ObjectStatus = r.Status, RefundRequestId = r.Metadata?.GetValueOrDefault("gearix_refund_request_id")
             },
             _ => result
         };

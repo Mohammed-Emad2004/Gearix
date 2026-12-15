@@ -169,6 +169,16 @@ class AccountScreen extends StatelessWidget {
                                     ),
                                     const Divider(height: 1, indent: 68),
                                     _MenuTile(
+                                      icon: Icons.currency_exchange_rounded,
+                                      title: context.l10n.adminRefundOrders,
+                                      subtitle: context.l10n.adminRefundOrdersHint,
+                                      onTap: () => Navigator.pushNamed(
+                                        context,
+                                        AppRoutes.adminOrders,
+                                      ),
+                                    ),
+                                    const Divider(height: 1, indent: 68),
+                                    _MenuTile(
                                       icon: Icons.location_on_outlined,
                                       title: context.l10n.acctShippingAddresses,
                                       subtitle: context

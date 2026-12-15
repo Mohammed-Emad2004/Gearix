@@ -28,6 +28,7 @@ public sealed class SqlServerMigrationVerificationTests
     private const string PaymentMigration = "20261204222301_AddSecurePaymentFoundation";
     private const string WebhookMetadataMigration = "20261214184256_AddWebhookCorrelationMetadata";
     private const string PaymentTimestampMigration = "20261214213414_AddPaymentTimestampEvidence";
+    private const string RefundFoundationMigration = "20261215065536_AddRefundFoundationM3";
 
     [SqlServerFact]
     [Trait("Category", "SqlServerIntegration")]
@@ -52,7 +53,7 @@ public sealed class SqlServerMigrationVerificationTests
 
         var appliedBefore = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
         Assert.Contains(InitialMigration, appliedBefore);
-        Assert.Equal(new[] { InitialMigration, CheckoutMigration, PaymentMigration, WebhookMetadataMigration, PaymentTimestampMigration }, appliedBefore);
+        Assert.Equal(new[] { InitialMigration, CheckoutMigration, PaymentMigration, WebhookMetadataMigration, PaymentTimestampMigration, RefundFoundationMigration }, appliedBefore);
 
         var migrator = db.GetService<IMigrator>();
         await AssertActualDatabaseAsync(db);
@@ -78,6 +79,11 @@ public sealed class SqlServerMigrationVerificationTests
         var timestampDown = migrator.GenerateScript(PaymentTimestampMigration, WebhookMetadataMigration);
         Assert.Contains("DROP COLUMN", timestampDown);
         Assert.DoesNotContain("DROP TABLE", timestampDown);
+        await VerifyRefundFoundationSchemaAsync(db);
+        var refundDown = migrator.GenerateScript(RefundFoundationMigration, PaymentTimestampMigration);
+        Assert.Contains("THROW 51002", refundDown);
+        Assert.Contains("ProviderChargeReference IS NOT NULL", refundDown);
+        Assert.True(refundDown.IndexOf("THROW 51002", StringComparison.Ordinal) < refundDown.IndexOf("DROP TABLE", StringComparison.Ordinal));
     }
 
     // Correlation metadata is preserved evidence, not a relationship: the three columns
@@ -111,6 +117,32 @@ public sealed class SqlServerMigrationVerificationTests
               AND t.name = 'datetime2' AND c.is_nullable = 1;
             """;
         Assert.Equal(2, Convert.ToInt32(await command.ExecuteScalarAsync()));
+    }
+
+    private static async Task VerifyRefundFoundationSchemaAsync(AppDbContext db)
+    {
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = """
+            SELECT
+                (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID('dbo') AND name IN ('PaymentRefundRequests','PaymentRefundTransitions','ExternalProviderRefunds')) AS RefundTables,
+                (SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID('dbo.PaymentTransactions') AND name='ProviderChargeReference' AND is_nullable=1) AS ChargeReference,
+                (SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID('dbo.PaymentRefundRequests') AND name='DispatchDeadlineUtc' AND is_nullable=0) AS DispatchDeadline,
+                (SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID('dbo.PaymentRefundTransitions') AND name='ReviewNote' AND is_nullable=1) AS ReviewNote,
+                (SELECT COUNT(*) FROM sys.key_constraints WHERE name='AK_PaymentTransactions_Id_OrderId_PaymentAttemptId_Provider_CurrencyCode') AS StableIdentityKey,
+                (SELECT COUNT(*) FROM sys.foreign_keys WHERE name='FK_PaymentRefundRequests_PaymentTransactions_ResultTransactionId_OrderId_PaymentAttemptId_Provider_CurrencyCode') AS ResultCompositeForeignKey,
+                (SELECT COUNT(*) FROM sys.foreign_keys WHERE name='FK_ExternalProviderRefunds_PaymentTransactions_LinkedTransactionId_OrderId_PaymentAttemptId_Provider_CurrencyCode') AS LinkedCompositeForeignKey,
+                (SELECT COUNT(*) FROM sys.check_constraints WHERE name IN ('CK_ExternalProviderRefunds_ProviderReferences','CK_ExternalProviderRefunds_ProviderStatus','CK_ExternalProviderRefunds_ReconciliationStatus','CK_ExternalProviderRefunds_Linkage')) AS ExternalRefundChecks;
+            """;
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal(3, reader.GetInt32(0));
+        Assert.Equal(1, reader.GetInt32(1));
+        Assert.Equal(1, reader.GetInt32(2));
+        Assert.Equal(1, reader.GetInt32(3));
+        Assert.Equal(1, reader.GetInt32(4));
+        Assert.Equal(1, reader.GetInt32(5));
+        Assert.Equal(1, reader.GetInt32(6));
+        Assert.Equal(4, reader.GetInt32(7));
     }
 
     private static async Task AssertActualDatabaseAsync(AppDbContext db)
