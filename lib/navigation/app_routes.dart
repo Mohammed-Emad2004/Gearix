@@ -26,4 +26,34 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const about = '/about';
   static const contact = '/contact';
+
+  /// Converts browser URL forms into the internal Navigator route form.
+  /// Stripe return URLs may be supplied as either a full URL or the configured
+  /// `/#/checkout/...` hash route. Invalid external URLs are left unmatched.
+  static String normalizeBrowserRoute(String? value) {
+    if (value == null || value.isEmpty) return onboarding;
+    final parsed = Uri.tryParse(value);
+    if (parsed == null) return value;
+
+    if (parsed.hasScheme || parsed.hasAuthority) {
+      if (!const {'http', 'https'}.contains(parsed.scheme) ||
+          parsed.host.isEmpty ||
+          parsed.userInfo.isNotEmpty) {
+        return value;
+      }
+      if (parsed.hasFragment) {
+        final fragment = parsed.fragment;
+        final route = fragment.startsWith('/') ? fragment : '/$fragment';
+        return route;
+      }
+      final path = parsed.path.isEmpty ? onboarding : parsed.path;
+      return parsed.hasQuery ? '$path?${parsed.query}' : path;
+    }
+
+    if (parsed.path == '/' && parsed.hasFragment) {
+      final fragment = parsed.fragment;
+      return fragment.startsWith('/') ? fragment : '/$fragment';
+    }
+    return value;
+  }
 }

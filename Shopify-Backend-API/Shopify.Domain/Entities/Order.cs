@@ -24,6 +24,9 @@ namespace Shopify.Domain.Entities
         public string? PromotionCode { get; set; }
 
         public string? PaymentStatus { get; set; } = PaymentStatuses.Unpaid;
+        // Null preserves historical Single-payment orders.
+        public string? PaymentMode { get; set; }
+        public Guid? ActivePaymentPlanId { get; set; }
         public DateTime? InventoryReservationExpiresAt { get; set; }
 
         public string? CustomerNameSnapshot { get; set; }

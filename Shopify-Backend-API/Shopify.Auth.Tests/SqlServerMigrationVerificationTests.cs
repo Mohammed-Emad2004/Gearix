@@ -29,6 +29,10 @@ public sealed class SqlServerMigrationVerificationTests
     private const string WebhookMetadataMigration = "20261214184256_AddWebhookCorrelationMetadata";
     private const string PaymentTimestampMigration = "20261214213414_AddPaymentTimestampEvidence";
     private const string RefundFoundationMigration = "20261215065536_AddRefundFoundationM3";
+    private const string EgyptianBankDirectoryMigration = "20261215224825_AddEgyptianBankDirectory";
+    private const string MultiPaymentPlansMigration = "20261215234208_AddMultiPaymentPlans";
+    private const string PaymentNotificationsMigration = "20261217130718_AddPaymentNotificationsOutbox";
+    private const string InstallmentReminderMigration = "20261217150808_AddInstallmentReminderNotification";
 
     [SqlServerFact]
     [Trait("Category", "SqlServerIntegration")]
@@ -53,7 +57,7 @@ public sealed class SqlServerMigrationVerificationTests
 
         var appliedBefore = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
         Assert.Contains(InitialMigration, appliedBefore);
-        Assert.Equal(new[] { InitialMigration, CheckoutMigration, PaymentMigration, WebhookMetadataMigration, PaymentTimestampMigration, RefundFoundationMigration }, appliedBefore);
+        Assert.Equal(new[] { InitialMigration, CheckoutMigration, PaymentMigration, WebhookMetadataMigration, PaymentTimestampMigration, RefundFoundationMigration, EgyptianBankDirectoryMigration, MultiPaymentPlansMigration, PaymentNotificationsMigration, InstallmentReminderMigration }, appliedBefore);
 
         var migrator = db.GetService<IMigrator>();
         await AssertActualDatabaseAsync(db);
@@ -84,6 +88,26 @@ public sealed class SqlServerMigrationVerificationTests
         Assert.Contains("THROW 51002", refundDown);
         Assert.Contains("ProviderChargeReference IS NOT NULL", refundDown);
         Assert.True(refundDown.IndexOf("THROW 51002", StringComparison.Ordinal) < refundDown.IndexOf("DROP TABLE", StringComparison.Ordinal));
+        await VerifyEgyptianBankDirectorySchemaAsync(db);
+        var directoryDown = migrator.GenerateScript(EgyptianBankDirectoryMigration, RefundFoundationMigration);
+        Assert.Contains("THROW 51030", directoryDown);
+        Assert.Contains("THROW 51031", directoryDown);
+        Assert.True(directoryDown.IndexOf("THROW 51030", StringComparison.Ordinal) < directoryDown.IndexOf("DROP TABLE", StringComparison.Ordinal));
+        await VerifyMultiPaymentPlansSchemaAsync(db);
+        var plansDown = migrator.GenerateScript(MultiPaymentPlansMigration, EgyptianBankDirectoryMigration);
+        Assert.Contains("THROW 51040", plansDown);
+        Assert.Contains("THROW 51041", plansDown);
+        Assert.True(plansDown.IndexOf("THROW 51040", StringComparison.Ordinal) < plansDown.IndexOf("DROP TABLE", StringComparison.Ordinal));
+        Assert.DoesNotContain("DROP TABLE [EgyptianBank", plansDown);
+        await VerifyPaymentNotificationsSchemaAsync(db);
+        var notificationsDown = migrator.GenerateScript(PaymentNotificationsMigration, MultiPaymentPlansMigration);
+        Assert.Contains("Cannot roll back M4c while payment notification history exists", notificationsDown);
+        Assert.True(notificationsDown.IndexOf("THROW", StringComparison.Ordinal) <
+                    notificationsDown.IndexOf("DROP TABLE", StringComparison.Ordinal));
+        var reminderDown = migrator.GenerateScript(InstallmentReminderMigration, PaymentNotificationsMigration);
+        Assert.Contains("Cannot remove InstallmentReminder while notification evidence exists", reminderDown);
+        Assert.True(reminderDown.IndexOf("Cannot remove InstallmentReminder", StringComparison.Ordinal) <
+                    reminderDown.IndexOf("DROP CONSTRAINT", StringComparison.Ordinal));
     }
 
     // Correlation metadata is preserved evidence, not a relationship: the three columns
@@ -143,6 +167,80 @@ public sealed class SqlServerMigrationVerificationTests
         Assert.Equal(1, reader.GetInt32(5));
         Assert.Equal(1, reader.GetInt32(6));
         Assert.Equal(4, reader.GetInt32(7));
+    }
+
+    private static async Task VerifyEgyptianBankDirectorySchemaAsync(AppDbContext db)
+    {
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = """
+            SELECT
+                (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID('dbo') AND name IN ('EgyptianBankDirectory','EgyptianBankCardProducts')) AS DirectoryTables,
+                (SELECT COUNT(*) FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.EgyptianBankDirectory') AND name='UX_EgyptianBankDirectory_BankCode' AND is_unique=1) AS BankCodeUnique,
+                (SELECT COUNT(*) FROM sys.key_constraints WHERE name='AK_EgyptianBankCardProducts_Id_BankId') AS ProductAlternateKey,
+                (SELECT COUNT(*) FROM sys.foreign_keys WHERE name='FK_EgyptianBankCardProducts_EgyptianBankDirectory_BankId') AS ProductBankForeignKey,
+                (SELECT COUNT(*) FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID('dbo.EgyptianBankCardProducts') AND name IN ('CK_EgyptianBankCardProducts_CardType','CK_EgyptianBankCardProducts_CardNetwork','CK_EgyptianBankCardProducts_CurrencyCode','CK_EgyptianBankCardProducts_LimitValues','CK_EgyptianBankCardProducts_LimitsRequireSource','CK_EgyptianBankCardProducts_NonCreditHasNoCreditLimits')) AS ProductChecks,
+                (SELECT COUNT(*) FROM dbo.EgyptianBankDirectory) AS SeededBanks,
+                (SELECT COUNT(*) FROM dbo.EgyptianBankCardProducts) AS SeededProducts,
+                (SELECT COUNT(*) FROM dbo.EgyptianBankCardProducts WHERE PublishedMinimumLimitMinor IS NOT NULL OR PublishedMaximumLimitMinor IS NOT NULL) AS PublishedLimits;
+            """;
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal(2, reader.GetInt32(0));
+        Assert.Equal(1, reader.GetInt32(1));
+        Assert.Equal(1, reader.GetInt32(2));
+        Assert.Equal(1, reader.GetInt32(3));
+        Assert.Equal(6, reader.GetInt32(4));
+        Assert.Equal(10, reader.GetInt32(5));
+        Assert.Equal(10, reader.GetInt32(6));
+        Assert.Equal(2, reader.GetInt32(7));
+    }
+
+    private static async Task VerifyMultiPaymentPlansSchemaAsync(AppDbContext db)
+    {
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = """
+            SELECT
+                (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID('dbo') AND name IN ('PaymentPlans','PaymentPlanInstallments')) AS PlanTables,
+                (SELECT COUNT(*) FROM sys.columns WHERE (object_id=OBJECT_ID('dbo.Orders') AND name IN ('PaymentMode','ActivePaymentPlanId') OR object_id=OBJECT_ID('dbo.PaymentAttempts') AND name='PaymentPlanInstallmentId') AND is_nullable=1) AS NullableExtensions,
+                (SELECT COUNT(*) FROM sys.key_constraints WHERE name IN ('AK_PaymentPlans_Id_OrderId','AK_PaymentPlanInstallments_Id_OrderId')) AS OwnershipKeys,
+                (SELECT COUNT(*) FROM sys.foreign_keys WHERE name IN ('FK_Orders_PaymentPlans_ActivePaymentPlanId_Id','FK_PaymentPlans_Orders_OrderId','FK_PaymentPlanInstallments_PaymentPlans_PaymentPlanId_OrderId','FK_PaymentAttempts_PaymentPlanInstallments_PaymentPlanInstallmentId_OrderId','FK_PaymentPlanInstallments_EgyptianBankCardProducts_DeclaredBankProductId_DeclaredBankId') AND is_disabled=0 AND delete_referential_action=0) AS OwnershipForeignKeys,
+                (SELECT COUNT(*) FROM sys.indexes WHERE name IN ('UX_PaymentAttempts_ActivePerInstallment','UX_PaymentPlans_OneActivePerOrder','UX_PaymentPlanInstallments_Split_DifferentBanks') AND is_unique=1 AND has_filter=1) AS FilteredUniqueIndexes,
+                (SELECT COUNT(*) FROM sys.check_constraints WHERE name IN ('CK_Orders_PaymentMode','CK_PaymentPlans_PlanType','CK_PaymentPlans_Status','CK_PaymentPlans_TotalAmountMinor','CK_PaymentPlans_CurrencyCode','CK_PaymentPlans_InstallmentCount','CK_PaymentPlans_IntervalDays','CK_PaymentPlanInstallments_SequenceNumber','CK_PaymentPlanInstallments_Kind','CK_PaymentPlanInstallments_PlannedAmountMinor','CK_PaymentPlanInstallments_CurrencyCode','CK_PaymentPlanInstallments_Status','CK_PaymentPlanInstallments_SplitBankDeclaration') AND is_disabled=0) AS Checks,
+                (SELECT COUNT(*) FROM dbo.Orders WHERE ActivePaymentPlanId IS NULL AND PaymentMode IS NULL) AS LegacyOrders;
+            """;
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal(2, reader.GetInt32(0));
+        Assert.Equal(3, reader.GetInt32(1));
+        Assert.Equal(2, reader.GetInt32(2));
+        Assert.Equal(5, reader.GetInt32(3));
+        Assert.Equal(3, reader.GetInt32(4));
+        Assert.Equal(13, reader.GetInt32(5));
+        Assert.True(reader.GetInt32(6) > 0, "Legacy NULL payment-plan references must remain represented.");
+    }
+
+    private static async Task VerifyPaymentNotificationsSchemaAsync(AppDbContext db)
+    {
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = """
+            SELECT
+                (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID('dbo') AND name='PaymentNotifications') AS NotificationTable,
+                (SELECT COUNT(*) FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.PaymentNotifications') AND name='UX_PaymentNotifications_DeduplicationKey' AND is_unique=1) AS DeduplicationIndex,
+                (SELECT COUNT(*) FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.PaymentNotifications') AND name='IX_PaymentNotifications_Claim') AS ClaimIndex,
+                (SELECT COUNT(*) FROM sys.foreign_keys WHERE name IN ('FK_PaymentNotifications_Orders_OrderId','FK_PaymentNotifications_PaymentPlans_PaymentPlanId_OrderId','FK_PaymentNotifications_PaymentPlanInstallments_InstallmentId','FK_PaymentNotifications_AspNetUsers_RequestedByUserId') AND is_disabled=0 AND delete_referential_action=0) AS ForeignKeys,
+                (SELECT COUNT(*) FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID('dbo.PaymentNotifications') AND name IN ('CK_PaymentNotifications_AttemptCount','CK_PaymentNotifications_DeduplicationKey','CK_PaymentNotifications_RecipientEmail','CK_PaymentNotifications_Status','CK_PaymentNotifications_Type') AND is_disabled=0) AS Checks,
+                (SELECT COUNT(*) FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID('dbo.PaymentNotifications') AND name='CK_PaymentNotifications_Type' AND definition LIKE '%InstallmentReminder%') AS ReminderTypeAllowed,
+                (SELECT COUNT(*) FROM dbo.PaymentNotifications WHERE Status NOT IN ('Pending','Processing','Sent','Failed','Canceled','DeadLetter')) AS InvalidStatuses;
+            """;
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal(1, reader.GetInt32(0));
+        Assert.Equal(1, reader.GetInt32(1));
+        Assert.Equal(1, reader.GetInt32(2));
+        Assert.Equal(4, reader.GetInt32(3));
+        Assert.Equal(5, reader.GetInt32(4));
+        Assert.Equal(1, reader.GetInt32(5));
+        Assert.Equal(0, reader.GetInt32(6));
     }
 
     private static async Task AssertActualDatabaseAsync(AppDbContext db)

@@ -24,7 +24,13 @@ final class SettlementDecision {
   final String? paymentAttemptId;
   final String? checkoutSessionId;
 
-  static SettlementDecision parse(Object? value) {
+  static SettlementDecision parse(
+    Object? value, {
+    required int orderTotalMinor,
+    required int confirmedPaidMinor,
+    required int remainingMinor,
+    required String paymentStatus,
+  }) {
     if (value is! Map<String, dynamic>) {
       throw const FormatException('Invalid settlement decision.');
     }
@@ -64,13 +70,26 @@ final class SettlementDecision {
       paymentAttemptId: optionalString('paymentAttemptId'),
       checkoutSessionId: optionalString('checkoutSessionId'),
     );
-    decision.validateConsistency();
+    decision.validateConsistency(
+      orderTotalMinor: orderTotalMinor,
+      confirmedPaidMinor: confirmedPaidMinor,
+      remainingMinor: remainingMinor,
+      paymentStatus: paymentStatus,
+    );
     return decision;
   }
 
-  void validateConsistency() {
+  void validateConsistency({
+    required int orderTotalMinor,
+    required int confirmedPaidMinor,
+    required int remainingMinor,
+    required String paymentStatus,
+  }) {
     const statuses = {
       'Paid',
+      'PartiallyPaid',
+      'PartiallyRefunded',
+      'Refunded',
       'RequiresReview',
       'Expired',
       'Cancelled',
@@ -86,14 +105,74 @@ final class SettlementDecision {
       throw const FormatException('Unknown settlement status.');
     }
     final sourceMatches = switch (verificationSource) {
-      'None' => !providerPaymentVerified && !successWebhookProcessed,
+      'None' =>
+        requiresReview ||
+            (!providerPaymentVerified && !successWebhookProcessed),
+      'Provider' =>
+        (settlementStatus == 'PartiallyPaid' ||
+                settlementStatus == 'PartiallyRefunded') &&
+            providerPaymentVerified,
       'ProviderReconciliation' =>
         providerPaymentVerified && !successWebhookProcessed,
       'ProviderAndWebhook' =>
         providerPaymentVerified && successWebhookProcessed,
       _ => false,
     };
+    final amountsValid =
+        orderTotalMinor > 0 &&
+        confirmedPaidMinor >= 0 &&
+        remainingMinor >= 0 &&
+        (settlementStatus == 'RequiresReview' ||
+            confirmedPaidMinor + remainingMinor == orderTotalMinor);
+    final paidValid =
+        settlementStatus != 'Paid' ||
+        (paymentStatus == 'Paid' &&
+            confirmedPaidMinor == orderTotalMinor &&
+            remainingMinor == 0 &&
+            !canInitiatePayment);
+    final partialValid =
+        settlementStatus != 'PartiallyPaid' ||
+        (paymentStatus == 'PartiallyPaid' &&
+            confirmedPaidMinor > 0 &&
+            remainingMinor > 0 &&
+            !canFulfill &&
+            !requiresReview);
+    final partialRefundValid =
+        settlementStatus != 'PartiallyRefunded' ||
+        (paymentStatus == 'PartiallyRefunded' &&
+            confirmedPaidMinor > 0 &&
+            remainingMinor > 0 &&
+            !canFulfill &&
+            !requiresReview);
+    final refundedValid =
+        settlementStatus != 'Refunded' ||
+        (paymentStatus == 'Refunded' && !canInitiatePayment && !canFulfill);
+    final reviewValid =
+        !requiresReview ||
+        (!canInitiatePayment &&
+            !canFulfill &&
+            paymentStatus == 'RequiresReview');
+    final pendingNotPaid =
+        !const {
+          'Processing',
+          'Created',
+          'RequiresCustomerAction',
+          'Unknown',
+          'Failed',
+          'Canceled',
+          'Unpaid',
+          'Expired',
+          'Cancelled',
+        }.contains(settlementStatus) ||
+        (paymentStatus != 'Paid' && !providerPaymentVerified);
     if (!sourceMatches ||
+        !amountsValid ||
+        !paidValid ||
+        !partialValid ||
+        !partialRefundValid ||
+        !refundedValid ||
+        !reviewValid ||
+        !pendingNotPaid ||
         requiresReview != (settlementStatus == 'RequiresReview') ||
         (canFulfill &&
             (settlementStatus != 'Paid' ||
@@ -102,8 +181,11 @@ final class SettlementDecision {
                 requiresReview)) ||
         (canInitiatePayment &&
             (settlementStatus == 'Paid' ||
-                providerPaymentVerified ||
-                requiresReview))) {
+                requiresReview ||
+                canFulfill ||
+                (providerPaymentVerified &&
+                    settlementStatus != 'PartiallyPaid' &&
+                    settlementStatus != 'PartiallyRefunded')))) {
       throw const FormatException('Contradictory settlement decision.');
     }
   }

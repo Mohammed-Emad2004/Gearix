@@ -223,6 +223,382 @@ namespace Shopify.Infrastructure.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("Shopify.Domain.Entities.EgyptianBankCardProduct", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BankId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CardNetwork")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("CardProductNameAr")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("CardProductNameEn")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("CardType")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasColumnType("nchar(3)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastVerifiedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LimitNotes")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<long?>("PublishedMaximumLimitMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("PublishedMinimumLimitMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "BankId")
+                        .HasName("AK_EgyptianBankCardProducts_Id_BankId");
+
+                    b.HasIndex("BankId", "CardType", "CardProductNameEn", "CardNetwork")
+                        .IsUnique()
+                        .HasDatabaseName("UX_EgyptianBankCardProducts_Bank_Type_Name_Network");
+
+                    b.ToTable("EgyptianBankCardProducts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EgyptianBankCardProducts_CardNetwork", "[CardNetwork] COLLATE Latin1_General_100_BIN2 IN (N'Visa',N'Mastercard',N'Meeza')");
+
+                            t.HasCheckConstraint("CK_EgyptianBankCardProducts_CardType", "[CardType] COLLATE Latin1_General_100_BIN2 IN (N'Credit',N'Debit',N'Prepaid')");
+
+                            t.HasCheckConstraint("CK_EgyptianBankCardProducts_CurrencyCode", "[CurrencyCode] COLLATE Latin1_General_100_BIN2 = N'EGP'");
+
+                            t.HasCheckConstraint("CK_EgyptianBankCardProducts_LimitValues", "([PublishedMinimumLimitMinor] IS NULL OR [PublishedMinimumLimitMinor] >= 0) AND ([PublishedMaximumLimitMinor] IS NULL OR [PublishedMaximumLimitMinor] >= 0) AND ([PublishedMinimumLimitMinor] IS NULL OR [PublishedMaximumLimitMinor] IS NULL OR [PublishedMinimumLimitMinor] <= [PublishedMaximumLimitMinor])");
+
+                            t.HasCheckConstraint("CK_EgyptianBankCardProducts_LimitsRequireSource", "(([PublishedMinimumLimitMinor] IS NULL AND [PublishedMaximumLimitMinor] IS NULL) OR ([SourceUrl] IS NOT NULL AND LEN(LTRIM(RTRIM([SourceUrl]))) > 0 AND [LastVerifiedAtUtc] IS NOT NULL))");
+
+                            t.HasCheckConstraint("CK_EgyptianBankCardProducts_NonCreditHasNoCreditLimits", "([CardType] NOT IN (N'Debit',N'Prepaid') OR ([PublishedMinimumLimitMinor] IS NULL AND [PublishedMaximumLimitMinor] IS NULL))");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            BankId = 1,
+                            CardNetwork = "Visa",
+                            CardProductNameAr = "بطاقة فيزا الكلاسيكية الائتمانية",
+                            CardProductNameEn = "Visa Classic Credit Card",
+                            CardType = "Credit",
+                            CurrencyCode = "EGP",
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            SourceUrl = "https://www.nbe.com.eg/AssetsManager/15465a4f-afc3-4867-b021-1925a52631f8.pdf"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            BankId = 2,
+                            CardNetwork = "Visa",
+                            CardProductNameAr = "بطاقة فيزا الكلاسيكية الائتمانية",
+                            CardProductNameEn = "Classic Visa Credit Card",
+                            CardType = "Credit",
+                            CurrencyCode = "EGP",
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            SourceUrl = "https://banquemisr.com/en/Home/Pages/Banque-Misr-Visa-cards?sc_lang=en"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            BankId = 3,
+                            CardNetwork = "Visa",
+                            CardProductNameAr = "بطاقة CIB SHARE فيزا الائتمانية",
+                            CardProductNameEn = "CIB SHARE Visa Credit Card",
+                            CardType = "Credit",
+                            CurrencyCode = "EGP",
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            SourceUrl = "https://www.cibeg.com/en/personal/cards/credit/cib-share"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            BankId = 4,
+                            CardNetwork = "Visa",
+                            CardProductNameAr = "بطاقة فيزا Signature الائتمانية",
+                            CardProductNameEn = "Visa Signature Credit Card",
+                            CardType = "Credit",
+                            CurrencyCode = "EGP",
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            SourceUrl = "https://www.qnb.com.eg/sites/qnb/qnbegypt/page/en/ensignaturecreditcard.html"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            BankId = 5,
+                            CardNetwork = "Mastercard",
+                            CardProductNameAr = "بطاقة ماستركارد تيتانيوم الائتمانية",
+                            CardProductNameEn = "Mastercard Titanium Credit Card",
+                            CardType = "Credit",
+                            CurrencyCode = "EGP",
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            LimitNotes = "Official published credit-line range: EGP 10,000–49,999; not the customer's available credit.",
+                            PublishedMaximumLimitMinor = 4999900L,
+                            PublishedMinimumLimitMinor = 1000000L,
+                            SourceUrl = "https://www.bdc.com.eg/bdcwebsite/ar/personal/cards/credit-cards.html"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            BankId = 6,
+                            CardNetwork = "Mastercard",
+                            CardProductNameAr = "بطاقة وورلد ماستركارد الائتمانية",
+                            CardProductNameEn = "World Mastercard Credit Card",
+                            CardType = "Credit",
+                            CurrencyCode = "EGP",
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            LimitNotes = "Official published credit-line range: EGP 250,000–3,000,000; not the customer's available credit.",
+                            PublishedMaximumLimitMinor = 300000000L,
+                            PublishedMinimumLimitMinor = 25000000L,
+                            SourceUrl = "https://www.alexbank.com/en/retail/cards/world-credit-card.html"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            BankId = 7,
+                            CardNetwork = "Visa",
+                            CardProductNameAr = "بطاقة فيزا الذهبية الائتمانية",
+                            CardProductNameEn = "Visa Gold Credit Card",
+                            CardType = "Credit",
+                            CurrencyCode = "EGP",
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            SourceUrl = "https://aaib.com/cards/credit-card/visa-gold"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            BankId = 8,
+                            CardNetwork = "Mastercard",
+                            CardProductNameAr = "بطاقة HSBC Premier ماستركارد الائتمانية",
+                            CardProductNameEn = "Premier Mastercard Credit Card",
+                            CardType = "Credit",
+                            CurrencyCode = "EGP",
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            SourceUrl = "https://www.hsbc.com.eg/credit-cards/products/"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            BankId = 9,
+                            CardNetwork = "Mastercard",
+                            CardProductNameAr = "بطاقة الكاش باك الكلاسيكية",
+                            CardProductNameEn = "Classic Cash Back Card",
+                            CardType = "Credit",
+                            CurrencyCode = "EGP",
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            SourceUrl = "https://adib.eg/personal-banking/adib-cards"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            BankId = 10,
+                            CardNetwork = "Mastercard",
+                            CardProductNameAr = "بطاقة وورلد إيليت ماستركارد الائتمانية",
+                            CardProductNameEn = "World Elite Mastercard Credit Card",
+                            CardType = "Credit",
+                            CurrencyCode = "EGP",
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            SourceUrl = "https://www.fabmisr.com.eg/en/personal-banking/credit-cards"
+                        });
+                });
+
+            modelBuilder.Entity("Shopify.Domain.Entities.EgyptianBankDirectoryEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BankCode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("BankNameArabic")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("BankNameEnglish")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LastVerifiedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OfficialWebsiteUrl")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BankCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_EgyptianBankDirectory_BankCode");
+
+                    b.ToTable("EgyptianBankDirectory", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            BankCode = "NBE",
+                            BankNameArabic = "البنك الأهلي المصري",
+                            BankNameEnglish = "National Bank of Egypt",
+                            DisplayOrder = 10,
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            OfficialWebsiteUrl = "https://www.nbe.com.eg/"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            BankCode = "BM",
+                            BankNameArabic = "بنك مصر",
+                            BankNameEnglish = "Banque Misr",
+                            DisplayOrder = 20,
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            OfficialWebsiteUrl = "https://www.banquemisr.com/"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            BankCode = "CIB",
+                            BankNameArabic = "البنك التجاري الدولي - مصر",
+                            BankNameEnglish = "Commercial International Bank (CIB)",
+                            DisplayOrder = 30,
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            OfficialWebsiteUrl = "https://www.cibeg.com/"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            BankCode = "QNB",
+                            BankNameArabic = "بنك قطر الوطني الأهلي - مصر",
+                            BankNameEnglish = "QNB Egypt (formerly QNB ALAHLI)",
+                            DisplayOrder = 40,
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            OfficialWebsiteUrl = "https://www.qnb.com.eg/"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            BankCode = "BDC",
+                            BankNameArabic = "بنك القاهرة",
+                            BankNameEnglish = "Banque du Caire",
+                            DisplayOrder = 50,
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            OfficialWebsiteUrl = "https://www.bdc.com.eg/"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            BankCode = "ALEX",
+                            BankNameArabic = "بنك الإسكندرية",
+                            BankNameEnglish = "ALEXBANK",
+                            DisplayOrder = 60,
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            OfficialWebsiteUrl = "https://www.alexbank.com/"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            BankCode = "AAIB",
+                            BankNameArabic = "البنك العربي الأفريقي الدولي",
+                            BankNameEnglish = "Arab African International Bank",
+                            DisplayOrder = 70,
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            OfficialWebsiteUrl = "https://aaib.com/"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            BankCode = "HSBC",
+                            BankNameArabic = "إتش إس بي سي مصر",
+                            BankNameEnglish = "HSBC Bank Egypt",
+                            DisplayOrder = 80,
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            OfficialWebsiteUrl = "https://www.hsbc.com.eg/"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            BankCode = "ADIB",
+                            BankNameArabic = "مصرف أبوظبي الإسلامي - مصر",
+                            BankNameEnglish = "Abu Dhabi Islamic Bank - Egypt",
+                            DisplayOrder = 90,
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            OfficialWebsiteUrl = "https://adib.eg/"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            BankCode = "FAB",
+                            BankNameArabic = "بنك أبوظبي الأول مصر",
+                            BankNameEnglish = "First Abu Dhabi Bank Misr (FABMISR)",
+                            DisplayOrder = 100,
+                            IsActive = true,
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                            OfficialWebsiteUrl = "https://www.fabmisr.com.eg/"
+                        });
+                });
+
             modelBuilder.Entity("Shopify.Domain.Entities.ExternalProviderRefund", b =>
                 {
                     b.Property<Guid>("Id")
@@ -326,6 +702,9 @@ namespace Shopify.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<Guid?>("ActivePaymentPlanId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("CurrencyCode")
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
@@ -355,6 +734,10 @@ namespace Shopify.Infrastructure.Migrations
 
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentMode")
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
 
                     b.Property<string>("PaymentStatus")
                         .HasMaxLength(32)
@@ -419,13 +802,18 @@ namespace Shopify.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
+                    b.HasIndex("ActivePaymentPlanId", "Id");
+
                     b.HasIndex("UserId", "IdempotencyKey")
                         .IsUnique()
                         .HasFilter("[IdempotencyKey] IS NOT NULL");
 
                     b.HasIndex("Status", "PaymentStatus", "InventoryReservationExpiresAt");
 
-                    b.ToTable("Orders");
+                    b.ToTable("Orders", t =>
+                        {
+                            t.HasCheckConstraint("CK_Orders_PaymentMode", "[PaymentMode] IS NULL OR [PaymentMode] IN ('Single','Split','Snpl')");
+                        });
                 });
 
             modelBuilder.Entity("Shopify.Domain.Entities.OrderItem", b =>
@@ -493,6 +881,9 @@ namespace Shopify.Infrastructure.Migrations
                     b.Property<int>("OrderId")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("PaymentPlanInstallmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Provider")
                         .IsRequired()
                         .HasMaxLength(24)
@@ -544,6 +935,11 @@ namespace Shopify.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PaymentPlanInstallmentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentAttempts_ActivePerInstallment")
+                        .HasFilter("[PaymentPlanInstallmentId] IS NOT NULL AND [Status] IN ('Created','RequiresCustomerAction','Processing','Succeeded','Unknown','NeedsReview')");
+
                     b.HasIndex("ProviderCheckoutSessionReference")
                         .IsUnique()
                         .HasFilter("[ProviderCheckoutSessionReference] IS NOT NULL");
@@ -560,6 +956,8 @@ namespace Shopify.Infrastructure.Migrations
                     b.HasIndex("OrderId", "ClientIdempotencyKeyHash")
                         .IsUnique();
 
+                    b.HasIndex("PaymentPlanInstallmentId", "OrderId");
+
                     b.HasIndex("Status", "NextReconciliationAtUtc");
 
                     b.ToTable("PaymentAttempts", t =>
@@ -569,6 +967,314 @@ namespace Shopify.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_PaymentAttempts_CurrencyCode", "[CurrencyCode] = UPPER([CurrencyCode]) AND LEN([CurrencyCode]) = 3 AND [CurrencyCode] NOT LIKE '%[^A-Z]%'");
 
                             t.HasCheckConstraint("CK_PaymentAttempts_Status", "[Status] IN ('Created','RequiresCustomerAction','Processing','Succeeded','Failed','Canceled','Expired','Unknown','NeedsReview')");
+                        });
+                });
+
+            modelBuilder.Entity("Shopify.Domain.Entities.PaymentNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeduplicationKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid?>("InstallmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LeasedUntilUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NotificationType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("PaymentPlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProviderMessageId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("RecipientEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("RequestedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("SafeErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("ScheduledForUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SentAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeduplicationKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentNotifications_DeduplicationKey");
+
+                    b.HasIndex("InstallmentId");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("RequestedByUserId");
+
+                    b.HasIndex("PaymentPlanId", "CreatedAtUtc")
+                        .HasDatabaseName("IX_PaymentNotifications_Plan_Created");
+
+                    b.HasIndex("PaymentPlanId", "OrderId");
+
+                    b.HasIndex("Status", "ScheduledForUtc", "NextAttemptAtUtc", "LeasedUntilUtc")
+                        .HasDatabaseName("IX_PaymentNotifications_Claim");
+
+                    b.ToTable("PaymentNotifications", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentNotifications_AttemptCount", "[AttemptCount] >= 0");
+
+                            t.HasCheckConstraint("CK_PaymentNotifications_DeduplicationKey", "LEN(LTRIM(RTRIM([DeduplicationKey]))) > 0");
+
+                            t.HasCheckConstraint("CK_PaymentNotifications_RecipientEmail", "LEN(LTRIM(RTRIM([RecipientEmail]))) > 0");
+
+                            t.HasCheckConstraint("CK_PaymentNotifications_Status", "[Status] IN ('Pending','Processing','Sent','Failed','Canceled','DeadLetter')");
+
+                            t.HasCheckConstraint("CK_PaymentNotifications_Type", "[NotificationType] IN ('SnplScheduleCreated','InstallmentReminder','InstallmentDue','InstallmentOverdue','InstallmentPaidReceipt','PlanCanceled','AdminResentNotification')");
+                        });
+                });
+
+            modelBuilder.Entity("Shopify.Domain.Entities.PaymentPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CanceledAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasColumnType("nchar(3)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("InstallmentCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("IntervalDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PlanType")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<long>("TotalAmountMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "OrderId")
+                        .HasName("AK_PaymentPlans_Id_OrderId");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentPlans_OneActivePerOrder")
+                        .HasFilter("[Status] IN ('Active','NeedsReview')");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PaymentPlans", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentPlans_CurrencyCode", "[CurrencyCode] COLLATE Latin1_General_100_BIN2 = N'EGP'");
+
+                            t.HasCheckConstraint("CK_PaymentPlans_InstallmentCount", "[InstallmentCount] BETWEEN 2 AND 4 AND ([PlanType] <> 'SplitTwoCard' OR [InstallmentCount] = 2)");
+
+                            t.HasCheckConstraint("CK_PaymentPlans_IntervalDays", "[IntervalDays] IS NULL OR [IntervalDays] BETWEEN 1 AND 14");
+
+                            t.HasCheckConstraint("CK_PaymentPlans_PlanType", "[PlanType] IN ('SplitTwoCard','ScheduledSnpl')");
+
+                            t.HasCheckConstraint("CK_PaymentPlans_Status", "[Status] IN ('Active','Completed','Defaulted','Canceled','NeedsReview')");
+
+                            t.HasCheckConstraint("CK_PaymentPlans_TotalAmountMinor", "[TotalAmountMinor] > 0 AND [TotalAmountMinor] <= 99999999");
+                        });
+                });
+
+            modelBuilder.Entity("Shopify.Domain.Entities.PaymentPlanInstallment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CanceledAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasColumnType("nchar(3)");
+
+                    b.Property<int?>("DeclaredBankId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DeclaredBankProductId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DueAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("GraceEndsAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("LastFailureCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PaidAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("PaymentPlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("PlannedAmountMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("SequenceNumber")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("SettledTransactionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "OrderId")
+                        .HasName("AK_PaymentPlanInstallments_Id_OrderId");
+
+                    b.HasIndex("DeclaredBankId");
+
+                    b.HasIndex("SettledTransactionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentPlanInstallments_SettledTx")
+                        .HasFilter("[SettledTransactionId] IS NOT NULL");
+
+                    b.HasIndex("DeclaredBankProductId", "DeclaredBankId");
+
+                    b.HasIndex("PaymentPlanId", "DeclaredBankId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentPlanInstallments_Split_DifferentBanks")
+                        .HasFilter("[Kind] = 'SplitLeg' AND [DeclaredBankId] IS NOT NULL");
+
+                    b.HasIndex("PaymentPlanId", "OrderId");
+
+                    b.HasIndex("PaymentPlanId", "SequenceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentPlanInstallments_Plan_Seq");
+
+                    b.HasIndex("Status", "DueAtUtc")
+                        .HasDatabaseName("IX_PaymentPlanInstallments_Status_DueAtUtc");
+
+                    b.ToTable("PaymentPlanInstallments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentPlanInstallments_CurrencyCode", "[CurrencyCode] COLLATE Latin1_General_100_BIN2 = N'EGP'");
+
+                            t.HasCheckConstraint("CK_PaymentPlanInstallments_Kind", "[Kind] IN ('SplitLeg','DownPayment','ScheduledInstallment')");
+
+                            t.HasCheckConstraint("CK_PaymentPlanInstallments_PlannedAmountMinor", "[PlannedAmountMinor] > 0 AND [PlannedAmountMinor] <= 99999999");
+
+                            t.HasCheckConstraint("CK_PaymentPlanInstallments_SequenceNumber", "[SequenceNumber] >= 1");
+
+                            t.HasCheckConstraint("CK_PaymentPlanInstallments_SplitBankDeclaration", "[Kind] <> 'SplitLeg' OR ([DeclaredBankId] IS NOT NULL AND [DeclaredBankProductId] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_PaymentPlanInstallments_Status", "[Status] IN ('Unpaid','Paid','Canceled','NeedsReview')");
                         });
                 });
 
@@ -1158,6 +1864,17 @@ namespace Shopify.Infrastructure.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("Shopify.Domain.Entities.EgyptianBankCardProduct", b =>
+                {
+                    b.HasOne("Shopify.Domain.Entities.EgyptianBankDirectoryEntry", "Bank")
+                        .WithMany("CardProducts")
+                        .HasForeignKey("BankId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bank");
+                });
+
             modelBuilder.Entity("Shopify.Domain.Entities.ExternalProviderRefund", b =>
                 {
                     b.HasOne("Shopify.Domain.Entities.PaymentTransaction", null)
@@ -1181,6 +1898,12 @@ namespace Shopify.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Shopify.Domain.Entities.PaymentPlan", null)
+                        .WithMany()
+                        .HasForeignKey("ActivePaymentPlanId", "Id")
+                        .HasPrincipalKey("Id", "OrderId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("Shopify.Domain.Entities.OrderItem", b =>
@@ -1216,7 +1939,80 @@ namespace Shopify.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Shopify.Domain.Entities.PaymentPlanInstallment", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentPlanInstallmentId", "OrderId")
+                        .HasPrincipalKey("Id", "OrderId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("Shopify.Domain.Entities.PaymentNotification", b =>
+                {
+                    b.HasOne("Shopify.Domain.Entities.PaymentPlanInstallment", null)
+                        .WithMany()
+                        .HasForeignKey("InstallmentId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Shopify.Domain.Entities.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Shopify.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Shopify.Domain.Entities.PaymentPlan", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentPlanId", "OrderId")
+                        .HasPrincipalKey("Id", "OrderId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shopify.Domain.Entities.PaymentPlan", b =>
+                {
+                    b.HasOne("Shopify.Domain.Entities.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Shopify.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shopify.Domain.Entities.PaymentPlanInstallment", b =>
+                {
+                    b.HasOne("Shopify.Domain.Entities.EgyptianBankDirectoryEntry", null)
+                        .WithMany()
+                        .HasForeignKey("DeclaredBankId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Shopify.Domain.Entities.PaymentTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("SettledTransactionId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Shopify.Domain.Entities.EgyptianBankCardProduct", null)
+                        .WithMany()
+                        .HasForeignKey("DeclaredBankProductId", "DeclaredBankId")
+                        .HasPrincipalKey("Id", "BankId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Shopify.Domain.Entities.PaymentPlan", null)
+                        .WithMany("Installments")
+                        .HasForeignKey("PaymentPlanId", "OrderId")
+                        .HasPrincipalKey("Id", "OrderId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Shopify.Domain.Entities.PaymentRefundRequest", b =>
@@ -1329,6 +2125,11 @@ namespace Shopify.Infrastructure.Migrations
                     b.Navigation("Products");
                 });
 
+            modelBuilder.Entity("Shopify.Domain.Entities.EgyptianBankDirectoryEntry", b =>
+                {
+                    b.Navigation("CardProducts");
+                });
+
             modelBuilder.Entity("Shopify.Domain.Entities.Order", b =>
                 {
                     b.Navigation("OrderItems");
@@ -1337,6 +2138,11 @@ namespace Shopify.Infrastructure.Migrations
             modelBuilder.Entity("Shopify.Domain.Entities.PaymentAttempt", b =>
                 {
                     b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("Shopify.Domain.Entities.PaymentPlan", b =>
+                {
+                    b.Navigation("Installments");
                 });
 
             modelBuilder.Entity("Shopify.Domain.Entities.Product", b =>

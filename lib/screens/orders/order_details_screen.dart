@@ -109,6 +109,23 @@ class OrderDetailsScreen extends StatelessWidget {
                               GearixSectionCard(
                                 child: _FulfillmentDetails(order: currentOrder),
                               ),
+                              if (store.checkout != null &&
+                                  (currentOrder.paymentMode == 'Split' ||
+                                   currentOrder.paymentMode == 'Snpl')) ...[
+                                const SizedBox(height: 18),
+                                GearixSectionLabel(
+                                  title:
+                                      Directionality.of(context) ==
+                                          TextDirection.rtl
+                                      ? 'خطة الدفع والأقساط'
+                                      : 'Payment plan',
+                                  icon: Icons.payments_outlined,
+                                ),
+                                _PaymentPlanSection(
+                                  store: store,
+                                  order: currentOrder,
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -132,6 +149,108 @@ class OrderDetailsScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _PaymentPlanSection extends StatefulWidget {
+  const _PaymentPlanSection({required this.store, required this.order});
+  final AppStore store;
+  final OrderSummary order;
+
+  @override
+  State<_PaymentPlanSection> createState() => _PaymentPlanSectionState();
+}
+
+class _PaymentPlanSectionState extends State<_PaymentPlanSection> {
+  late Future<Map<String, dynamic>?> _request;
+  bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _request = widget.store.checkout!.paymentPlan(widget.order.id);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>?>(
+    future: _request,
+    builder: (context, snapshot) {
+      final ar = Directionality.of(context) == TextDirection.rtl;
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      final plan = snapshot.data;
+      if (snapshot.hasError || plan == null || plan['installments'] is! List) {
+        return const SizedBox.shrink();
+      }
+      final installments = (plan['installments'] as List)
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      return GearixSectionCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('${plan['mode']} • ${plan['status']}'),
+            const SizedBox(height: 8),
+            for (final item in installments)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  '${ar ? 'القسط' : 'Installment'} ${item['sequenceNumber']} • ${item['displayStatus']}',
+                ),
+                subtitle: Text(
+                  '${(item['amountMinor'] as num) / 100} ${item['currency']}',
+                ),
+                trailing: item['canPay'] == true
+                    ? FilledButton(
+                        onPressed: _submitting
+                            ? null
+                            : () => _pay(item['installmentId'] as String),
+                        child: Text(ar ? 'ادفع الآن' : 'Pay now'),
+                      )
+                    : null,
+              ),
+            if (_submitting) const LinearProgressIndicator(),
+          ],
+        ),
+      );
+    },
+  );
+
+  Future<void> _pay(String installmentId) async {
+    final owner = widget.store.authenticatedEmail;
+    final repository = widget.store.checkout;
+    if (owner == null || repository == null || !widget.store.isAuthenticated) {
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      bool sameOwner() =>
+          mounted &&
+          widget.store.isAuthenticated &&
+          widget.store.authenticatedEmail == owner;
+      final url = await repository.payPlanInstallment(
+        owner,
+        sameOwner,
+        widget.order.id,
+        installmentId,
+      );
+      if (sameOwner()) repository.open(url);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              Directionality.of(context) == TextDirection.rtl
+                  ? 'تعذر بدء الدفع. تحقق من حالة القسط ثم أعد المحاولة.'
+                  : 'Payment could not start. Check the installment status before retrying.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 }
 

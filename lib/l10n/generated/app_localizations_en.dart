@@ -3223,4 +3223,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminPartiallyPaid => 'Partially paid';
+
+  @override
+  String get adminPaymentPlansTab => 'Payment plans';
+
+  @override
+  String get adminNoPaymentPlans => 'No payment plans found.';
+
+  @override
+  String get adminInstallments => 'installments';
+
+  @override
+  String get adminNotificationHistory => 'Notification history';
+
+  @override
+  String get adminNoNotifications => 'No notifications recorded.';
+
+  @override
+  String get adminNotificationAttempts => 'Attempts';
+
+  @override
+  String get adminResendNotification => 'Queue resend';
+
+  @override
+  String get adminNotificationQueued => 'Notification queued for delivery.';
+
+  @override
+  String get adminCancelPlan => 'Cancel payment plan';
+
+  @override
+  String get adminCancelReason => 'Reason (at least 10 characters)';
 }

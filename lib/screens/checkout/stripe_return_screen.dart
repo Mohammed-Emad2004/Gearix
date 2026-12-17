@@ -20,7 +20,11 @@ class StripeReturnScreen extends StatelessWidget {
     // The redirect is untrusted. Check its shape only; never display the ID
     // or use it to mark an order paid.
     try {
-      final ids = Uri.parse(route).queryParametersAll['session_id'];
+      final normalized = AppRoutes.normalizeBrowserRoute(route);
+      final parsed = Uri.parse(normalized);
+      final ids = parsed.path == AppRoutes.checkoutSuccess
+          ? parsed.queryParametersAll['session_id']
+          : null;
       if (ids != null &&
           ids.length == 1 &&
           RegExp(r'^cs_test_[a-zA-Z0-9]{1,247}$').hasMatch(ids.single)) {
@@ -180,6 +184,7 @@ class _PaymentStatus extends StatefulWidget {
 class _PaymentStatusState extends State<_PaymentStatus> {
   CheckoutState? state;
   SettlementDecision? settlement;
+  CheckoutStatus? currentStatus;
   bool loading = true, failed = false;
   Timer? timer;
   int polls = 0;
@@ -196,13 +201,25 @@ class _PaymentStatusState extends State<_PaymentStatus> {
   }
 
   Future<void> _read() async {
-    if (!mounted || !widget.isCurrentSession()) return;
+    if (!mounted) return;
     timer?.cancel();
     setState(() {
       loading = true;
       failed = false;
     });
     try {
+      if (!widget.isCurrentSession()) {
+        if (mounted) {
+          setState(() {
+            loading = false;
+            failed = true;
+            state = null;
+            settlement = null;
+            currentStatus = null;
+          });
+        }
+        return;
+      }
       final value = await widget.repo.status(
         widget.owner,
         session: widget.session,
@@ -212,6 +229,7 @@ class _PaymentStatusState extends State<_PaymentStatus> {
       setState(() {
         state = value?.state;
         settlement = value?.settlement;
+        currentStatus = value;
         loading = false;
       });
       if (value?.state == CheckoutState.paid) widget.onPaid();
@@ -226,8 +244,42 @@ class _PaymentStatusState extends State<_PaymentStatus> {
           loading = false;
           failed = true;
           settlement = null;
+          currentStatus = null;
         });
       }
+    } finally {
+      // Keep the return UI from remaining in a loading state for any early
+      // return or future transport implementation that does not throw.
+      if (mounted && loading) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _continueInstallment() async {
+    final status = currentStatus;
+    final next = status?.nextPayableInstallment;
+    if (state != CheckoutState.partial ||
+        settlement?.canInitiatePayment != true ||
+        next == null ||
+        !widget.isCurrentSession()) {
+      return;
+    }
+    setState(() {
+      loading = true;
+      failed = false;
+    });
+    try {
+      final url = await widget.repo.payPlanInstallment(
+        widget.owner,
+        widget.isCurrentSession,
+        status!.orderId,
+        next.installmentId,
+      );
+      if (!mounted || !widget.isCurrentSession()) return;
+      widget.repo.open(url);
+    } catch (_) {
+      if (mounted) setState(() => failed = true);
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
   }
 
@@ -242,6 +294,10 @@ class _PaymentStatusState extends State<_PaymentStatus> {
               ? l.checkoutUnavailable
               : switch (state) {
                   CheckoutState.paid => l.checkoutPaid,
+                  CheckoutState.partial =>
+                    Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'تم تأكيد هذا القسط. يمكنك متابعة باقي الخطة من تفاصيل الطلب.'
+                        : 'This installment is confirmed. Continue the remaining plan from order details.',
                   CheckoutState.received => l.checkoutReceived,
                   CheckoutState.unsuccessful => l.checkoutAttemptEnded,
                   CheckoutState.review => l.checkoutNeedsReview,
@@ -255,12 +311,81 @@ class _PaymentStatusState extends State<_PaymentStatus> {
         // action; a false value must never be promoted to eligibility.
         if (state == CheckoutState.paid && settlement?.canFulfill == false)
           Text(l.checkoutReceived),
+        if (state == CheckoutState.partial && currentStatus != null) ...[
+          const SizedBox(height: 12),
+          _PartialSettlementDetails(status: currentStatus!),
+          if (settlement?.canInitiatePayment == true &&
+              currentStatus!.nextPayableInstallment?.canPay == true)
+            FilledButton(
+              onPressed: loading ? null : _continueInstallment,
+              child: Text(
+                Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'متابعة دفع القسط المتبقي'
+                    : 'Continue with remaining installment',
+              ),
+            ),
+        ],
         if (failed ||
+            state == null ||
             state == CheckoutState.pending ||
             state == CheckoutState.received ||
+            state == CheckoutState.partial ||
             state == CheckoutState.review ||
-            state == CheckoutState.unsuccessful)
+            state == CheckoutState.unsuccessful ||
+            state == CheckoutState.closed)
           TextButton(onPressed: _read, child: Text(l.checkoutRefresh)),
+      ],
+    );
+  }
+}
+
+class _PartialSettlementDetails extends StatelessWidget {
+  const _PartialSettlementDetails({required this.status});
+  final CheckoutStatus status;
+
+  String money(int minor) =>
+      '${status.currency} ${(minor / 100).toStringAsFixed(2)}';
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final first = status.installments
+        .where((x) => x.sequenceNumber == 1)
+        .firstOrNull;
+    final second = status.installments
+        .where((x) => x.sequenceNumber == 2)
+        .firstOrNull;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('${ar ? 'رقم الطلب' : 'Order'} #${status.orderId}'),
+        Text(
+          '${ar ? 'الإجمالي' : 'Order total'}: ${money(status.orderTotalMinor)}',
+        ),
+        Text(
+          '${ar ? 'المؤكد' : 'Confirmed paid'}: ${money(status.confirmedPaidMinor)}',
+        ),
+        Text(
+          '${ar ? 'المتبقي' : 'Remaining'}: ${money(status.remainingMinor)}',
+        ),
+        Text(
+          ar
+              ? 'تم التحقق من الدفعة الأولى بواسطة Gearix.'
+              : 'The first installment was verified by Gearix.',
+        ),
+        if (first != null)
+          Text(
+            '${ar ? 'القسط الأول' : 'Installment 1'}: ${first.displayStatus}',
+          ),
+        if (second != null)
+          Text(
+            '${ar ? 'القسط الثاني' : 'Installment 2'}: ${second.displayStatus}',
+          ),
+        Text(
+          ar
+              ? 'الطلب غير مؤهل للتنفيذ بعد.'
+              : 'Fulfillment is not eligible yet.',
+        ),
       ],
     );
   }

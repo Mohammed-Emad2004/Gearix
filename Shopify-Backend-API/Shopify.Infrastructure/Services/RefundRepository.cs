@@ -138,6 +138,7 @@ public sealed class RefundRepository(AppDbContext db) : IRefundRepository
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var order = await db.Orders.FromSqlInterpolated($"SELECT * FROM dbo.Orders WITH (UPDLOCK, HOLDLOCK) WHERE Id = {providerCharge.OrderId}")
             .SingleOrDefaultAsync(ct) ?? throw new KeyNotFoundException();
+        await EnsurePlanRefundSafeAsync(order, nowUtc, ct);
         var charge = await db.PaymentTransactions.FromSqlInterpolated($"SELECT * FROM dbo.PaymentTransactions WITH (UPDLOCK, HOLDLOCK) WHERE Id = {command.OriginalTransactionId}")
             .SingleOrDefaultAsync(ct) ?? throw new KeyNotFoundException();
         ValidateLocalCharge(charge, order, providerCharge);
@@ -267,6 +268,7 @@ public sealed class RefundRepository(AppDbContext db) : IRefundRepository
             .Select(x => new { x.OrderId, x.OriginalTransactionId }).SingleOrDefaultAsync(ct) ?? throw new KeyNotFoundException();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var order = await db.Orders.FromSqlInterpolated($"SELECT * FROM dbo.Orders WITH (UPDLOCK, HOLDLOCK) WHERE Id = {peek.OrderId}").SingleAsync(ct);
+        await EnsurePlanRefundSafeAsync(order, nowUtc, ct);
         var charge = await db.PaymentTransactions.FromSqlInterpolated($"SELECT * FROM dbo.PaymentTransactions WITH (UPDLOCK, HOLDLOCK) WHERE Id = {peek.OriginalTransactionId}").SingleAsync(ct);
         var request = await db.PaymentRefundRequests.FromSqlInterpolated($"SELECT * FROM dbo.PaymentRefundRequests WITH (UPDLOCK, HOLDLOCK) WHERE Id = {requestId}").SingleAsync(ct);
         ValidateLocalCharge(charge, order, providerCharge);
@@ -316,6 +318,35 @@ public sealed class RefundRepository(AppDbContext db) : IRefundRepository
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return new(ToView(request), request.ProviderIdempotencyKey);
+    }
+
+    private async Task EnsurePlanRefundSafeAsync(Order order, DateTime nowUtc, CancellationToken ct)
+    {
+        if (order.ActivePaymentPlanId is not Guid planId) return;
+        var plan = await db.PaymentPlans.FromSqlInterpolated(
+            $"SELECT * FROM dbo.PaymentPlans WITH (UPDLOCK, HOLDLOCK) WHERE Id = {planId}")
+            .SingleOrDefaultAsync(ct);
+        var legacyExpiry = plan?.Status == PaymentPlanStatuses.Defaulted && plan.CancellationReason == "PlanExpired" &&
+            plan.ExpiresAtUtc <= nowUtc && order.Status == OrderStatuses.Expired;
+        if (legacyExpiry || (plan?.Status == PaymentPlanStatuses.Canceled && order.Status == OrderStatuses.PendingPayment))
+        {
+            var funds = await PaymentPlanFinancialEvidence.ReadAsync(db, order, plan!, ct);
+            if (funds is not { Captured: > 0 } || funds.Captured >= plan!.TotalAmountMinor ||
+                order.PaymentStatus != (funds.Refunded == 0 ? PaymentStatuses.PartiallyPaid :
+                    funds.Refunded == funds.Captured ? PaymentStatuses.Refunded : PaymentStatuses.PartiallyRefunded))
+                throw new InvalidOperationException("Partial-plan refund evidence is inconsistent.");
+        }
+        if (plan is null || plan.OrderId != order.Id || plan.UserId != order.UserId ||
+            (!legacyExpiry && plan.Status is not (PaymentPlanStatuses.Completed or PaymentPlanStatuses.Canceled)) ||
+            await db.PaymentPlanInstallments.AnyAsync(x => x.PaymentPlanId == planId &&
+                (x.Status == PaymentPlanInstallmentStatuses.Unpaid ||
+                 x.Status == PaymentPlanInstallmentStatuses.NeedsReview), ct) ||
+            await db.PaymentAttempts.AnyAsync(x => x.OrderId == order.Id &&
+                (x.Status == PaymentAttemptStatuses.Created || x.Status == PaymentAttemptStatuses.RequiresCustomerAction ||
+                 x.Status == PaymentAttemptStatuses.Processing || x.Status == PaymentAttemptStatuses.Unknown ||
+                 x.Status == PaymentAttemptStatuses.NeedsReview), ct))
+            throw new InvalidOperationException(
+                "Payment-plan collection exposure must be canceled or resolved before refund reservation.");
     }
 
     public async Task ApplyProviderStateAsync(Guid requestId, ProviderRefundEvidence refund, DateTime nowUtc,

@@ -17,6 +17,8 @@ Duration _checkoutMotion(BuildContext context, int milliseconds) {
   return GearixMotion.adaptive(context, Duration(milliseconds: milliseconds));
 }
 
+enum _SavedDraftChoice { resume, discard, keepCurrent }
+
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key, required this.store});
 
@@ -47,6 +49,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String _selectedGovernorate = 'Cairo';
   String _selectedCity = 'New Cairo';
   bool _saveAddress = true;
+  String _paymentMode = 'Single';
+  final _splitAmountController = TextEditingController();
+  List<Map<String, dynamic>> _bankDirectory = [];
+  bool _loadingBanks = false;
+  int? _firstBankId, _firstProductId, _secondBankId, _secondProductId;
+  int _snplInstallmentCount = 2,
+      _snplDownPaymentPercent = 25,
+      _snplIntervalDays = 7;
+  List<Map<String, dynamic>> _snplSchedule = [];
   CheckoutDeliverySpeed _deliverySpeed = CheckoutDeliverySpeed.standard;
   String? _savedAddressId;
   String _savedAddressLabel = 'Home';
@@ -99,6 +110,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _emailController.dispose();
     _streetController.dispose();
     _buildingController.dispose();
+    _splitAmountController.dispose();
     super.dispose();
   }
 
@@ -179,33 +191,178 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         final url = await repo.submit(owner, sameOwner, _request!, _quote!);
         if (sameOwner()) repo.open(url);
       } else {
-        final previous = await repo.pending(owner);
-        if (!sameOwner()) return;
-        final request =
-            previous?['request'] as Map<String, dynamic>? ??
-            <String, Object?>{
-              'items': [
-                for (final line in store.cartItems)
-                  {
-                    'productId': int.parse(line.product.id),
-                    'quantity': line.quantity,
-                  },
+        final ar = Directionality.of(context) == TextDirection.rtl;
+        var previous = await repo.pending(owner);
+        if (!sameOwner() || !mounted) return;
+        late final Map<String, Object?> request;
+        Map<String, dynamic>? savedQuote;
+        if (previous != null) {
+          final savedDraft = previous;
+          final savedMode = _savedPaymentMode(savedDraft['request']);
+          final conflicts = savedMode != _paymentMode;
+          final choice = await showDialog<_SavedDraftChoice>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: Text(
+                conflicts
+                    ? (ar ? 'طريقة الدفع مختلفة' : 'Payment selection differs')
+                    : (ar ? 'استئناف عملية الدفع؟' : 'Resume saved checkout?'),
+              ),
+              content: Text(
+                conflicts
+                    ? (savedDraft['canDiscardSafely'] == true
+                          ? (ar
+                                ? 'المحفوظ: ${_paymentModeLabel(savedMode, true)}. اختيارك الحالي: ${_paymentModeLabel(_paymentMode, true)}. يمكنك استئناف المحفوظ أو حذفه لأنه لم يُرسل بعد ومتابعة اختيارك.'
+                                : 'Saved: ${_paymentModeLabel(savedMode, false)}. Current: ${_paymentModeLabel(_paymentMode, false)}. Resume the saved draft, or discard it because it was never sent and continue with your current choice.')
+                          : (ar
+                                ? 'المحفوظ: ${_paymentModeLabel(savedMode, true)}. اختيارك الحالي: ${_paymentModeLabel(_paymentMode, true)}. نتيجة الإرسال السابق غير مؤكدة، لذلك لا يمكن حذفه بأمان.'
+                                : 'Saved: ${_paymentModeLabel(savedMode, false)}. Current: ${_paymentModeLabel(_paymentMode, false)}. The earlier order request may have reached the server, so this draft cannot be safely discarded.'))
+                    : (ar
+                          ? 'توجد عملية دفع محفوظة. استئنافها سيستخدم تفاصيل وطريقة الدفع المحفوظة.'
+                          : 'A checkout draft is unresolved. Resuming uses its saved items and payment method.'),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () =>
+                      Navigator.pop(context, _SavedDraftChoice.keepCurrent),
+                  child: Text(
+                    conflicts
+                        ? (ar ? 'الإبقاء على اختياري' : 'Keep current choice')
+                        : (ar ? 'ليس الآن' : 'Not now'),
+                  ),
+                ),
+                if (conflicts && savedDraft['canDiscardSafely'] == true)
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.pop(context, _SavedDraftChoice.discard),
+                    child: Text(
+                      ar
+                          ? 'حذف غير المُرسل والمتابعة'
+                          : 'Discard unsent and continue',
+                    ),
+                  ),
+                FilledButton(
+                  onPressed: () =>
+                      Navigator.pop(context, _SavedDraftChoice.resume),
+                  child: Text(ar ? 'استئناف المحفوظ' : 'Resume saved'),
+                ),
               ],
-              'shippingOptionId': _deliverySpeed.name,
-              if (store.appliedPromoCode != null)
-                'promotionCode': store.appliedPromoCode!.split(' ').first,
-              'customerName':
-                  '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
-              'customerEmail': _emailController.text.trim(),
-              'customerPhone': _phoneController.text.trim(),
-              'shippingStreet': _streetController.text.trim(),
-              'shippingBuilding': _buildingController.text.trim(),
-              'shippingCity': _selectedCity,
-              'shippingGovernorate': _selectedGovernorate,
-            };
-        final quote =
-            previous?['quote'] as Map<String, dynamic>? ??
-            await repo.quote(request);
+            ),
+          );
+          if (!sameOwner() || !mounted) return;
+          if (choice == _SavedDraftChoice.keepCurrent || choice == null) {
+            if (conflicts) {
+              setState(
+                () => _error = ar
+                    ? 'لا يمكن بدء عملية جديدة قبل حسم عملية الدفع المحفوظة.'
+                    : 'Resolve the saved checkout before starting another payment.',
+              );
+            }
+            return;
+          }
+          if (choice == _SavedDraftChoice.discard) {
+            if (!await repo.discardPreparedDraft(owner)) {
+              throw const ApiContractException(
+                'The saved checkout outcome is unresolved and cannot be discarded safely.',
+              );
+            }
+            previous = null;
+          } else {
+            request = Map<String, Object?>.from(savedDraft['request'] as Map);
+            savedQuote = savedDraft['quote'] as Map<String, dynamic>?;
+            _restorePaymentSelection(request);
+            final plan = request['paymentPlan'];
+            if (plan is Map && plan['mode'] == 'Snpl') {
+              final preview = await repo.previewSnpl(
+                request,
+                installmentCount: (plan['installmentCount'] as num).toInt(),
+                downPaymentPercent: (plan['downPaymentPercent'] as num).toInt(),
+                intervalDays: (plan['intervalDays'] as num).toInt(),
+              );
+              if (!sameOwner()) return;
+              _snplSchedule = (preview['installments'] as List)
+                  .whereType<Map<String, dynamic>>()
+                  .toList();
+            }
+          }
+        }
+        if (previous == null) {
+          request = <String, Object?>{
+            'items': [
+              for (final line in store.cartItems)
+                {
+                  'productId': int.parse(line.product.id),
+                  'quantity': line.quantity,
+                },
+            ],
+            'shippingOptionId': _deliverySpeed.name,
+            if (store.appliedPromoCode != null)
+              'promotionCode': store.appliedPromoCode!.split(' ').first,
+            'customerName':
+                '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
+            'customerEmail': _emailController.text.trim(),
+            'customerPhone': _phoneController.text.trim(),
+            'shippingStreet': _streetController.text.trim(),
+            'shippingBuilding': _buildingController.text.trim(),
+            'shippingCity': _selectedCity,
+            'shippingGovernorate': _selectedGovernorate,
+          };
+        }
+        late final Map<String, dynamic> quote;
+        if (savedQuote != null) {
+          quote = savedQuote;
+        } else if (_paymentMode == 'Split') {
+          final baseQuote = await repo.quote(request);
+          if (!sameOwner()) return;
+          final firstAmount = _minorUnits(_splitAmountController.text);
+          final totalMinor = ((baseQuote['total'] as num) * 100).round();
+          if (firstAmount == null ||
+              _firstBankId == null ||
+              _firstProductId == null ||
+              _secondBankId == null ||
+              _secondProductId == null ||
+              _firstBankId == _secondBankId ||
+              firstAmount < 5000 ||
+              totalMinor - firstAmount < 5000) {
+            throw const ApiContractException(
+              'Choose two different banks and valid amounts of at least EGP 50.',
+            );
+          }
+          request['paymentPlan'] = {
+            'mode': 'Split',
+            'leg1': {
+              'amountMinor': firstAmount,
+              'declaredBankId': _firstBankId,
+              'declaredBankProductId': _firstProductId,
+            },
+            'leg2': {
+              'amountMinor': totalMinor - firstAmount,
+              'declaredBankId': _secondBankId,
+              'declaredBankProductId': _secondProductId,
+            },
+          };
+          quote = await repo.quote(request);
+        } else if (_paymentMode == 'Snpl') {
+          final preview = await repo.previewSnpl(
+            request,
+            installmentCount: _snplInstallmentCount,
+            downPaymentPercent: _snplDownPaymentPercent,
+            intervalDays: _snplIntervalDays,
+          );
+          if (!sameOwner()) return;
+          _snplSchedule = (preview['installments'] as List)
+              .whereType<Map<String, dynamic>>()
+              .toList();
+          request['paymentPlan'] = {
+            'mode': 'Snpl',
+            'installmentCount': _snplInstallmentCount,
+            'downPaymentPercent': _snplDownPaymentPercent,
+            'intervalDays': _snplIntervalDays,
+          };
+          quote = await repo.quote(request);
+        } else {
+          quote = await repo.quote(request);
+        }
         if (!sameOwner()) return;
         setState(() {
           _quoteOwner = owner;
@@ -225,6 +382,63 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
+  }
+
+  String _savedPaymentMode(Object? rawRequest) {
+    if (rawRequest is! Map) {
+      throw const ApiContractException('Saved checkout is invalid.');
+    }
+    final plan = rawRequest['paymentPlan'];
+    if (plan == null) return 'Single';
+    if (plan is! Map || !const {'Split', 'Snpl'}.contains(plan['mode'])) {
+      throw const ApiContractException('Saved payment plan is invalid.');
+    }
+    return plan['mode'] as String;
+  }
+
+  String _paymentModeLabel(String mode, bool arabic) => switch (mode) {
+    'Split' => arabic ? 'تقسيم على بطاقتين' : 'Split',
+    'Snpl' => arabic ? 'تقسيط مجدول' : 'Scheduled installments',
+    _ => arabic ? 'الدفع الكامل' : 'Full payment',
+  };
+
+  void _restorePaymentSelection(Map<String, Object?> request) {
+    final plan = request['paymentPlan'];
+    if (plan is! Map) {
+      setState(() => _paymentMode = 'Single');
+      return;
+    }
+    final mode = plan['mode'];
+    var loadBanks = false;
+    setState(() {
+      _paymentMode = mode == 'Split'
+          ? 'Split'
+          : mode == 'Snpl'
+          ? 'Snpl'
+          : 'Single';
+      if (mode == 'Split') {
+        final leg1 = plan['leg1'] as Map?;
+        final leg2 = plan['leg2'] as Map?;
+        if (leg1 != null && leg2 != null) {
+          final minor = leg1['amountMinor'];
+          if (minor is int) {
+            _splitAmountController.text =
+                '${minor ~/ 100}.${(minor % 100).toString().padLeft(2, '0')}';
+          }
+          _firstBankId = leg1['declaredBankId'] as int?;
+          _firstProductId = leg1['declaredBankProductId'] as int?;
+          _secondBankId = leg2['declaredBankId'] as int?;
+          _secondProductId = leg2['declaredBankProductId'] as int?;
+          loadBanks = true;
+        }
+      } else if (mode == 'Snpl') {
+        _snplInstallmentCount = plan['installmentCount'] as int? ?? 2;
+        _snplDownPaymentPercent =
+            (plan['downPaymentPercent'] as num?)?.toInt() ?? 25;
+        _snplIntervalDays = plan['intervalDays'] as int? ?? 7;
+      }
+    });
+    if (loadBanks) _loadBankDirectory();
   }
 
   @override
@@ -588,7 +802,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             title: review ? l.shopOrderReview : l.shopPaymentMethod,
             subtitle: l.checkoutHosted,
           ),
+          if (!review) _paymentPlanOptions(),
           if (review) ...[
+            _paymentPlanReview(),
             Text(
               "${_request!['customerName']} ? ${_request!['shippingStreet']}, ${_request!['shippingCity']}",
             ),
@@ -627,6 +843,331 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ],
       ),
     );
+  }
+
+  Widget _paymentPlanReview() {
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    final plan = _request?['paymentPlan'];
+    final total = _quote?['total'];
+    final currency = _quote?['currency'] ?? 'EGP';
+    if (plan is! Map) {
+      return ListTile(
+        title: Text(ar ? 'طريقة الدفع' : 'Payment method'),
+        trailing: Text(ar ? 'دفع كامل' : 'Pay full now'),
+      );
+    }
+    if (plan['mode'] == 'Split') {
+      final leg1 = plan['leg1'] as Map?;
+      final leg2 = plan['leg2'] as Map?;
+      if (leg1 == null || leg2 == null) return const SizedBox.shrink();
+      final firstAmount = leg1['amountMinor'] as int? ?? 0;
+      final secondAmount = leg2['amountMinor'] as int? ?? 0;
+      String declaredCard(Map leg) {
+        final bankId = leg['declaredBankId'];
+        final productId = leg['declaredBankProductId'];
+        final bank = _bankDirectory.where((x) => x['id'] == bankId).firstOrNull;
+        final product = (bank?['cardProducts'] as List? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .where((x) => x['id'] == productId)
+            .firstOrNull;
+        final bankName = bank == null
+            ? '—'
+            : (ar ? bank['bankNameArabic'] : bank['bankNameEnglish'])
+                      as String? ??
+                  '—';
+        final productName = product == null
+            ? '—'
+            : (ar ? product['cardProductNameAr'] : product['cardProductNameEn'])
+                      as String? ??
+                  '—';
+        return '$bankName · $productName';
+      }
+
+      return Card(
+        child: Column(
+          children: [
+            ListTile(
+              title: Text(ar ? 'دفع على بطاقتين' : 'Split across 2 cards'),
+            ),
+            ListTile(
+              title: Text(ar ? 'البطاقة الأولى' : 'First card'),
+              subtitle: Text(declaredCard(leg1)),
+              trailing: Text(
+                '${(firstAmount / 100).toStringAsFixed(2)} $currency',
+              ),
+            ),
+            ListTile(
+              title: Text(ar ? 'البطاقة الثانية' : 'Second card'),
+              subtitle: Text(declaredCard(leg2)),
+              trailing: Text(
+                '${(secondAmount / 100).toStringAsFixed(2)} $currency',
+              ),
+            ),
+            ListTile(
+              title: Text(ar ? 'الإجمالي' : 'Total'),
+              trailing: Text('$total $currency'),
+            ),
+          ],
+        ),
+      );
+    }
+    return Card(
+      child: Column(
+        children: [
+          ListTile(
+            title: Text(ar ? 'أقساط مجدولة' : 'Scheduled installments'),
+            trailing: Text('$total $currency'),
+          ),
+          for (final installment in _snplSchedule)
+            ListTile(
+              dense: true,
+              title: Text(
+                ar
+                    ? 'القسط ${installment['sequenceNumber']}'
+                    : 'Installment ${installment['sequenceNumber']}',
+              ),
+              trailing: Text(
+                '${((installment['amountMinor'] as num) / 100).toStringAsFixed(2)} $currency',
+              ),
+              subtitle: Text('${installment['dueAtUtc']}'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _paymentPlanOptions() {
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    final total = _quote?['total'];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final option in const [
+              ('Single', 'Pay full now', 'ادفع كامل المبلغ الآن'),
+              ('Split', 'Split across 2 cards', 'قسّم الدفع على بطاقتين'),
+              ('Snpl', 'Scheduled installments', 'أقساط مجدولة'),
+            ])
+              ChoiceChip(
+                selected: _paymentMode == option.$1,
+                label: Text(ar ? option.$3 : option.$2),
+                onSelected: (selected) {
+                  if (!selected) return;
+                  setState(() => _paymentMode = option.$1);
+                  if (option.$1 == 'Split') _loadBankDirectory();
+                },
+              ),
+          ],
+        ),
+        if (_paymentMode == 'Split') ...[
+          Text(
+            ar
+                ? 'اختيار البنك ومُنتج البطاقة إقرار من العميل ولا تتحقق Gearix من جهة الإصدار الفعلية.'
+                : 'Bank and card product selections are customer-declared; Gearix does not verify the actual issuer.',
+          ),
+          if (_loadingBanks) const LinearProgressIndicator(),
+          if (!_loadingBanks && _bankDirectory.isEmpty)
+            Text(
+              ar
+                  ? 'دليل البنوك غير متاح حاليًا.'
+                  : 'The bank directory is currently unavailable.',
+            ),
+          if (_bankDirectory.isNotEmpty) ...[
+            _bankSelector(ar, first: true),
+            _bankSelector(ar, first: false),
+            TextField(
+              controller: _splitAmountController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: ar
+                    ? 'مبلغ البطاقة الأولى (جنيه)'
+                    : 'First card amount (EGP)',
+              ),
+            ),
+            if (total is num)
+              Text(
+                ar
+                    ? 'إجمالي الطلب $total جنيه؛ يجب أن يكون المبلغ المتبقي 50 جنيهًا على الأقل.'
+                    : 'Order total $total EGP; the remaining amount must be at least EGP 50.',
+              ),
+          ],
+        ],
+        if (_paymentMode == 'Snpl') ...[
+          DropdownButtonFormField<int>(
+            initialValue: _snplInstallmentCount,
+            decoration: InputDecoration(
+              labelText: ar
+                  ? 'عدد الأقساط (يشمل الدفعة الأولى)'
+                  : 'Total installments (includes down payment)',
+            ),
+            items: [2, 3, 4]
+                .map((x) => DropdownMenuItem(value: x, child: Text('$x')))
+                .toList(),
+            onChanged: (value) {
+              if (value != null) setState(() => _snplInstallmentCount = value);
+            },
+          ),
+          DropdownButtonFormField<int>(
+            initialValue: _snplDownPaymentPercent,
+            decoration: InputDecoration(
+              labelText: ar ? 'الدفعة الأولى' : 'Down payment',
+            ),
+            items: [25, 30, 40, 50, 100]
+                .map((x) => DropdownMenuItem(value: x, child: Text('$x%')))
+                .toList(),
+            onChanged: (value) {
+              if (value != null) {
+                setState(() => _snplDownPaymentPercent = value);
+              }
+            },
+          ),
+          DropdownButtonFormField<int>(
+            initialValue: _snplIntervalDays,
+            decoration: InputDecoration(
+              labelText: ar
+                  ? 'الفاصل بالأيام (إجمالي المدة لا يتجاوز 14 يومًا)'
+                  : 'Days between installments (maximum 14-day schedule)',
+            ),
+            items: [1, 2, 3, 7]
+                .where((x) => x * (_snplInstallmentCount - 1) <= 14)
+                .map((x) => DropdownMenuItem(value: x, child: Text('$x')))
+                .toList(),
+            onChanged: (value) {
+              if (value != null) setState(() => _snplIntervalDays = value);
+            },
+          ),
+          for (final item in _snplSchedule)
+            ListTile(
+              dense: true,
+              title: Text(
+                ar
+                    ? 'القسط ${item['sequenceNumber']}'
+                    : 'Installment ${item['sequenceNumber']}',
+              ),
+              subtitle: Text(
+                '${((item['amountMinor'] as num) / 100).toStringAsFixed(2)} EGP • ${item['dueAtUtc']}',
+              ),
+            ),
+        ],
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
+  Widget _bankSelector(bool ar, {required bool first}) {
+    final bankId = first ? _firstBankId : _secondBankId;
+    final productId = first ? _firstProductId : _secondProductId;
+    final bankItems = _bankDirectory;
+    final products = bankItems
+        .where((x) => x['id'] == bankId)
+        .expand(
+          (x) => (x['cardProducts'] as List? ?? [])
+              .whereType<Map<String, dynamic>>(),
+        )
+        .toList();
+    return Column(
+      children: [
+        DropdownButtonFormField<int>(
+          key: ValueKey('bank-$first-$bankId'),
+          initialValue: bankItems.any((x) => x['id'] == bankId) ? bankId : null,
+          decoration: InputDecoration(
+            labelText: ar
+                ? (first ? 'بنك البطاقة الأولى' : 'بنك البطاقة الثانية')
+                : (first ? 'First card bank' : 'Second card bank'),
+          ),
+          items: bankItems
+              .map(
+                (x) => DropdownMenuItem<int>(
+                  value: x['id'] as int,
+                  child: Text(
+                    ar
+                        ? x['bankNameArabic'] as String
+                        : x['bankNameEnglish'] as String,
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: (value) => setState(() {
+            if (first) {
+              _firstBankId = value;
+              _firstProductId = null;
+            } else {
+              _secondBankId = value;
+              _secondProductId = null;
+            }
+          }),
+        ),
+        DropdownButtonFormField<int>(
+          key: ValueKey('product-$first-$bankId-$productId'),
+          initialValue: products.any((x) => x['id'] == productId)
+              ? productId
+              : null,
+          decoration: InputDecoration(
+            labelText: ar ? 'مُنتج البطاقة' : 'Card product',
+          ),
+          items: products
+              .map(
+                (x) => DropdownMenuItem<int>(
+                  value: x['id'] as int,
+                  child: Text(
+                    ar
+                        ? x['cardProductNameAr'] as String
+                        : x['cardProductNameEn'] as String,
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: (value) => setState(() {
+            if (first) {
+              _firstProductId = value;
+            } else {
+              _secondProductId = value;
+            }
+          }),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _loadBankDirectory() async {
+    if (_loadingBanks || _bankDirectory.isNotEmpty) return;
+    final repo = widget.store.checkout;
+    if (repo == null) return;
+    setState(() => _loadingBanks = true);
+    try {
+      final banks = await repo.egyptianBanks();
+      if (mounted) {
+        setState(() {
+          _bankDirectory = banks;
+          _loadingBanks = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _bankDirectory = [];
+          _loadingBanks = false;
+        });
+      }
+    }
+  }
+
+  int? _minorUnits(String text) {
+    final normalized = text.trim().replaceAll(',', '.');
+    if (!RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(normalized)) return null;
+    final parts = normalized.split('.');
+    final whole = int.tryParse(parts.first);
+    final fraction = int.tryParse(
+      (parts.length == 1 ? '' : parts.last).padRight(2, '0'),
+    );
+    if (whole == null || fraction == null) return null;
+    final minor = whole * 100 + fraction;
+    return minor > 0 ? minor : null;
   }
 
   // --- VALIDATORS ---

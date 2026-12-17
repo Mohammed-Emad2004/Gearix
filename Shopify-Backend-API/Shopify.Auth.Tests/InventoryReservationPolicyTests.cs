@@ -101,18 +101,18 @@ public sealed class InventoryReservationPolicyTests
         for (var i = 0; i < 100; i++)
         {
             var a = Attempt();
-            a.Order = new Order { UserId = a.UserId, InventoryReservationExpiresAt = Now.AddMinutes(-1) };
+            a.Order = new Order { Id = i + 1, UserId = a.UserId, InventoryReservationExpiresAt = Now.AddMinutes(-1) };
             db.PaymentAttempts.Add(a);
         }
-        var eligible = new Order { UserId = "buyer", InventoryReservationExpiresAt = Now };
+        var eligible = new Order { Id = 101, UserId = "buyer", InventoryReservationExpiresAt = Now };
         db.Orders.Add(eligible);
-        db.Orders.Add(new Order { PaymentStatus = PaymentStatuses.RequiresReview, InventoryReservationExpiresAt = Now });
-        db.Orders.Add(new Order { InventoryReservationExpiresAt = Now.AddMinutes(1) });
+        db.Orders.Add(new Order { Id = 102, PaymentStatus = PaymentStatuses.RequiresReview, InventoryReservationExpiresAt = Now });
+        db.Orders.Add(new Order { Id = 103, InventoryReservationExpiresAt = Now.AddMinutes(1) });
         await db.SaveChangesAsync();
         var query = InventoryReservationPolicy.DueBatch(InventoryReservationPolicy.ReleasableOrders(db, true), Now);
         Assert.Equal(eligible.Id, Assert.Single(await query.ToListAsync()));
         for (var i = 0; i < 101; i++)
-            db.Orders.Add(new Order { InventoryReservationExpiresAt = Now });
+            db.Orders.Add(new Order { Id = 104 + i, InventoryReservationExpiresAt = Now });
         await db.SaveChangesAsync();
         var batch = await query.ToListAsync();
         Assert.Equal(100, batch.Count);

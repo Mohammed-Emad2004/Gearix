@@ -30,12 +30,18 @@ void main() {
   int? statusError;
   String? orderErrorCode;
   bool wrongReference = false;
+  bool installmentCanPay = true;
+  int installmentPosts = 0;
+  bool partialSettlement = false;
   setUp(() {
     statusError = null;
     delayedDraftRead = null;
     capturedDraft = null;
     orderErrorCode = null;
     wrongReference = false;
+    installmentCanPay = true;
+    installmentPosts = 0;
+    partialSettlement = false;
     wrongSession = false;
     wrongOrder = false;
     fulfillment = true;
@@ -58,6 +64,72 @@ void main() {
         expect(r.headers['Authorization'], 'Bearer synthetic');
         Object json;
         switch ((r.method, r.url.path)) {
+          case ('GET', '/api/orders/88/payment-plan'):
+            json = {
+              'orderId': 88,
+              'paymentPlanId': 'plan-88',
+              'mode': 'Split',
+              'status': 'Active',
+              'currency': 'EGP',
+              'totalAmountMinor': 1350000,
+              'installments': [
+                {
+                  'installmentId': 'leg-1',
+                  'sequenceNumber': 1,
+                  'amountMinor': 500000,
+                  'currency': 'EGP',
+                  'status': 'Paid',
+                  'canPay': false,
+                },
+                {
+                  'installmentId': 'leg-2',
+                  'sequenceNumber': 2,
+                  'amountMinor': 850000,
+                  'currency': 'EGP',
+                  'status': 'Unpaid',
+                  'canPay': installmentCanPay,
+                },
+              ],
+            };
+          case ('POST', '/api/orders/88/installments/leg-2/payment-attempts'):
+            installmentPosts++;
+            expect(r.headers['Idempotency-Key'], isNotEmpty);
+            expect(jsonDecode(r.body), isEmpty);
+            json = {
+              'orderId': 88,
+              'paymentAttemptId': attempt,
+              'checkoutSessionId': session,
+              'hostedCheckoutUrl': hosted,
+            };
+          case ('GET', '/api/orders/21/payment-plan'):
+            json = {
+              'orderId': 21,
+              'paymentPlanId': 'split-plan-21',
+              'mode': 'Split',
+              'status': 'Active',
+              'currency': 'EGP',
+              'totalAmountMinor': 1350000,
+              'installments': [
+                {
+                  'installmentId': 'split-leg-1',
+                  'sequenceNumber': 1,
+                  'amountMinor': 500000,
+                  'currency': 'EGP',
+                  'status': 'Paid',
+                  'displayStatus': 'Paid',
+                  'canPay': false,
+                },
+                {
+                  'installmentId': 'split-leg-2',
+                  'sequenceNumber': 2,
+                  'amountMinor': 850000,
+                  'currency': 'EGP',
+                  'status': 'Unpaid',
+                  'displayStatus': 'Unpaid',
+                  'canPay': true,
+                },
+              ],
+            };
           case ('POST', '/api/orders/quote'):
             expect(jsonDecode(r.body), body);
             json = {
@@ -112,13 +184,15 @@ void main() {
             if (statusError != null) return http.Response('{}', statusError!);
             json = {
               'orderId': wrongOrder ? 22 : 21,
-              'orderTotalMinor': 1900,
-              'confirmedPaidMinor': 1900,
-              'remainingMinor': 0,
+              'orderTotalMinor': partialSettlement ? 1350000 : 1900,
+              'confirmedPaidMinor': partialSettlement ? 500000 : 1900,
+              'remainingMinor': partialSettlement ? 850000 : 0,
               'currency': 'EGP',
               'paymentStatus': paymentStatus,
               'settlement': {
-                'settlementStatus': paymentStatus == 'Paid'
+                'settlementStatus': partialSettlement
+                    ? 'PartiallyPaid'
+                    : paymentStatus == 'Paid'
                     ? 'Paid'
                     : paymentStatus == 'RequiresReview'
                     ? 'RequiresReview'
@@ -128,13 +202,16 @@ void main() {
                     ? 'Failed'
                     : 'Processing',
                 'requiresReview': paymentStatus == 'RequiresReview',
-                'verificationSource': paymentStatus == 'Paid'
+                'verificationSource': partialSettlement
+                    ? 'Provider'
+                    : paymentStatus == 'Paid'
                     ? (webhook
                           ? 'ProviderAndWebhook'
                           : 'ProviderReconciliation')
                     : 'None',
-                'providerPaymentVerified': paymentStatus == 'Paid',
-                'canInitiatePayment': false,
+                'providerPaymentVerified':
+                    paymentStatus == 'Paid' || partialSettlement,
+                'canInitiatePayment': partialSettlement,
                 if (!omitFulfillment)
                   'canFulfill': malformedFulfillment
                       ? 'true'
@@ -147,7 +224,7 @@ void main() {
                 {
                   'type': 'Charge',
                   'status': 'Succeeded',
-                  'amountMinor': 1900,
+                  'amountMinor': partialSettlement ? 500000 : 1900,
                   'currency': 'EGP',
                   'paymentAttemptId': attempt,
                   'checkoutSessionId': session,
@@ -184,6 +261,62 @@ void main() {
   });
   Future<Uri> submit() async =>
       repo.submit(owner, () => ownerMatches, body, await repo.quote(body));
+  test(
+    'second Split installment works without prior tab session state',
+    () async {
+      final url = await repo.payPlanInstallment(
+        owner,
+        () => ownerMatches,
+        88,
+        'leg-2',
+      );
+
+      expect(url.host, 'checkout.stripe.com');
+      expect(installmentPosts, 1);
+      final saved = storage.values
+          .where((value) => value.contains('plan-88'))
+          .single;
+      expect(jsonDecode(saved), containsPair('installmentId', 'leg-2'));
+    },
+  );
+
+  test(
+    'parses verified Split partial settlement and exact installment identity',
+    () async {
+      await submit();
+      final key = storage.keys.singleWhere((k) => !k.startsWith('draft:'));
+      final saved = jsonDecode(storage[key]!) as Map<String, dynamic>;
+      storage[key] = jsonEncode({
+        ...saved,
+        'planId': 'split-plan-21',
+        'planMode': 'Split',
+      });
+      partialSettlement = true;
+      fulfillment = false;
+      paymentStatus = 'PartiallyPaid';
+      final result = await repo.status(owner, session: session, cancel: false);
+
+      expect(result?.state, CheckoutState.partial);
+      expect(result?.orderId, 21);
+      expect(result?.orderTotalMinor, 1350000);
+      expect(result?.confirmedPaidMinor, 500000);
+      expect(result?.remainingMinor, 850000);
+      expect(result?.installments.map((x) => x.installmentId), [
+        'split-leg-1',
+        'split-leg-2',
+      ]);
+      expect(result?.nextPayableInstallment?.installmentId, 'split-leg-2');
+    },
+  );
+
+  test('already settled or non-payable installment is not posted', () async {
+    installmentCanPay = false;
+    await expectLater(
+      repo.payPlanInstallment(owner, () => ownerMatches, 88, 'leg-2'),
+      throwsA(same(CheckoutRepository.invalid)),
+    );
+    expect(installmentPosts, 0);
+  });
   test(
     'uncertain payment retries use stable and distinct order and attempt keys',
     () async {

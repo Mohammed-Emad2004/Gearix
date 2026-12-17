@@ -1554,5 +1554,15 @@
   "adminStorefront": "Storefront",
   "adminSignInRequired": "Sign in with an authorized administrative account to open the dashboard.",
   "adminUnpaid": "Unpaid",
-  "adminPartiallyPaid": "Partially paid"
+  "adminPartiallyPaid": "Partially paid",
+  "adminPaymentPlansTab": "Payment plans",
+  "adminNoPaymentPlans": "No payment plans found.",
+  "adminInstallments": "installments",
+  "adminNotificationHistory": "Notification history",
+  "adminNoNotifications": "No notifications recorded.",
+  "adminNotificationAttempts": "Attempts",
+  "adminResendNotification": "Queue resend",
+  "adminNotificationQueued": "Notification queued for delivery.",
+  "adminCancelPlan": "Cancel payment plan",
+  "adminCancelReason": "Reason (at least 10 characters)"
 }

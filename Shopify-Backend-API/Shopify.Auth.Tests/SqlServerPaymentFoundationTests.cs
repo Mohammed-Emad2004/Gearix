@@ -52,6 +52,67 @@ public sealed class SqlServerPaymentFoundationTests
 
     [SqlServerFact]
     [Trait("Category", "SqlServerIntegration")]
+    public async Task FullPaymentIsAllowedForLegacySingleAndRejectedForPlanOrders()
+    {
+        var fixtures = new List<(string UserId, int OrderId)>();
+        try
+        {
+            var legacy = await CreateOrderAsync(123m);
+            fixtures.Add(legacy);
+            await using (var db = await NewDbAsync())
+            {
+                var registration = await new PaymentRepository(db).RegisterFullPaymentAttemptAsync(
+                    legacy.UserId, legacy.OrderId, "Stripe", new string('L', 64), "FULL_ORDER_EGP_V1", SqlTestDatabase.Now, default);
+                Assert.Equal(12_300L, registration.Attempt.AmountMinor);
+            }
+
+            foreach (var mode in new[] { "Split", "Snpl" })
+            {
+                var fixture = await CreateOrderAsync(123m, mode);
+                fixtures.Add(fixture);
+                await using var db = await NewDbAsync();
+                var exception = await Assert.ThrowsAsync<PaymentServiceException>(() =>
+                    new PaymentRepository(db).RegisterFullPaymentAttemptAsync(fixture.UserId, fixture.OrderId,
+                        "Stripe", Guid.NewGuid().ToString("N").PadRight(64, 'A')[..64], "FULL_ORDER_EGP_V1", SqlTestDatabase.Now, default));
+                Assert.Equal(System.Net.HttpStatusCode.Conflict, exception.StatusCode);
+                Assert.Equal("payment_plan_installment_required", exception.Code);
+                Assert.Empty(await db.PaymentAttempts.Where(x => x.OrderId == fixture.OrderId).ToListAsync());
+            }
+
+            var inconsistent = await CreateOrderAsync(123m, "Single");
+            fixtures.Add(inconsistent);
+            var planId = Guid.NewGuid();
+            await using (var db = await NewDbAsync())
+            {
+                db.PaymentPlans.Add(new PaymentPlan
+                {
+                    Id = planId, OrderId = inconsistent.OrderId, UserId = inconsistent.UserId,
+                    PlanType = PaymentPlanTypes.ScheduledSnpl, Status = PaymentPlanStatuses.Active,
+                    TotalAmountMinor = 12_300, CurrencyCode = "EGP", InstallmentCount = 2,
+                    ExpiresAtUtc = SqlTestDatabase.Now.AddDays(2), CreatedAtUtc = SqlTestDatabase.Now,
+                    UpdatedAtUtc = SqlTestDatabase.Now
+                });
+                await db.SaveChangesAsync();
+                var order = await db.Orders.SingleAsync(x => x.Id == inconsistent.OrderId);
+                order.PaymentMode = null; // Deliberately inconsistent metadata: the plan pointer still wins.
+                order.ActivePaymentPlanId = planId;
+                await db.SaveChangesAsync();
+                var exception = await Assert.ThrowsAsync<PaymentServiceException>(() =>
+                    new PaymentRepository(db).RegisterFullPaymentAttemptAsync(inconsistent.UserId, inconsistent.OrderId,
+                        "Stripe", new string('P', 64), "FULL_ORDER_EGP_V1", SqlTestDatabase.Now, default));
+                Assert.Equal(System.Net.HttpStatusCode.Conflict, exception.StatusCode);
+                Assert.Equal("payment_plan_installment_required", exception.Code);
+                Assert.Empty(await db.PaymentAttempts.Where(x => x.OrderId == inconsistent.OrderId).ToListAsync());
+            }
+        }
+        finally
+        {
+            foreach (var fixture in fixtures) await DeleteOrderAsync(fixture.UserId, fixture.OrderId);
+        }
+    }
+
+    [SqlServerFact]
+    [Trait("Category", "SqlServerIntegration")]
     public async Task ActivePaymentAttemptSerializesAgainstCancellationAndKeepsReservation()
     {
         var (userId, orderId) = await CreateOrderAsync(275m);
@@ -127,7 +188,7 @@ public sealed class SqlServerPaymentFoundationTests
 
     private static int _ready;
 
-    private static async Task<(string UserId, int OrderId)> CreateOrderAsync(decimal amount)
+    private static async Task<(string UserId, int OrderId)> CreateOrderAsync(decimal amount, string? paymentMode = null)
     {
         await using var db = await NewDbAsync();
         var token = Guid.NewGuid().ToString("N");
@@ -144,6 +205,7 @@ public sealed class SqlServerPaymentFoundationTests
             PaymentStatus = PaymentStatuses.Unpaid, CurrencyCode = "EGP", TotalAmount = amount,
             SubtotalAmount = amount, DiscountAmount = 0m, ShippingAmount = 0m, TaxAmount = 0m,
             InventoryReservationExpiresAt = SqlTestDatabase.Now.AddMinutes(30),
+            PaymentMode = paymentMode,
             CustomerNameSnapshot = "Synthetic Payment Test", CustomerEmailSnapshot = userId + "@example.invalid"
         };
         db.Orders.Add(order);
@@ -154,6 +216,10 @@ public sealed class SqlServerPaymentFoundationTests
     private static async Task DeleteOrderAsync(string userId, int orderId)
     {
         await using var db = await NewDbAsync();
+        await db.Orders.Where(x => x.Id == orderId).ExecuteUpdateAsync(u =>
+            u.SetProperty(x => x.ActivePaymentPlanId, (Guid?)null));
+        await db.PaymentPlanInstallments.Where(x => x.OrderId == orderId).ExecuteDeleteAsync();
+        await db.PaymentPlans.Where(x => x.OrderId == orderId).ExecuteDeleteAsync();
         db.PaymentWebhookEvents.RemoveRange(db.PaymentWebhookEvents.Where(x => x.PaymentAttempt != null && x.PaymentAttempt.OrderId == orderId || db.PaymentAttempts.Any(a => a.OrderId == orderId && a.ProviderCheckoutSessionReference == x.ProviderObjectReference)));
         db.PaymentTransactions.RemoveRange(db.PaymentTransactions.Where(x => x.OrderId == orderId));
         db.PaymentAttempts.RemoveRange(db.PaymentAttempts.Where(x => x.OrderId == orderId));

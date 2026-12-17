@@ -8,9 +8,11 @@ namespace Shopify.Application.Services;
 
 public sealed class PaymentService(IPaymentRepository repository, IPaymentGateway gateway,
     PaymentGatewayOptions options, TimeProvider? timeProvider = null,
-    PaymentLifecycleMetrics? metrics = null, IRefundWebhookHandler? refundWebhookHandler = null) : IPaymentService
+    PaymentLifecycleMetrics? metrics = null, IRefundWebhookHandler? refundWebhookHandler = null,
+    MultiPaymentOptions? multiPaymentOptions = null) : IPaymentService
 {
     private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
+    private readonly MultiPaymentOptions _multiPayment = multiPaymentOptions ?? new();
 
     public async Task<PaymentAttemptResponse> CreateFullPaymentAttemptAsync(string userId, int orderId,
         string idempotencyKey, CancellationToken cancellationToken)
@@ -51,6 +53,67 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
         {
             await repository.MarkAttemptUnknownAsync(attempt.Id, exception.SafeCategory, _clock.GetUtcNow().UtcDateTime, CancellationToken.None, attempt.Version);
             throw new PaymentServiceException(HttpStatusCode.BadGateway, "Payment status is being verified. Check payment history before trying again.");
+        }
+    }
+
+    public async Task<PaymentAttemptResponse> CreateInstallmentPaymentAttemptAsync(string userId, int orderId,
+        Guid installmentId, string idempotencyKey, CancellationToken cancellationToken)
+    {
+        EnsureAvailable();
+        if (!_multiPayment.Enabled)
+            throw new PaymentServiceException(HttpStatusCode.ServiceUnavailable, "Multi-Payment is not enabled.", "multi_payment_unavailable");
+        if (string.IsNullOrWhiteSpace(userId) || orderId <= 0 || installmentId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(idempotencyKey) || idempotencyKey.Length > 128)
+            throw new PaymentServiceException(HttpStatusCode.BadRequest, "A valid idempotency key and installment are required.");
+
+        var planType = await repository.GetInstallmentPlanTypeAsync(userId, orderId, installmentId, cancellationToken);
+        if (planType is null)
+            throw new PaymentServiceException(HttpStatusCode.NotFound, "Installment was not found.");
+        if (planType == PaymentPlanTypes.SplitTwoCard && !_multiPayment.SplitEnabled ||
+            planType == PaymentPlanTypes.ScheduledSnpl && !_multiPayment.SnplEnabled)
+            throw new PaymentServiceException(HttpStatusCode.ServiceUnavailable,
+                "The selected payment-plan type is not enabled.", "payment_plan_unavailable");
+
+        var keyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            userId + "\n" + orderId + "\n" + installmentId.ToString("D") + "\n" + idempotencyKey.Trim())));
+        var fingerprint = "INSTALLMENT_EGP_V1:" + installmentId.ToString("N");
+        var now = _clock.GetUtcNow().UtcDateTime;
+        var registration = await repository.RegisterInstallmentPaymentAttemptAsync(userId, orderId, installmentId,
+            gateway.Provider, keyHash, fingerprint, now, cancellationToken);
+        var attempt = registration.Attempt;
+        if (PaymentStateMachine.Closed(attempt.Status) || attempt.Status == "NeedsReview")
+            return ToResponse(attempt, null);
+        if (attempt.CheckoutSessionReference is not null)
+            return await ValidatedResponseAsync(attempt, cancellationToken);
+        if (registration.Existing)
+            throw new PaymentServiceException(HttpStatusCode.Conflict,
+                "Payment outcome requires reconciliation before another provider request.", "installment_payment_unknown");
+        if (attempt.PaymentPlanId is not Guid planId || attempt.PaymentPlanInstallmentId != installmentId)
+            throw new PaymentServiceException(HttpStatusCode.Conflict, "Installment ownership could not be verified.");
+
+        var expiresAt = DateTime.SpecifyKind(attempt.CreatedAtUtc, DateTimeKind.Utc).AddMinutes(options.SessionLifetimeMinutes);
+        try
+        {
+            var session = await gateway.CreateCheckoutSessionAsync(new GatewayCheckoutRequest(
+                attempt.Id, orderId, attempt.AmountMinor, attempt.CurrencyCode, attempt.ProviderIdempotencyKey,
+                RequireUrl(options.SuccessUrl), RequireUrl(options.CancelUrl), expiresAt, planId, installmentId), cancellationToken);
+            await PersistValidatedAsync(attempt, session, cancellationToken);
+            var saved = await repository.GetAttemptAsync(userId, orderId, attempt.Id, cancellationToken) ?? throw NotFound();
+            return ValidatedResponse(saved, session);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            await repository.MarkAttemptUnknownAsync(attempt.Id, "ProviderTimeout", _clock.GetUtcNow().UtcDateTime,
+                CancellationToken.None, attempt.Version);
+            throw new PaymentServiceException(HttpStatusCode.GatewayTimeout,
+                "Payment status is being verified. Check payment history before trying again.");
+        }
+        catch (PaymentGatewayException exception)
+        {
+            await repository.MarkAttemptUnknownAsync(attempt.Id, exception.SafeCategory, _clock.GetUtcNow().UtcDateTime,
+                CancellationToken.None, attempt.Version);
+            throw new PaymentServiceException(HttpStatusCode.BadGateway,
+                "Payment status is being verified. Check payment history before trying again.");
         }
     }
 
@@ -156,7 +219,8 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
             correlated = new(claim.Provider, claim.ProviderEventId, claim.EventType, "PersistedSignedEvent",
                 false, claim.ProviderObjectReference, "checkout.session", attempt.Id, attempt.OrderId,
                 IntentReference: session.PaymentIntentReference, Amount: session.AmountTotalMinor,
-                Currency: session.CurrencyCode, ObjectStatus: session.SessionStatus, PaymentStatus: session.PaymentStatus);
+                Currency: session.CurrencyCode, ObjectStatus: session.SessionStatus, PaymentStatus: session.PaymentStatus,
+                PaymentPlanId: session.PaymentPlanId, PaymentPlanInstallmentId: session.PaymentPlanInstallmentId);
         }
         else if (claim.EventType.StartsWith("payment_intent.", StringComparison.Ordinal))
         {
@@ -191,7 +255,8 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
             correlated = new(claim.Provider, claim.ProviderEventId, claim.EventType, "PersistedSignedEvent",
                 false, claim.ProviderObjectReference, "payment_intent", attempt.Id, attempt.OrderId,
                 IntentReference: intent.PaymentIntentReference, Amount: intent.AmountMinor, Currency: intent.CurrencyCode,
-                ObjectStatus: intent.Status, Received: intent.AmountReceivedMinor);
+                ObjectStatus: intent.Status, Received: intent.AmountReceivedMinor,
+                PaymentPlanId: intent.PaymentPlanId, PaymentPlanInstallmentId: intent.PaymentPlanInstallmentId);
         }
         else throw new PaymentWebhookReviewException("UnsupportedEventType");
 

@@ -13,6 +13,10 @@ namespace Shopify.Api.Controllers;
 [RequestSizeLimit(32 * 1024)]
 public sealed class OrdersController(IOrderCheckoutService checkout, ILogger<OrdersController> logger) : ControllerBase
 {
+    [HttpPost("snpl-preview")]
+    public async Task<IActionResult> SnplPreview([FromBody] SnplPreviewRequest request, CancellationToken cancellationToken) =>
+        await ExecuteSafely(async () => Ok(await checkout.PreviewSnplAsync(GetUserId(), request, cancellationToken)));
+
     [HttpPost("quote")]
     [ProducesResponseType<CheckoutQuoteResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Quote([FromBody] OrderCheckoutRequest request, CancellationToken cancellationToken)
@@ -54,6 +58,14 @@ public sealed class OrdersController(IOrderCheckoutService checkout, ILogger<Ord
             return order is null ? NotFound() : Ok(order);
         });
     }
+
+    [HttpGet("{orderId:int:min(1)}/payment-plan")]
+    public async Task<IActionResult> GetPaymentPlan(int orderId, CancellationToken cancellationToken) =>
+        await ExecuteSafely(async () =>
+        {
+            var result = await checkout.GetPaymentPlanAsync(GetUserId(), orderId, cancellationToken);
+            return result is null ? NotFound() : Ok(result);
+        });
 
     [HttpPost("{orderId:int:min(1)}/cancel")]
     [ProducesResponseType<OrderSummaryResponse>(StatusCodes.Status200OK)]

@@ -23,7 +23,7 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
-  late int _tab = widget.initialTab.clamp(0, 3);
+  late int _tab = widget.initialTab.clamp(0, 4);
   String? _ordersPaymentPreset;
   String? _ordersRefundPreset;
 
@@ -53,8 +53,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             title: l10n.adminDashboard,
             message: l10n.adminSignInRequired,
             actionLabel: l10n.authSignIn,
-            onAction: () =>
-                Navigator.pushNamedAndRemoveUntil(context, AppRoutes.signIn, (_) => false),
+            onAction: () => Navigator.pushNamedAndRemoveUntil(
+              context,
+              AppRoutes.signIn,
+              (_) => false,
+            ),
           );
         }
         if (!widget.store.canAccessAdminDashboard ||
@@ -64,8 +67,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             title: l10n.adminDashboard,
             message: l10n.refundForbidden,
             actionLabel: l10n.adminStorefront,
-            onAction: () =>
-                Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false),
+            onAction: () => Navigator.pushNamedAndRemoveUntil(
+              context,
+              AppRoutes.home,
+              (_) => false,
+            ),
           );
         }
 
@@ -84,6 +90,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           _PermissionsTab(repository: widget.store.adminDashboard!),
           _AuditTab(repository: widget.store.adminDashboard!),
+          _PaymentPlansTab(
+            repository: widget.store.adminDashboard!,
+            canWrite: widget.store.canWriteRefunds,
+          ),
         ];
 
         final destinations = [
@@ -91,6 +101,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           (Icons.receipt_long_outlined, l10n.adminOrdersTab),
           (Icons.admin_panel_settings_outlined, l10n.adminPermissionsTab),
           (Icons.history_edu_outlined, l10n.adminAuditTab),
+          (Icons.payments_outlined, l10n.adminPaymentPlansTab),
         ];
 
         return Scaffold(
@@ -117,8 +128,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
             actions: [
               TextButton.icon(
-                onPressed: () =>
-                    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false),
+                onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  AppRoutes.home,
+                  (_) => false,
+                ),
                 icon: const Icon(Icons.storefront_outlined),
                 label: Text(l10n.adminStorefront),
               ),
@@ -200,7 +214,8 @@ class _RestrictedState extends StatelessWidget {
 class _OverviewTab extends StatefulWidget {
   const _OverviewTab({required this.repository, required this.onOpenOrders});
   final AdminDashboardRepository repository;
-  final void Function({String? paymentStatus, String? refundStatus}) onOpenOrders;
+  final void Function({String? paymentStatus, String? refundStatus})
+  onOpenOrders;
 
   @override
   State<_OverviewTab> createState() => _OverviewTabState();
@@ -225,9 +240,27 @@ class _OverviewTabState extends State<_OverviewTab> {
         }
         final data = snapshot.requireData;
         final cards = [
-          (l10n.adminTotalOrders, data.totalOrders, Icons.receipt_long, 'All', 'All'),
-          (l10n.adminPaidOrders, data.paidOrders, Icons.check_circle_outline, 'Paid', 'All'),
-          (l10n.adminUnpaidOrders, data.unpaidOrders, Icons.hourglass_empty, 'Unpaid', 'All'),
+          (
+            l10n.adminTotalOrders,
+            data.totalOrders,
+            Icons.receipt_long,
+            'All',
+            'All',
+          ),
+          (
+            l10n.adminPaidOrders,
+            data.paidOrders,
+            Icons.check_circle_outline,
+            'Paid',
+            'All',
+          ),
+          (
+            l10n.adminUnpaidOrders,
+            data.unpaidOrders,
+            Icons.hourglass_empty,
+            'Unpaid',
+            'All',
+          ),
           (
             l10n.adminPartiallyRefundedOrders,
             data.partiallyRefundedOrders,
@@ -235,7 +268,13 @@ class _OverviewTabState extends State<_OverviewTab> {
             'PartiallyRefunded',
             'All',
           ),
-          (l10n.adminRefundedOrders, data.refundedOrders, Icons.currency_exchange, 'Refunded', 'All'),
+          (
+            l10n.adminRefundedOrders,
+            data.refundedOrders,
+            Icons.currency_exchange,
+            'Refunded',
+            'All',
+          ),
           (
             l10n.adminRequiresReviewOrders,
             data.requiresReviewOrders,
@@ -308,9 +347,9 @@ class _OverviewTabState extends State<_OverviewTab> {
                                 const SizedBox(height: 10),
                                 Text(
                                   '${card.$2}',
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.headlineMedium,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium,
                                 ),
                                 const SizedBox(height: 4),
                                 Text(card.$1),
@@ -474,15 +513,20 @@ class _OrdersTabState extends State<_OrdersTab> {
                     labelText: l10n.refundPaymentFilter,
                     isDense: true,
                   ),
-                  items: const [
-                    'All',
-                    'Unpaid',
-                    'PartiallyPaid',
-                    'Paid',
-                    'PartiallyRefunded',
-                    'Refunded',
-                    'RequiresReview',
-                  ].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+                  items:
+                      const [
+                            'All',
+                            'Unpaid',
+                            'PartiallyPaid',
+                            'Paid',
+                            'PartiallyRefunded',
+                            'Refunded',
+                            'RequiresReview',
+                          ]
+                          .map(
+                            (v) => DropdownMenuItem(value: v, child: Text(v)),
+                          )
+                          .toList(),
                   onChanged: (v) {
                     if (v != null) {
                       _payment = v;
@@ -500,17 +544,22 @@ class _OrdersTabState extends State<_OrdersTab> {
                     labelText: l10n.refundStateFilter,
                     isDense: true,
                   ),
-                  items: const [
-                    'All',
-                    'Pending',
-                    'Reserved',
-                    'Dispatching',
-                    'Unknown',
-                    'Succeeded',
-                    'Failed',
-                    'Canceled',
-                    'NeedsReview',
-                  ].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+                  items:
+                      const [
+                            'All',
+                            'Pending',
+                            'Reserved',
+                            'Dispatching',
+                            'Unknown',
+                            'Succeeded',
+                            'Failed',
+                            'Canceled',
+                            'NeedsReview',
+                          ]
+                          .map(
+                            (v) => DropdownMenuItem(value: v, child: Text(v)),
+                          )
+                          .toList(),
                   onChanged: (v) {
                     if (v != null) {
                       _refund = v;
@@ -528,16 +577,21 @@ class _OrdersTabState extends State<_OrdersTab> {
                     labelText: l10n.adminFulfillmentFilter,
                     isDense: true,
                   ),
-                  items: const [
-                    'All',
-                    'PendingPayment',
-                    'Confirmed',
-                    'Processing',
-                    'Shipped',
-                    'Delivered',
-                    'Cancelled',
-                    'Expired',
-                  ].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+                  items:
+                      const [
+                            'All',
+                            'PendingPayment',
+                            'Confirmed',
+                            'Processing',
+                            'Shipped',
+                            'Delivered',
+                            'Cancelled',
+                            'Expired',
+                          ]
+                          .map(
+                            (v) => DropdownMenuItem(value: v, child: Text(v)),
+                          )
+                          .toList(),
                   onChanged: (v) {
                     if (v != null) {
                       _fulfillment = v;
@@ -640,7 +694,8 @@ class _OrdersTabState extends State<_OrdersTab> {
                               MaterialPageRoute<void>(
                                 builder: (_) => AdminOrderDetailScreen(
                                   orderId: o.id,
-                                  dashboardRepository: widget.dashboardRepository,
+                                  dashboardRepository:
+                                      widget.dashboardRepository,
                                   refundsRepository: widget.refundsRepository,
                                 ),
                               ),
@@ -687,6 +742,219 @@ class _OrdersTabState extends State<_OrdersTab> {
       ],
     );
   }
+}
+
+class _PaymentPlansTab extends StatefulWidget {
+  const _PaymentPlansTab({required this.repository, required this.canWrite});
+  final AdminDashboardRepository repository;
+  final bool canWrite;
+  @override
+  State<_PaymentPlansTab> createState() => _PaymentPlansTabState();
+}
+
+class _PaymentPlansTabState extends State<_PaymentPlansTab> {
+  late Future<List<AdminPaymentPlan>> _load = widget.repository
+      .getPaymentPlans();
+  final Set<String> _expanded = {};
+  final Map<String, Future<List<AdminPaymentNotification>>> _notifications = {};
+  void _refresh() =>
+      setState(() => _load = widget.repository.getPaymentPlans());
+
+  Future<void> _cancel(AdminPaymentPlan plan) async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.adminCancelPlan),
+        content: TextField(
+          controller: controller,
+          minLines: 2,
+          maxLines: 4,
+          decoration: InputDecoration(
+            labelText: context.l10n.adminCancelReason,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l10n.refundCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: Text(context.l10n.adminCancelPlan),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (reason == null || reason.length < 10) {
+      return;
+    }
+    try {
+      await widget.repository.cancelPaymentPlan(plan.orderId, reason);
+      if (!mounted) {
+        return;
+      }
+      _refresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
+      }
+    }
+  }
+
+  Future<void> _resend(AdminPaymentNotification notice) async {
+    try {
+      await widget.repository.resendPaymentNotification(notice.id);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.adminNotificationQueued)),
+      );
+      _notifications.clear();
+      setState(() {});
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return FutureBuilder<List<AdminPaymentPlan>>(
+      future: _load,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return _ErrorRetry(error: snapshot.error, onRetry: _refresh);
+        }
+        final plans = snapshot.data ?? const <AdminPaymentPlan>[];
+        if (plans.isEmpty) return Center(child: Text(l10n.adminNoPaymentPlans));
+        return RefreshIndicator(
+          onRefresh: () async => _refresh(),
+          child: ListView(
+            padding: const EdgeInsets.all(14),
+            children: [
+              for (final plan in plans)
+                Card(
+                  child: ExpansionTile(
+                    key: PageStorageKey(plan.id),
+                    title: Text(
+                      'Order #${plan.orderId} · ${plan.mode} · ${plan.status}',
+                    ),
+                    subtitle: Text(
+                      '${(plan.totalAmountMinor / 100).toStringAsFixed(2)} ${plan.currency} · ${plan.installments.length} ${l10n.adminInstallments} · ${plan.expiresAtUtc.toLocal()}',
+                    ),
+                    onExpansionChanged: (open) => setState(() {
+                      if (open) {
+                        _expanded.add(plan.id);
+                        _notifications.putIfAbsent(
+                          plan.id,
+                          () => widget.repository.getPaymentNotifications(
+                            plan.id,
+                          ),
+                        );
+                      } else {
+                        _expanded.remove(plan.id);
+                      }
+                    }),
+                    children: [
+                      for (final installment in plan.installments)
+                        ListTile(
+                          dense: true,
+                          title: Text(
+                            '#${installment.sequence} ${installment.kind} · ${installment.displayStatus}',
+                          ),
+                          subtitle: Text(
+                            '${(installment.amountMinor / 100).toStringAsFixed(2)} ${installment.currency} · ${installment.dueAtUtc.toLocal()} · ${installment.status}',
+                          ),
+                        ),
+                      if (_expanded.contains(plan.id))
+                        _NotificationHistory(
+                          future:
+                              _notifications[plan.id] ??
+                              Future.value(const <AdminPaymentNotification>[]),
+                          canWrite: widget.canWrite,
+                          onResend: _resend,
+                        ),
+                      if (widget.canWrite && plan.status == 'Active')
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: () => _cancel(plan),
+                            icon: const Icon(Icons.cancel_outlined),
+                            label: Text(l10n.adminCancelPlan),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _NotificationHistory extends StatelessWidget {
+  const _NotificationHistory({
+    required this.future,
+    required this.canWrite,
+    required this.onResend,
+  });
+  final Future<List<AdminPaymentNotification>> future;
+  final bool canWrite;
+  final ValueChanged<AdminPaymentNotification> onResend;
+  @override
+  Widget build(
+    BuildContext context,
+  ) => FutureBuilder<List<AdminPaymentNotification>>(
+    future: future,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const LinearProgressIndicator();
+      }
+      if (snapshot.hasError) {
+        return ListTile(title: Text(context.l10n.refundLoadError));
+      }
+      final rows = snapshot.data ?? const <AdminPaymentNotification>[];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(context.l10n.adminNotificationHistory),
+          ),
+          if (rows.isEmpty)
+            ListTile(title: Text(context.l10n.adminNoNotifications)),
+          for (final row in rows)
+            ListTile(
+              dense: true,
+              title: Text('${row.type} · ${row.status}'),
+              subtitle: Text(
+                '${row.maskedEmail} · ${context.l10n.adminNotificationAttempts}: ${row.attemptCount} · ${row.sentAtUtc?.toLocal() ?? row.scheduledAtUtc.toLocal()}${row.providerMessageId == null ? '' : ' · ${row.providerMessageId}'}${row.safeErrorCode == null ? '' : ' · ${row.safeErrorCode}'}',
+              ),
+              trailing:
+                  canWrite && row.status != 'Sent' && row.status != 'Canceled'
+                  ? IconButton(
+                      tooltip: context.l10n.adminResendNotification,
+                      onPressed: () => onResend(row),
+                      icon: const Icon(Icons.replay),
+                    )
+                  : null,
+            ),
+        ],
+      );
+    },
+  );
 }
 
 class _PermissionsTab extends StatefulWidget {

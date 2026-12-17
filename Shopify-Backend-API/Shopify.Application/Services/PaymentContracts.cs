@@ -41,6 +41,8 @@ public sealed class PaymentGatewayException(string safeCategory) : Exception("Pa
 public interface IPaymentService
 {
     Task<PaymentAttemptResponse> CreateFullPaymentAttemptAsync(string userId, int orderId, string idempotencyKey, CancellationToken cancellationToken);
+    Task<PaymentAttemptResponse> CreateInstallmentPaymentAttemptAsync(string userId, int orderId, Guid installmentId, string idempotencyKey, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Installment payment attempts are not supported by this service implementation.");
     Task<PaymentAttemptResponse?> GetAttemptAsync(string userId, int orderId, Guid attemptId, CancellationToken cancellationToken);
     Task<PaymentHistoryResponse?> GetHistoryAsync(string userId, int orderId, CancellationToken cancellationToken);
     Task<PaymentAttemptResponse> ReconcileAsync(string userId, int orderId, Guid attemptId, CancellationToken cancellationToken);
@@ -64,6 +66,12 @@ public interface IPaymentRepository
 {
     Task<PaymentAttemptRegistration> RegisterFullPaymentAttemptAsync(
         string userId, int orderId, string provider, string keyHash, string requestFingerprint, DateTime nowUtc, CancellationToken cancellationToken);
+    Task<PaymentAttemptRegistration> RegisterInstallmentPaymentAttemptAsync(
+        string userId, int orderId, Guid installmentId, string provider, string keyHash, string requestFingerprint,
+        DateTime nowUtc, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Installment payment attempts are not supported by this repository implementation.");
+    Task<string?> GetInstallmentPlanTypeAsync(string userId, int orderId, Guid installmentId, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Installment payment plans are not supported by this repository implementation.");
     Task<PaymentAttemptRecord?> GetAttemptAsync(string userId, int orderId, Guid attemptId, CancellationToken cancellationToken);
     Task<PaymentAttemptRecord?> GetAttemptForReconciliationAsync(Guid attemptId, CancellationToken cancellationToken);
     Task<PaymentAttemptRecord?> FindAttemptForWebhookAsync(Guid? attemptId, string? checkoutSessionReference, string? paymentIntentReference, CancellationToken cancellationToken);
@@ -144,7 +152,8 @@ public sealed record PaymentAttemptRecord(
     DateTime? LastReconciliationAtUtc,
     DateTime? NextReconciliationAtUtc,
     int ReconciliationAttempts,
-    string? SafeFailureCategory, byte[]? Version = null);
+    string? SafeFailureCategory, byte[]? Version = null, Guid? PaymentPlanInstallmentId = null,
+    Guid? PaymentPlanId = null);
 
 public sealed record GatewayCheckoutRequest(
     Guid PaymentAttemptId,
@@ -154,7 +163,9 @@ public sealed record GatewayCheckoutRequest(
     string ProviderIdempotencyKey,
     string SuccessUrl,
     string CancelUrl,
-    DateTime ExpiresAtUtc);
+    DateTime ExpiresAtUtc,
+    Guid? PaymentPlanId = null,
+    Guid? PaymentPlanInstallmentId = null);
 
 public sealed record GatewayCheckoutSession(
     string Provider,
@@ -171,7 +182,8 @@ public sealed record GatewayCheckoutSession(
     bool IsLiveMode,
     DateTime? ExpiresAtUtc,
     DateTime? ProviderUpdatedAtUtc, int? OrderId = null, string? Mode = null,
-    byte[]? ExpectedVersion = null, VerifiedPaymentWebhook? Event = null);
+    byte[]? ExpectedVersion = null, VerifiedPaymentWebhook? Event = null,
+    Guid? PaymentPlanId = null, Guid? PaymentPlanInstallmentId = null);
 
 public sealed record GatewayPaymentIntent(
     string Provider,
@@ -184,7 +196,8 @@ public sealed record GatewayPaymentIntent(
     bool IsLiveMode,
     DateTime? ProviderUpdatedAtUtc, int? OrderId = null,
     DateTime? ProviderCreatedAtUtc = null,
-    DateTime? ProviderCollectedAtUtc = null);
+    DateTime? ProviderCollectedAtUtc = null,
+    Guid? PaymentPlanId = null, Guid? PaymentPlanInstallmentId = null);
 
 public sealed record VerifiedPaymentWebhook(
     string Provider,
@@ -197,7 +210,8 @@ public sealed record VerifiedPaymentWebhook(
     Guid? PaymentAttemptId, int? OrderId = null, string? Account = null,
     string? IntentReference = null, long? Amount = null, string? Currency = null,
     string? ObjectStatus = null, string? PaymentStatus = null, long? Received = null,
-    string? RefundRequestId = null);
+    string? RefundRequestId = null, Guid? PaymentPlanId = null,
+    Guid? PaymentPlanInstallmentId = null);
 
 public sealed record PaymentWebhookRegistration(Guid WebhookEventId, bool AlreadyProcessed, bool IsDuplicate, bool IsConflict = false);
 // VerifiedPaymentAttemptId/OrderId/IntentReference are the correlation metadata preserved

@@ -12,6 +12,13 @@ namespace Shopify.Api.Controllers;
 [Authorize]
 public sealed class PaymentsController(IPaymentService payments, ILogger<PaymentsController> logger) : ControllerBase
 {
+    [HttpPost("installments/{installmentId:guid}/payment-attempts")]
+    [RequestSizeLimit(4096)]
+    public async Task<IActionResult> CreateInstallmentAttempt(int orderId, Guid installmentId,
+        [FromHeader(Name = "Idempotency-Key")] string? key, CancellationToken cancellationToken) =>
+        await ExecuteAsync(async () => Ok(await payments.CreateInstallmentPaymentAttemptAsync(
+            UserId(), orderId, installmentId, key ?? string.Empty, cancellationToken)));
+
     [HttpPost("payment-attempts")]
     [RequestSizeLimit(4096)]
     public async Task<IActionResult> CreateAttempt(int orderId, CancellationToken cancellationToken)

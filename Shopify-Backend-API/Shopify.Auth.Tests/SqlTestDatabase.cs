@@ -21,10 +21,22 @@ internal static class SqlTestDatabase
         public override DateTimeOffset GetUtcNow() => new(Now);
     }
 
+    private static string ExpectedDatabase
+    {
+        get
+        {
+            var run = Environment.GetEnvironmentVariable("GEARIX_ISOLATED_TEST_RUN");
+            if (run == null) return Name;
+            Assert.True(Guid.TryParseExact(run, "N", out var id), "Invalid private fixture identifier.");
+            return $"GearixLifecycleTest_{id:N}";
+        }
+    }
+
     internal static string ValidateConnection(string? raw)
     {
         var cs = new SqlConnectionStringBuilder(raw);
-        Assert.Equal(Name, cs.InitialCatalog);
+        var expectedDatabase = ExpectedDatabase;
+        Assert.Equal(expectedDatabase, cs.InitialCatalog);
         Assert.True(cs.IntegratedSecurity && cs.Encrypt && cs.TrustServerCertificate);
         Assert.True(string.IsNullOrEmpty(cs.AttachDBFilename) && !cs.UserInstance);
         Assert.True(string.IsNullOrEmpty(cs.UserID) && string.IsNullOrEmpty(cs.Password));
@@ -49,8 +61,16 @@ internal static class SqlTestDatabase
             await db.Database.OpenConnectionAsync();
             await using var command = db.Database.GetDbConnection().CreateCommand();
             command.CommandText = "SELECT DB_NAME() WHERE SERVERPROPERTY('MachineName') = HOST_NAME() AND DATABASEPROPERTYEX(DB_NAME(), 'Status') = 'ONLINE'";
-            Assert.Equal(Name, (string?)await command.ExecuteScalarAsync());
-            Assert.Contains("20261204222301_AddSecurePaymentFoundation", await db.Database.GetAppliedMigrationsAsync());
+            Assert.Equal(ExpectedDatabase, (string?)await command.ExecuteScalarAsync());
+            if (ExpectedDatabase == Name)
+                Assert.Contains("20261204222301_AddSecurePaymentFoundation", await db.Database.GetAppliedMigrationsAsync());
+            else
+            {
+                // Private fixtures use the current model's CREATE script without migration history.
+                command.CommandText = "SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo') " +
+                    "AND name IN ('PaymentPlans','PaymentPlanInstallments','PaymentAttempts','PaymentTransactions','PaymentRefundRequests','PaymentNotifications')";
+                Assert.Equal(6, (int)(await command.ExecuteScalarAsync())!);
+            }
             return db;
         }
         catch { await db.DisposeAsync(); throw; }

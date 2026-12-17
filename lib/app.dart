@@ -78,7 +78,7 @@ class _GearixAppState extends State<GearixApp> {
     Widget buildScreen(BuildContext routeContext) {
       void openCart() => _navigatorKey.currentState?.pushNamed(AppRoutes.cart);
 
-      final routeName = settings.name ?? '';
+      final routeName = AppRoutes.normalizeBrowserRoute(settings.name);
       switch (routeName.split('?').first) {
         case AppRoutes.checkoutSuccess:
           return StripeReturnScreen.success(routeName, store: _store);
@@ -176,7 +176,7 @@ class _GearixAppState extends State<GearixApp> {
       AppRoutes.deals,
       AppRoutes.cart,
       AppRoutes.account,
-    }.contains(settings.name);
+    }.contains(AppRoutes.normalizeBrowserRoute(settings.name));
     return PageRouteBuilder<dynamic>(
       settings: settings,
       pageBuilder: (routeContext, animation, secondaryAnimation) =>

@@ -5668,6 +5668,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Partially paid'**
   String get adminPartiallyPaid;
+
+  /// No description provided for @adminPaymentPlansTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment plans'**
+  String get adminPaymentPlansTab;
+
+  /// No description provided for @adminNoPaymentPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment plans found.'**
+  String get adminNoPaymentPlans;
+
+  /// No description provided for @adminInstallments.
+  ///
+  /// In en, this message translates to:
+  /// **'installments'**
+  String get adminInstallments;
+
+  /// No description provided for @adminNotificationHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification history'**
+  String get adminNotificationHistory;
+
+  /// No description provided for @adminNoNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications recorded.'**
+  String get adminNoNotifications;
+
+  /// No description provided for @adminNotificationAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempts'**
+  String get adminNotificationAttempts;
+
+  /// No description provided for @adminResendNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue resend'**
+  String get adminResendNotification;
+
+  /// No description provided for @adminNotificationQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification queued for delivery.'**
+  String get adminNotificationQueued;
+
+  /// No description provided for @adminCancelPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel payment plan'**
+  String get adminCancelPlan;
+
+  /// No description provided for @adminCancelReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (at least 10 characters)'**
+  String get adminCancelReason;
 }
 
 class _AppLocalizationsDelegate

@@ -14,6 +14,12 @@ public interface IOrderCheckoutService
 {
     Task<CheckoutQuoteResponse> CreateQuoteAsync(string userId, OrderCheckoutRequest request, CancellationToken cancellationToken);
     Task<OrderSummaryResponse> CreateOrderAsync(string userId, string idempotencyKey, CreateOrderRequest request, CancellationToken cancellationToken);
+    Task<SnplPreviewResponse> PreviewSnplAsync(string userId, SnplPreviewRequest request, CancellationToken cancellationToken);
+    Task<PaymentPlanResponse?> GetPaymentPlanAsync(string userId, int orderId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PaymentPlanResponse>> GetAdminPaymentPlansAsync(int limit, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Administrative payment-plan listing is unavailable.");
+    Task<PaymentPlanResponse?> CancelPaymentPlanAsync(int orderId, string reason, DateTime nowUtc, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Administrative payment-plan cancellation is unavailable.");
     Task<PagedOrdersResponse> GetOrdersAsync(string userId, int page, int pageSize, CancellationToken cancellationToken);
     Task<OrderSummaryResponse?> GetOrderAsync(string userId, int orderId, CancellationToken cancellationToken);
     Task<OrderSummaryResponse> CancelOrderAsync(string userId, int orderId, CancellationToken cancellationToken);
@@ -28,7 +34,25 @@ public sealed record CheckoutCalculation(
     decimal Tax,
     decimal Total,
     string Currency,
-    string? PromotionCode);
+    string? PromotionCode,
+    PaymentPlanCheckout? PaymentPlan = null);
+
+public sealed record PaymentPlanCheckout(string PlanType, int InstallmentCount, int? IntervalDays,
+    DateTime ExpiresAtUtc, IReadOnlyList<PaymentPlanInstallmentCheckout> Installments);
+public sealed record PaymentPlanInstallmentCheckout(int SequenceNumber, string Kind, long AmountMinor,
+    DateTime DueAtUtc, DateTime? GraceEndsAtUtc, int? DeclaredBankId, int? DeclaredBankProductId);
+
+public sealed record SnplPreviewRequest(IReadOnlyList<OrderLineRequest> Items, string ShippingOptionId,
+    string? PromotionCode, int InstallmentCount, int DownPaymentPercent, int IntervalDays);
+public sealed record SnplPreviewResponse(long OrderTotalMinor, string Currency,
+    IReadOnlyList<ScheduledInstallmentAmount> Installments);
+public sealed record PaymentPlanResponse(Guid PaymentPlanId, int OrderId, string Mode, string Status,
+    long TotalAmountMinor, string Currency, DateTime ExpiresAtUtc,
+    IReadOnlyList<PaymentPlanInstallmentResponse> Installments);
+public sealed record PaymentPlanInstallmentResponse(Guid InstallmentId, int SequenceNumber, string Kind,
+    long AmountMinor, string Currency, DateTime DueAtUtc, DateTime? GraceEndsAtUtc, string Status,
+    string DisplayStatus, int? DeclaredBankId, int? DeclaredBankProductId, DateTime? PaidAtUtc,
+    bool CanPay = false, string? ActiveAttemptStatus = null);
 
 public interface ICheckoutQuoteTokenService
 {
@@ -39,6 +63,12 @@ public interface ICheckoutQuoteTokenService
 public interface IOrderCheckoutRepository
 {
     Task<IReadOnlyList<CheckoutLineSnapshot>> LoadLinesAsync(IReadOnlyList<OrderLineRequest> items, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<int, int>> GetBankProductOwnersAsync(IReadOnlyList<int> productIds, CancellationToken cancellationToken);
+    Task<PaymentPlanResponse?> GetPaymentPlanAsync(string userId, int orderId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PaymentPlanResponse>> GetAdminPaymentPlansAsync(int limit, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Administrative payment-plan listing is unavailable.");
+    Task<PaymentPlanResponse?> CancelPaymentPlanAsync(int orderId, string reason, DateTime nowUtc, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Administrative payment-plan cancellation is unavailable.");
     Task<OrderSummaryResponse?> FindIdempotentOrderAsync(string userId, string idempotencyKey, string requestFingerprint, CancellationToken cancellationToken);
     Task<OrderSummaryResponse> CreateOrderAtomicallyAsync(string userId, string idempotencyKey, string requestFingerprint, CheckoutCalculation calculation, OrderCheckoutRequest request, DateTime nowUtc, DateTime reservationExpiresAtUtc, CancellationToken cancellationToken);
     Task<PagedOrdersResponse> GetOrdersAsync(string userId, int page, int pageSize, CancellationToken cancellationToken);

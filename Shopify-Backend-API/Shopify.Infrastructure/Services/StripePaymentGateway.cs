@@ -30,33 +30,44 @@ public sealed class StripePaymentGateway(StripeSecrets secrets, PaymentGatewayOp
         string? objectRef = null;
         string? objectType = null;
         Guid? attemptId = null;
+        Guid? paymentPlanId = null;
+        Guid? paymentPlanInstallmentId = null;
         if (ev.Data?.Object is Session session)
         {
             objectRef = session.Id; objectType = "checkout.session";
             if (session.Metadata?.TryGetValue("gearix_payment_attempt_id", out var sessionAttempt) == true && Guid.TryParse(sessionAttempt, out var parsed)) attemptId = parsed;
+            paymentPlanId = MetadataGuid(session.Metadata, "gearix_payment_plan_id");
+            paymentPlanInstallmentId = MetadataGuid(session.Metadata, "gearix_payment_plan_installment_id");
         }
         else if (ev.Data?.Object is PaymentIntent intent)
         {
             objectRef = intent.Id; objectType = "payment_intent";
             if (intent.Metadata?.TryGetValue("gearix_payment_attempt_id", out var intentAttempt) == true && Guid.TryParse(intentAttempt, out var parsed)) attemptId = parsed;
+            paymentPlanId = MetadataGuid(intent.Metadata, "gearix_payment_plan_id");
+            paymentPlanInstallmentId = MetadataGuid(intent.Metadata, "gearix_payment_plan_installment_id");
         }
         else if (ev.Data?.Object is Stripe.Refund refund)
         {
             objectRef = refund.Id; objectType = "refund";
         }
         var result = new VerifiedPaymentWebhook("Stripe", ev.Id, ev.Type, ev.ApiVersion ?? "",
-            ev.Livemode, objectRef, objectType, attemptId, Account: ev.Account);
+            ev.Livemode, objectRef, objectType, attemptId, Account: ev.Account,
+            PaymentPlanId: paymentPlanId, PaymentPlanInstallmentId: paymentPlanInstallmentId);
         return ev.Data?.Object switch
         {
             Session s when s.Mode == "payment" && !s.Livemode => result with
             {
                 OrderId = OrderId(s.Metadata), IntentReference = s.PaymentIntentId, Amount = s.AmountTotal,
-                Currency = s.Currency?.ToUpperInvariant(), ObjectStatus = s.Status, PaymentStatus = s.PaymentStatus
+                Currency = s.Currency?.ToUpperInvariant(), ObjectStatus = s.Status, PaymentStatus = s.PaymentStatus,
+                PaymentPlanId = MetadataGuid(s.Metadata, "gearix_payment_plan_id"),
+                PaymentPlanInstallmentId = MetadataGuid(s.Metadata, "gearix_payment_plan_installment_id")
             },
             PaymentIntent p when !p.Livemode => result with
             {
                 OrderId = OrderId(p.Metadata), IntentReference = p.Id, Amount = p.Amount,
-                Currency = p.Currency?.ToUpperInvariant(), ObjectStatus = p.Status, Received = p.AmountReceived
+                Currency = p.Currency?.ToUpperInvariant(), ObjectStatus = p.Status, Received = p.AmountReceived,
+                PaymentPlanId = MetadataGuid(p.Metadata, "gearix_payment_plan_id"),
+                PaymentPlanInstallmentId = MetadataGuid(p.Metadata, "gearix_payment_plan_installment_id")
             },
             Stripe.Refund r when secrets.SecretKey?.StartsWith("sk_test_", StringComparison.Ordinal) == true ||
                 secrets.SecretKey?.StartsWith("rk_test_", StringComparison.Ordinal) == true => result with
@@ -70,6 +81,14 @@ public sealed class StripePaymentGateway(StripeSecrets secrets, PaymentGatewayOp
 
     public async Task<GatewayCheckoutSession> CreateCheckoutSessionAsync(GatewayCheckoutRequest request, CancellationToken cancellationToken)
     {
+        var metadata = new Dictionary<string, string>
+        {
+            ["gearix_payment_attempt_id"] = request.PaymentAttemptId.ToString("D"),
+            ["gearix_order_id"] = request.OrderId.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        };
+        if (request.PaymentPlanId is Guid planId) metadata["gearix_payment_plan_id"] = planId.ToString("D");
+        if (request.PaymentPlanInstallmentId is Guid installmentId)
+            metadata["gearix_payment_plan_installment_id"] = installmentId.ToString("D");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(options.RequestTimeoutSeconds));
         var service = new SessionService(_client);
@@ -82,18 +101,10 @@ public sealed class StripePaymentGateway(StripeSecrets secrets, PaymentGatewayOp
             CancelUrl = request.CancelUrl,
             ExpiresAt = request.ExpiresAtUtc,
             AllowPromotionCodes = false,
-            Metadata = new Dictionary<string, string>
-            {
-                ["gearix_payment_attempt_id"] = request.PaymentAttemptId.ToString("D"),
-                ["gearix_order_id"] = request.OrderId.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            },
+            Metadata = metadata,
             PaymentIntentData = new SessionPaymentIntentDataOptions
             {
-                Metadata = new Dictionary<string, string>
-                {
-                    ["gearix_payment_attempt_id"] = request.PaymentAttemptId.ToString("D"),
-                    ["gearix_order_id"] = request.OrderId.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                }
+                Metadata = metadata
             },
             LineItems =
             [
@@ -153,7 +164,8 @@ public sealed class StripePaymentGateway(StripeSecrets secrets, PaymentGatewayOp
         catch (HttpRequestException) { throw new PaymentGatewayException("ProviderUnavailable"); }
         Guid? attempt = pi.Metadata?.TryGetValue("gearix_payment_attempt_id", out var text) == true && Guid.TryParse(text, out var id) ? id : null;
         return new("Stripe", pi.Id, attempt, pi.Amount, pi.AmountReceived, pi.Currency.ToUpperInvariant(), pi.Status,
-            pi.Livemode, null, OrderId(pi.Metadata), pi.Created, null);
+            pi.Livemode, null, OrderId(pi.Metadata), pi.Created, null,
+            MetadataGuid(pi.Metadata, "gearix_payment_plan_id"), MetadataGuid(pi.Metadata, "gearix_payment_plan_installment_id"));
     }
 
     private static int? OrderId(Dictionary<string, string>? metadata) =>
@@ -161,11 +173,16 @@ public sealed class StripePaymentGateway(StripeSecrets secrets, PaymentGatewayOp
         int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var id)
             ? id : null;
 
+    private static Guid? MetadataGuid(Dictionary<string, string>? metadata, string key) =>
+        metadata?.TryGetValue(key, out var text) == true && Guid.TryParse(text, out var value) ? value : null;
+
     private static GatewayCheckoutSession Map(Session x)
     {
         Guid? attempt = x.Metadata?.TryGetValue("gearix_payment_attempt_id", out var text) == true && Guid.TryParse(text, out var id) ? id : null;
         return new("Stripe", x.Id, x.PaymentIntentId, x.Url, attempt, x.AmountTotal ?? 0,
             (x.Currency ?? "").ToUpperInvariant(), x.Status ?? "", x.PaymentStatus ?? "",
-            null, 0, x.Livemode, x.ExpiresAt, x.Created, OrderId(x.Metadata), x.Mode);
+            null, 0, x.Livemode, x.ExpiresAt, x.Created, OrderId(x.Metadata), x.Mode,
+            PaymentPlanId: MetadataGuid(x.Metadata, "gearix_payment_plan_id"),
+            PaymentPlanInstallmentId: MetadataGuid(x.Metadata, "gearix_payment_plan_installment_id"));
     }
 }

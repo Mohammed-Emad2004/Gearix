@@ -81,13 +81,23 @@ function Get-GearixConfiguration {
 function Get-IsolatedConnectionString {
     param([string]$ConnectionString)
     if ([string]::IsNullOrWhiteSpace($ConnectionString)) { throw 'ConnectionStrings:CS is missing.' }
-    try { $cs = [System.Data.SqlClient.SqlConnectionStringBuilder]::new($ConnectionString) }
+    # System.Data.SqlClient.SqlConnectionStringBuilder on Windows PowerShell/.NET 9
+    # does not expose ContextConnection as a CLR property. Parse generic keywords first
+    # so the existing context-connection prohibition remains explicit and provider-safe.
+    try {
+        $raw = [System.Data.Common.DbConnectionStringBuilder]::new()
+        $raw.ConnectionString = $ConnectionString
+        if ($raw.ContainsKey('Context Connection')) {
+            throw 'Context connections are not allowed for local Gearix database operations.'
+        }
+        $cs = [System.Data.SqlClient.SqlConnectionStringBuilder]::new($ConnectionString)
+    }
     catch { throw 'The database connection string is invalid. Contents were not displayed.' }
     if ($cs.InitialCatalog -cne $IsolatedDatabaseName) {
         throw "Refusing database access: Initial Catalog must be exactly $IsolatedDatabaseName."
     }
     if (-not $cs.IntegratedSecurity -or -not $cs.Encrypt -or $cs.AttachDBFilename -or $cs.UserID -or $cs.Password -or
-        $cs.FailoverPartner -or $cs.UserInstance -or $cs.ContextConnection) {
+        $cs.FailoverPartner -or $cs.UserInstance) {
         throw 'Local database access requires Windows Authentication, Encrypt=True, and no attached file, failover partner, user/context connection or SQL credentials.'
     }
     $serverHost = ($cs.DataSource -replace '^(?i:tcp:|np:)', '' -split '[\\,]')[0]

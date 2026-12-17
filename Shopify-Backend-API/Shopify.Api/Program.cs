@@ -1,4 +1,5 @@
 using System;
+using System.Net.Mail;
 using System.Text;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -219,6 +220,12 @@ namespace Shopify.Api
             builder.Services.AddScoped<IOrderCheckoutService, OrderCheckoutService>();
             builder.Services.AddHostedService<OrderReservationExpirationService>();
 
+            builder.Services.Configure<MultiPaymentOptions>(builder.Configuration.GetSection("MultiPayment"));
+            var multiPaymentOptions = builder.Configuration.GetSection("MultiPayment").Get<MultiPaymentOptions>() ?? new MultiPaymentOptions();
+            builder.Services.AddSingleton(multiPaymentOptions);
+            builder.Services.AddScoped<IEgyptianBankDirectoryRepository, EgyptianBankDirectoryRepository>();
+            builder.Services.AddScoped<IPaymentNotificationRepository, PaymentNotificationRepository>();
+
             var paymentOptions = builder.Configuration.GetSection("Payments").Get<PaymentGatewayOptions>() ?? new PaymentGatewayOptions();
             paymentOptions.SchemaReady = bool.TryParse(builder.Configuration["Payments:SchemaReady"], out var paymentSchemaReady) && paymentSchemaReady;
             paymentOptions.SuccessUrl = builder.Configuration["Payments:SuccessUrl"];
@@ -229,6 +236,12 @@ namespace Shopify.Api
                 WebhookSecret = builder.Configuration["Stripe:WebhookSecret"]
             };
             var refundOptions = builder.Configuration.GetSection("Refunds").Get<RefundOptions>() ?? new RefundOptions();
+            var notificationOptions = builder.Configuration.GetSection("PaymentNotifications").Get<PaymentNotificationOptions>() ?? new PaymentNotificationOptions();
+            notificationOptions.EmailProvider = builder.Configuration["PaymentNotifications:EmailProvider"] ?? "DevelopmentFile";
+            notificationOptions.SendGridApiKey = builder.Configuration["PaymentNotifications:SendGrid:ApiKey"];
+            notificationOptions.SendGridFromAddress = builder.Configuration["PaymentNotifications:SendGrid:FromAddress"];
+            notificationOptions.SendGridFromName = builder.Configuration["PaymentNotifications:SendGrid:FromName"];
+            notificationOptions.AllowedRecipientEmail = builder.Configuration["PaymentNotifications:SendGrid:AllowedRecipientEmail"];
             refundOptions.SchemaReady = bool.TryParse(builder.Configuration["Refunds:SchemaReady"], out var refundsSchemaReady) && refundsSchemaReady;
             refundOptions.ExpectedAccountId = builder.Configuration["Stripe:ExpectedAccountId"];
             if (refundOptions.Enabled)
@@ -268,8 +281,38 @@ namespace Shopify.Api
                     paymentOptions.WebhookLeaseSeconds is < 30 or > 300)
                     throw new InvalidOperationException("Payment configuration is incomplete or incompatible; payments remain disabled until corrected.");
             }
+            var notificationWorkerEnabled = multiPaymentOptions.Enabled && multiPaymentOptions.SnplEnabled &&
+                multiPaymentOptions.NotificationsEnabled && paymentOptions.Enabled && paymentOptions.SchemaReady;
+            notificationOptions.Enabled = notificationWorkerEnabled;
+            if (notificationWorkerEnabled)
+            {
+                var developmentFileSelected = string.Equals(notificationOptions.EmailProvider, "DevelopmentFile", StringComparison.OrdinalIgnoreCase);
+                var sendGridSelected = string.Equals(notificationOptions.EmailProvider, "SendGrid", StringComparison.OrdinalIgnoreCase);
+                var sendGridConfigured = !string.IsNullOrWhiteSpace(notificationOptions.SendGridApiKey) &&
+                    MailAddress.TryCreate(notificationOptions.SendGridFromAddress, out var configuredFrom) &&
+                    string.Equals(configuredFrom.Address, notificationOptions.SendGridFromAddress, StringComparison.OrdinalIgnoreCase) &&
+                    MailAddress.TryCreate(notificationOptions.AllowedRecipientEmail, out var configuredRecipient) &&
+                    string.Equals(configuredRecipient.Address, notificationOptions.AllowedRecipientEmail, StringComparison.OrdinalIgnoreCase);
+                if ((!developmentFileSelected || !builder.Environment.IsDevelopment()) &&
+                    (!sendGridSelected || !sendGridConfigured))
+                    throw new InvalidOperationException("Payment notification sender configuration is incomplete or unsafe.");
+                if (notificationOptions.PollIntervalSeconds is < 10 or > 3600 ||
+                    notificationOptions.BatchSize is < 1 or > 100 || notificationOptions.LeaseSeconds is < 30 or > 600 ||
+                    notificationOptions.MaximumAttempts is < 1 or > 12 ||
+                    !Uri.TryCreate(notificationOptions.ClientBaseUrl, UriKind.Absolute, out var notificationClientUri) ||
+                    !string.IsNullOrEmpty(notificationClientUri.UserInfo) || notificationClientUri.Scheme is not ("http" or "https") ||
+                    (!builder.Environment.IsDevelopment() && notificationClientUri.Scheme != Uri.UriSchemeHttps) ||
+                    (builder.Environment.IsDevelopment() && notificationClientUri.Scheme == Uri.UriSchemeHttp && !notificationClientUri.IsLoopback))
+                    throw new InvalidOperationException("Payment notification configuration is incomplete or unsafe.");
+            }
             builder.Services.AddSingleton(paymentOptions);
             builder.Services.AddSingleton(refundOptions);
+            builder.Services.AddSingleton(notificationOptions);
+            if (string.Equals(notificationOptions.EmailProvider, "SendGrid", StringComparison.OrdinalIgnoreCase))
+                builder.Services.AddHttpClient<IEmailSender, SendGridEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(20));
+            else if (builder.Environment.IsDevelopment()) builder.Services.AddSingleton<IEmailSender, DevelopmentFileEmailSender>();
+            else builder.Services.AddSingleton<IEmailSender, DisabledEmailSender>();
+            if (notificationWorkerEnabled) builder.Services.AddHostedService<PaymentNotificationWorker>();
             builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddSingleton<PaymentLifecycleMetrics>();
             builder.Services.AddSingleton(stripeSecrets);

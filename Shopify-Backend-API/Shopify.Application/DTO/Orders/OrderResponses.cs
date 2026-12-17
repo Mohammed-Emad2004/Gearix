@@ -40,7 +40,8 @@ public sealed record OrderSummaryResponse(
     string? ShippingBuilding,
     string ShippingCity,
     string ShippingGovernorate,
-    IReadOnlyList<OrderLineResponse> Items);
+    IReadOnlyList<OrderLineResponse> Items,
+    string? PaymentMode = null);
 
 public sealed record PagedOrdersResponse(
     int Page,

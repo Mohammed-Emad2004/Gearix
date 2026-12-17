@@ -1258,5 +1258,15 @@
   "adminStorefront": "المتجر",
   "adminSignInRequired": "سجّل الدخول بحساب إداري مخوّل لفتح لوحة التحكم.",
   "adminUnpaid": "غير مدفوع",
-  "adminPartiallyPaid": "مدفوع جزئيًا"
+  "adminPartiallyPaid": "مدفوع جزئيًا",
+  "adminPaymentPlansTab": "خطط السداد",
+  "adminNoPaymentPlans": "لا توجد خطط سداد.",
+  "adminInstallments": "أقساط",
+  "adminNotificationHistory": "سجل الإشعارات",
+  "adminNoNotifications": "لا توجد إشعارات مسجلة.",
+  "adminNotificationAttempts": "المحاولات",
+  "adminResendNotification": "إعادة الإرسال إلى قائمة الانتظار",
+  "adminNotificationQueued": "تمت إضافة الإشعار إلى قائمة الإرسال.",
+  "adminCancelPlan": "إلغاء خطة السداد",
+  "adminCancelReason": "السبب (10 أحرف على الأقل)"
 }

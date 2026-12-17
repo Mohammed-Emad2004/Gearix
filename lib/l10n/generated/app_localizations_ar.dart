@@ -3282,4 +3282,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adminPartiallyPaid => 'مدفوع جزئيًا';
+
+  @override
+  String get adminPaymentPlansTab => 'خطط السداد';
+
+  @override
+  String get adminNoPaymentPlans => 'لا توجد خطط سداد.';
+
+  @override
+  String get adminInstallments => 'أقساط';
+
+  @override
+  String get adminNotificationHistory => 'سجل الإشعارات';
+
+  @override
+  String get adminNoNotifications => 'لا توجد إشعارات مسجلة.';
+
+  @override
+  String get adminNotificationAttempts => 'المحاولات';
+
+  @override
+  String get adminResendNotification => 'إعادة الإرسال إلى قائمة الانتظار';
+
+  @override
+  String get adminNotificationQueued => 'تمت إضافة الإشعار إلى قائمة الإرسال.';
+
+  @override
+  String get adminCancelPlan => 'إلغاء خطة السداد';
+
+  @override
+  String get adminCancelReason => 'السبب (10 أحرف على الأقل)';
 }

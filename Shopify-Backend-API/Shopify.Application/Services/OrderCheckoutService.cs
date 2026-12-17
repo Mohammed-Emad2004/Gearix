@@ -9,18 +9,77 @@ namespace Shopify.Application.Services;
 public sealed class OrderCheckoutService(
     IOrderCheckoutRepository repository,
     ICheckoutQuoteTokenService quoteTokens,
-    OrderCheckoutOptions options) : IOrderCheckoutService
+    OrderCheckoutOptions options,
+    MultiPaymentOptions? multiPaymentOptions = null,
+    PaymentScheduleCalculator? scheduleCalculator = null) : IOrderCheckoutService
 {
     private readonly OrderCheckoutOptions _options = options;
+    private readonly MultiPaymentOptions _multiPayment = multiPaymentOptions ?? new();
+    private readonly PaymentScheduleCalculator _schedules = scheduleCalculator ?? new();
 
     public async Task<CheckoutQuoteResponse> CreateQuoteAsync(
         string userId, OrderCheckoutRequest request, CancellationToken cancellationToken)
     {
+        EnsurePaymentPlanEnabled(request.PaymentPlan);
         var (calculation, requestFingerprint, calculationFingerprint) =
             await CalculateAsync(userId, request, cancellationToken);
+        _ = await ValidatePaymentPlanAsync(request.PaymentPlan, calculation, cancellationToken);
         var expiresAt = DateTime.UtcNow.AddMinutes(_options.QuoteLifetimeMinutes);
         var token = quoteTokens.Protect(userId, requestFingerprint, calculationFingerprint, expiresAt);
         return ToQuote(calculation, expiresAt, token);
+    }
+
+    public async Task<SnplPreviewResponse> PreviewSnplAsync(string userId, SnplPreviewRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!_multiPayment.Enabled || !_multiPayment.SnplEnabled)
+            throw new OrderCheckoutException(HttpStatusCode.ServiceUnavailable,
+                "SNPL is not enabled.", "snpl_unavailable");
+        var checkout = new OrderCheckoutRequest
+        {
+            Items = request.Items.ToList(), ShippingOptionId = request.ShippingOptionId,
+            PromotionCode = request.PromotionCode, CustomerName = "Preview", CustomerEmail = "preview@example.invalid",
+            CustomerPhone = "+20000000000", ShippingStreet = "Preview", ShippingCity = "Preview",
+            ShippingGovernorate = "Preview"
+        };
+        var (calculation, _, _) = await CalculateAsync(userId, checkout, cancellationToken);
+        var totalMinor = Shopify.Domain.Entities.Money.ToPaymentMinorUnits(calculation.Total, calculation.Currency);
+        try
+        {
+            var schedule = _schedules.CalculateSnpl(totalMinor, request.InstallmentCount,
+                request.DownPaymentPercent, request.IntervalDays, DateTime.UtcNow);
+            return new(totalMinor, calculation.Currency, schedule);
+        }
+        catch (Exception exception) when (exception is ArgumentException or OverflowException)
+        { throw new OrderCheckoutException(HttpStatusCode.BadRequest, exception.Message, "snpl_schedule_invalid"); }
+    }
+
+    public Task<PaymentPlanResponse?> GetPaymentPlanAsync(string userId, int orderId, CancellationToken cancellationToken) =>
+        repository.GetPaymentPlanAsync(userId, orderId, cancellationToken);
+
+    public Task<IReadOnlyList<PaymentPlanResponse>> GetAdminPaymentPlansAsync(int limit, CancellationToken cancellationToken)
+    {
+        EnsureMultiPaymentEnabled();
+        if (limit is < 1 or > 100)
+            throw new OrderCheckoutException(HttpStatusCode.BadRequest, "Limit must be between 1 and 100.", "invalid_limit");
+        return repository.GetAdminPaymentPlansAsync(limit, cancellationToken);
+    }
+
+    public Task<PaymentPlanResponse?> CancelPaymentPlanAsync(int orderId, string reason, DateTime nowUtc,
+        CancellationToken cancellationToken)
+    {
+        EnsureMultiPaymentEnabled();
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length > 300)
+            throw new OrderCheckoutException(HttpStatusCode.BadRequest,
+                "A cancellation reason of 1 to 300 characters is required.", "invalid_cancellation_reason");
+        return repository.CancelPaymentPlanAsync(orderId, reason.Trim(), nowUtc, cancellationToken);
+    }
+
+    private void EnsureMultiPaymentEnabled()
+    {
+        if (!_multiPayment.Enabled)
+            throw new OrderCheckoutException(HttpStatusCode.ServiceUnavailable,
+                "Multi-Payment is not enabled.", "payment_plan_unavailable");
     }
 
     public async Task<OrderSummaryResponse> CreateOrderAsync(
@@ -49,12 +108,80 @@ public sealed class OrderCheckoutService(
                 "Checkout pricing or details changed. Request a refreshed quote and confirm the new total.",
                 "checkout_quote_changed");
 
+        calculation = await ValidatePaymentPlanAsync(request.PaymentPlan, calculation, cancellationToken);
+
         var reservationMinutes = _options.ReservationMinutes
             ?? throw new InvalidOperationException("Checkout:ReservationMinutes must be configured.");
         var now = DateTime.UtcNow;
         return await repository.CreateOrderAtomicallyAsync(
             userId, idempotencyKey.Trim(), requestFingerprint, calculation, request,
             now, now.AddMinutes(reservationMinutes), cancellationToken);
+    }
+
+    private async Task<CheckoutCalculation> ValidatePaymentPlanAsync(
+        Shopify.Application.DTO.Orders.PaymentPlanRequest? planRequest, CheckoutCalculation calculation,
+        CancellationToken cancellationToken)
+    {
+        if (planRequest is null) return calculation;
+        EnsurePaymentPlanEnabled(planRequest);
+
+        var totalMinor = Shopify.Domain.Entities.Money.ToPaymentMinorUnits(calculation.Total, calculation.Currency);
+        var created = DateTime.UtcNow;
+        if (planRequest.Mode == "Split")
+        {
+            if (planRequest.Leg1 is null || planRequest.Leg2 is null || planRequest.Leg1.DeclaredBankId is null ||
+                planRequest.Leg1.DeclaredBankProductId is null || planRequest.Leg2.DeclaredBankId is null ||
+                planRequest.Leg2.DeclaredBankProductId is null)
+                throw new OrderCheckoutException(HttpStatusCode.BadRequest,
+                    "Both Split legs require customer-declared bank and card product references.", "split_bank_declaration_required");
+            var productBanks = await repository.GetBankProductOwnersAsync(
+                [planRequest.Leg1.DeclaredBankProductId.Value, planRequest.Leg2.DeclaredBankProductId.Value], cancellationToken);
+            try
+            {
+                PaymentScheduleCalculator.ValidateSplit(totalMinor, planRequest.Leg1.AmountMinor, planRequest.Leg2.AmountMinor,
+                    planRequest.Leg1.DeclaredBankId.Value,
+                    productBanks.GetValueOrDefault(planRequest.Leg1.DeclaredBankProductId.Value),
+                    planRequest.Leg2.DeclaredBankId.Value,
+                    productBanks.GetValueOrDefault(planRequest.Leg2.DeclaredBankProductId.Value));
+            }
+            catch (ArgumentException exception)
+            { throw new OrderCheckoutException(HttpStatusCode.BadRequest, exception.Message, "split_plan_invalid"); }
+            return calculation with { PaymentPlan = new PaymentPlanCheckout("SplitTwoCard", 2, null,
+                created.AddMinutes(_multiPayment.SplitWindowMinutes),
+                [new(1, "SplitLeg", planRequest.Leg1.AmountMinor, created, null,
+                     planRequest.Leg1.DeclaredBankId, planRequest.Leg1.DeclaredBankProductId),
+                 new(2, "SplitLeg", planRequest.Leg2.AmountMinor, created, null,
+                     planRequest.Leg2.DeclaredBankId, planRequest.Leg2.DeclaredBankProductId)]) };
+        }
+
+        if (planRequest.InstallmentCount is null || planRequest.IntervalDays is null || planRequest.DownPaymentPercent is null ||
+            planRequest.DownPaymentPercent.Value != decimal.Truncate(planRequest.DownPaymentPercent.Value))
+            throw new OrderCheckoutException(HttpStatusCode.BadRequest, "SNPL schedule parameters are invalid.", "snpl_schedule_invalid");
+        try
+        {
+            var schedule = _schedules.CalculateSnpl(totalMinor, planRequest.InstallmentCount.Value,
+                decimal.ToInt32(planRequest.DownPaymentPercent.Value), planRequest.IntervalDays.Value, created);
+            return calculation with { PaymentPlan = new PaymentPlanCheckout("ScheduledSnpl", schedule.Count,
+                planRequest.IntervalDays.Value, schedule[^1].GraceEndsAtUtc ?? schedule[^1].DueAtUtc,
+                schedule.Select(x => new PaymentPlanInstallmentCheckout(x.SequenceNumber, x.Kind, x.AmountMinor,
+                    x.DueAtUtc, x.GraceEndsAtUtc, null, null)).ToArray()) };
+        }
+        catch (Exception exception) when (exception is ArgumentException or OverflowException)
+        { throw new OrderCheckoutException(HttpStatusCode.BadRequest, exception.Message, "snpl_schedule_invalid"); }
+    }
+
+    private void EnsurePaymentPlanEnabled(Shopify.Application.DTO.Orders.PaymentPlanRequest? planRequest)
+    {
+        if (planRequest is null) return;
+        if (planRequest.Mode is not ("Split" or "Snpl"))
+            throw new OrderCheckoutException(HttpStatusCode.BadRequest,
+                "The requested payment plan is invalid.", "payment_plan_invalid");
+        var enabled = _multiPayment.Enabled && (planRequest.Mode == "Split"
+            ? _multiPayment.SplitEnabled && _multiPayment.BankDirectoryEnabled
+            : _multiPayment.SnplEnabled);
+        if (!enabled)
+            throw new OrderCheckoutException(HttpStatusCode.ServiceUnavailable,
+                "The selected payment plan is not enabled.", "payment_plan_unavailable");
     }
 
     public Task<PagedOrdersResponse> GetOrdersAsync(string userId, int page, int pageSize, CancellationToken cancellationToken)
@@ -186,7 +313,8 @@ public sealed class OrderCheckoutService(
         street = Normalize(request.ShippingStreet),
         building = NormalizeOptional(request.ShippingBuilding),
         city = Normalize(request.ShippingCity),
-        governorate = Normalize(request.ShippingGovernorate)
+        governorate = Normalize(request.ShippingGovernorate),
+        paymentPlan = request.PaymentPlan
     });
     private static string Normalize(string value) => string.Join(' ', value.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries));
     private static string? NormalizeOptional(string? value) => string.IsNullOrWhiteSpace(value) ? null : Normalize(value);

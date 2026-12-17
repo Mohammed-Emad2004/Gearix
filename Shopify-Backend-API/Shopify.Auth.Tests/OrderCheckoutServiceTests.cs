@@ -111,7 +111,55 @@ public sealed class OrderCheckoutServiceTests
         Assert.Equal(first.Total, first.RemainingAmount);
     }
 
-    private static OrderCheckoutService CreateService(FakeCheckoutRepository repository) => new(
+    [Fact]
+    public async Task SplitQuoteIsRejectedWhenMultiPaymentIsDisabled()
+    {
+        var repository = new FakeCheckoutRepository();
+        var service = CreateService(repository, new MultiPaymentOptions { SplitEnabled = true, BankDirectoryEnabled = true });
+        var request = SplitRequest(70_000, 80_000);
+
+        var exception = await Assert.ThrowsAsync<OrderCheckoutException>(() =>
+            service.CreateQuoteAsync("user-1", request, CancellationToken.None));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, exception.StatusCode);
+        Assert.Equal("payment_plan_unavailable", exception.Code);
+        Assert.Equal(0, repository.CreateCalls);
+    }
+
+    [Fact]
+    public async Task SplitQuoteIsRejectedWhenSplitFlagIsDisabled()
+    {
+        var repository = new FakeCheckoutRepository();
+        var service = CreateService(repository, new MultiPaymentOptions { Enabled = true, BankDirectoryEnabled = true });
+        var exception = await Assert.ThrowsAsync<OrderCheckoutException>(() =>
+            service.CreateQuoteAsync("user-1", SplitRequest(70_000, 80_000), CancellationToken.None));
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, exception.StatusCode);
+        Assert.Equal("payment_plan_unavailable", exception.Code);
+    }
+
+    [Fact]
+    public async Task InvalidSplitDistributionIsRejectedDuringQuote()
+    {
+        var service = CreateService(new FakeCheckoutRepository(), EnabledSplitOptions());
+        var exception = await Assert.ThrowsAsync<OrderCheckoutException>(() =>
+            service.CreateQuoteAsync("user-1", SplitRequest(70_000, 70_000), CancellationToken.None));
+        Assert.Equal(HttpStatusCode.BadRequest, exception.StatusCode);
+        Assert.Equal("split_plan_invalid", exception.Code);
+    }
+
+    [Fact]
+    public async Task ValidSplitRequestIsAcceptedByQuoteAndPersistedCalculation()
+    {
+        var repository = new FakeCheckoutRepository();
+        var service = CreateService(repository, EnabledSplitOptions());
+        var request = SplitRequest(70_000, 80_000);
+        var quote = await service.CreateQuoteAsync("user-1", request, CancellationToken.None);
+        var result = await service.CreateOrderAsync("user-1", "split-valid", CreateRequest(request, quote.QuoteToken), CancellationToken.None);
+        Assert.Equal(1, repository.CreateCalls);
+        Assert.Equal("Split", result.PaymentMode);
+    }
+
+    private static OrderCheckoutService CreateService(FakeCheckoutRepository repository, MultiPaymentOptions? multiPayment = null) => new(
         repository, new FakeQuoteTokens(), new OrderCheckoutOptions
         {
             ReservationMinutes = 30,
@@ -122,7 +170,24 @@ public sealed class OrderCheckoutServiceTests
             ExpressShippingAmount = 120m,
             TaxRate = 0m,
             EnableDemoPromotions = true
-        });
+        }, multiPayment);
+
+    private static MultiPaymentOptions EnabledSplitOptions() => new()
+    {
+        Enabled = true, SplitEnabled = true, BankDirectoryEnabled = true
+    };
+
+    private static OrderCheckoutRequest SplitRequest(long first, long second)
+    {
+        var request = Request();
+        request.PaymentPlan = new PaymentPlanRequest
+        {
+            Mode = "Split",
+            Leg1 = new SplitPaymentLegRequest { AmountMinor = first, DeclaredBankId = 1, DeclaredBankProductId = 101 },
+            Leg2 = new SplitPaymentLegRequest { AmountMinor = second, DeclaredBankId = 2, DeclaredBankProductId = 202 }
+        };
+        return request;
+    }
 
     private static OrderCheckoutRequest Request(string? promo = null, string shipping = "standard") => new()
     {
@@ -140,6 +205,7 @@ public sealed class OrderCheckoutServiceTests
 
     private static CreateOrderRequest CreateRequest(OrderCheckoutRequest request, string token) => new()
     {
+        PaymentPlan = request.PaymentPlan,
         Items = request.Items,
         ShippingOptionId = request.ShippingOptionId,
         PromotionCode = request.PromotionCode,
@@ -184,6 +250,10 @@ public sealed class OrderCheckoutServiceTests
         public int CreateCalls { get; private set; }
 
         public Task<IReadOnlyList<CheckoutLineSnapshot>> LoadLinesAsync(IReadOnlyList<OrderLineRequest> items, CancellationToken cancellationToken) => Task.FromResult(Lines);
+        public Task<IReadOnlyDictionary<int, int>> GetBankProductOwnersAsync(IReadOnlyList<int> productIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<int, int>>(new Dictionary<int, int> { [101] = 1, [202] = 2 });
+        public Task<PaymentPlanResponse?> GetPaymentPlanAsync(string userId, int orderId, CancellationToken cancellationToken) =>
+            Task.FromResult<PaymentPlanResponse?>(null);
 
         public Task<OrderSummaryResponse?> FindIdempotentOrderAsync(string userId, string idempotencyKey, string requestFingerprint, CancellationToken cancellationToken)
         {
@@ -201,7 +271,8 @@ public sealed class OrderCheckoutServiceTests
                 calculation.Total, 0m, calculation.Total, reservationExpiresAtUtc,
                 request.CustomerName, request.CustomerEmail, request.CustomerPhone,
                 request.ShippingStreet, request.ShippingBuilding, request.ShippingCity, request.ShippingGovernorate,
-                calculation.Lines.Select(x => new OrderLineResponse(x.ProductId, x.ProductName, x.Quantity, null, x.UnitPrice, x.UnitPrice * x.Quantity)).ToArray());
+                calculation.Lines.Select(x => new OrderLineResponse(x.ProductId, x.ProductName, x.Quantity, null, x.UnitPrice, x.UnitPrice * x.Quantity)).ToArray(),
+                request.PaymentPlan?.Mode);
             _orders[(userId, idempotencyKey)] = (requestFingerprint, order);
             return Task.FromResult(order);
         }

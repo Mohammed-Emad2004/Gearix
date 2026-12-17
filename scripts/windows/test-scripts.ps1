@@ -34,6 +34,7 @@ foreach ($bad in @(
     ($safe + ';AttachDbFilename=synthetic.mdf'),
     ($safe + ';Failover Partner=unrelated-server'),
     ($safe + ';User Instance=True'),
+    ($safe + ';Context Connection=True'),
     ''
 )) {
     Check 'Reject unsafe database configuration without opening a connection' { Must-Throw { Get-IsolatedConnectionString $bad } }

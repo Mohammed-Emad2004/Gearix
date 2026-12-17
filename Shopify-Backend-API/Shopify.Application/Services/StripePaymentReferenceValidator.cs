@@ -10,6 +10,7 @@ public static class StripePaymentReferenceValidator
     {
         if (a.Id == Guid.Empty || a.OrderId <= 0 || s.IsLiveMode || s.Provider != a.Provider ||
             s.OrderId != a.OrderId || s.PaymentAttemptId != a.Id || s.Mode != "payment" ||
+            !PlanIdentity(a, s.PaymentPlanId, s.PaymentPlanInstallmentId) ||
             a.AmountMinor is <= 0 or > 99_999_999 || s.AmountTotalMinor != a.AmountMinor ||
             a.CurrencyCode != "EGP" || s.CurrencyCode != a.CurrencyCode ||
             a.CheckoutSessionReference != null && a.CheckoutSessionReference != s.SessionReference ||
@@ -36,6 +37,7 @@ public static class StripePaymentReferenceValidator
             s.AmountReceivedMinor == 0 && s.PaymentIntentStatus == null;
         return !pi.IsLiveMode && pi.Provider == "Stripe" && pi.Provider == a.Provider &&
             pi.PaymentAttemptId == a.Id && pi.OrderId == a.OrderId &&
+            PlanIdentity(a, pi.PaymentPlanId, pi.PaymentPlanInstallmentId) &&
             pi.PaymentIntentReference == s.PaymentIntentReference && pi.AmountMinor == a.AmountMinor &&
             pi.CurrencyCode == a.CurrencyCode && (s.PaymentIntentStatus == null || s.PaymentIntentStatus == pi.Status) &&
             (s.AmountReceivedMinor == 0 || s.AmountReceivedMinor == pi.AmountReceivedMinor) &&
@@ -54,6 +56,7 @@ public static class StripePaymentReferenceValidator
     {
         if (e.Provider != "Stripe" || a.Provider != e.Provider || e.IsLiveMode || e.Account != null ||
             e.PaymentAttemptId != a.Id || e.OrderId != a.OrderId || e.Amount != a.AmountMinor ||
+            !PlanIdentity(a, e.PaymentPlanId, e.PaymentPlanInstallmentId) ||
             e.Currency != a.CurrencyCode || string.IsNullOrWhiteSpace(e.ProviderEventId) ||
             e.IntentReference != null && a.PaymentIntentReference != null && e.IntentReference != a.PaymentIntentReference)
             return false;
@@ -62,6 +65,11 @@ public static class StripePaymentReferenceValidator
         return e.ObjectType == "payment_intent" && Reference(e.ProviderObjectReference, "pi_") &&
             e.IntentReference == e.ProviderObjectReference;
     }
+
+    private static bool PlanIdentity(PaymentAttemptRecord attempt, Guid? planId, Guid? installmentId) =>
+        attempt.PaymentPlanInstallmentId is Guid expectedInstallment
+            ? attempt.PaymentPlanId is Guid expectedPlan && planId == expectedPlan && installmentId == expectedInstallment
+            : planId is null && installmentId is null;
 
     // Full event validation: identity plus the state the event declares must pair with the
     // object status observed at processing time.

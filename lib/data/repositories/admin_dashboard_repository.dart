@@ -512,13 +512,123 @@ class AdminAuditPage {
   }
 }
 
+class AdminPaymentPlan {
+  const AdminPaymentPlan({
+    required this.id,
+    required this.orderId,
+    required this.mode,
+    required this.status,
+    required this.totalAmountMinor,
+    required this.currency,
+    required this.expiresAtUtc,
+    required this.installments,
+  });
+  final String id;
+  final int orderId;
+  final String mode;
+  final String status;
+  final int totalAmountMinor;
+  final String currency;
+  final DateTime expiresAtUtc;
+  final List<AdminPlanInstallment> installments;
+  factory AdminPaymentPlan.fromJson(Object? value) {
+    final o = _map(value);
+    return AdminPaymentPlan(
+      id: _req<String>(o, 'paymentPlanId'),
+      orderId: _req<int>(o, 'orderId'),
+      mode: _req<String>(o, 'mode'),
+      status: _req<String>(o, 'status'),
+      totalAmountMinor: _req<int>(o, 'totalAmountMinor'),
+      currency: _req<String>(o, 'currency'),
+      expiresAtUtc: _dt(o, 'expiresAtUtc'),
+      installments: List.unmodifiable(
+        _req<List>(o, 'installments').map(AdminPlanInstallment.fromJson),
+      ),
+    );
+  }
+}
+
+class AdminPlanInstallment {
+  const AdminPlanInstallment({
+    required this.sequence,
+    required this.kind,
+    required this.amountMinor,
+    required this.currency,
+    required this.dueAtUtc,
+    required this.status,
+    required this.displayStatus,
+  });
+  final int sequence;
+  final String kind;
+  final int amountMinor;
+  final String currency;
+  final DateTime dueAtUtc;
+  final String status;
+  final String displayStatus;
+  factory AdminPlanInstallment.fromJson(Object? value) {
+    final o = _map(value);
+    return AdminPlanInstallment(
+      sequence: _req<int>(o, 'sequenceNumber'),
+      kind: _req<String>(o, 'kind'),
+      amountMinor: _req<int>(o, 'amountMinor'),
+      currency: _req<String>(o, 'currency'),
+      dueAtUtc: _dt(o, 'dueAtUtc'),
+      status: _req<String>(o, 'status'),
+      displayStatus: _req<String>(o, 'displayStatus'),
+    );
+  }
+}
+
+class AdminPaymentNotification {
+  const AdminPaymentNotification({
+    required this.id,
+    required this.type,
+    required this.status,
+    required this.attemptCount,
+    required this.scheduledAtUtc,
+    required this.createdAtUtc,
+    required this.sentAtUtc,
+    required this.safeErrorCode,
+    required this.providerMessageId,
+    required this.maskedEmail,
+  });
+  final String id;
+  final String type;
+  final String status;
+  final int attemptCount;
+  final DateTime scheduledAtUtc;
+  final DateTime createdAtUtc;
+  final DateTime? sentAtUtc;
+  final String? safeErrorCode;
+  final String? providerMessageId;
+  final String maskedEmail;
+  factory AdminPaymentNotification.fromJson(Object? value) {
+    final o = _map(value);
+    return AdminPaymentNotification(
+      id: _req<String>(o, 'id'),
+      type: _req<String>(o, 'notificationType'),
+      status: _req<String>(o, 'status'),
+      attemptCount: _req<int>(o, 'attemptCount'),
+      scheduledAtUtc: _dt(o, 'scheduledForUtc'),
+      createdAtUtc: _dt(o, 'createdAtUtc'),
+      sentAtUtc: _optDt(o, 'sentAtUtc'),
+      safeErrorCode: o['safeErrorCode'] as String?,
+      providerMessageId: o['providerMessageId'] as String?,
+      maskedEmail: _req<String>(o, 'recipientEmailMasked'),
+    );
+  }
+}
+
 class AdminDashboardRepository {
   const AdminDashboardRepository(this._api);
   final ApiClient _api;
 
   Future<AdminDashboardOverview> getOverview() async =>
       AdminDashboardOverview.fromJson(
-        await _api.getJson('/api/admin/dashboard/overview', authenticated: true),
+        await _api.getJson(
+          '/api/admin/dashboard/overview',
+          authenticated: true,
+        ),
       );
 
   Future<AdminOrderDetail> getOrderDetail(int orderId) async =>
@@ -539,4 +649,38 @@ class AdminDashboardRepository {
       authenticated: true,
     ),
   );
+
+  Future<List<AdminPaymentPlan>> getPaymentPlans() async {
+    final value = await _api.getJson(
+      '/api/admin/payment-plans?limit=100',
+      authenticated: true,
+    );
+    if (value is! List) throw _contractError;
+    return List.unmodifiable(value.map(AdminPaymentPlan.fromJson));
+  }
+
+  Future<List<AdminPaymentNotification>> getPaymentNotifications(
+    String planId,
+  ) async {
+    final value = await _api.getJson(
+      '/api/admin/payment-plans/$planId/notifications?limit=100',
+      authenticated: true,
+    );
+    if (value is! List) throw _contractError;
+    return List.unmodifiable(value.map(AdminPaymentNotification.fromJson));
+  }
+
+  Future<void> resendPaymentNotification(String notificationId) async {
+    await _api.postJson(
+      '/api/admin/payment-notifications/$notificationId/resend',
+      const {},
+      authenticated: true,
+    );
+  }
+
+  Future<void> cancelPaymentPlan(int orderId, String reason) async {
+    await _api.postJson('/api/admin/orders/$orderId/payment-plan/cancel', {
+      'reason': reason,
+    }, authenticated: true);
+  }
 }

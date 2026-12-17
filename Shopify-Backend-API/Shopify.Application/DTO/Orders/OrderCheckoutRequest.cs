@@ -4,6 +4,7 @@ namespace Shopify.Application.DTO.Orders;
 
 public class OrderCheckoutRequest : IValidatableObject
 {
+    public PaymentPlanRequest? PaymentPlan { get; set; }
     [Required, MinLength(1), MaxLength(50)]
     public List<OrderLineRequest> Items { get; set; } = [];
 
@@ -60,4 +61,21 @@ public sealed class CreateOrderRequest : OrderCheckoutRequest
 {
     [Required, StringLength(4096, MinimumLength = 20)]
     public string QuoteToken { get; set; } = string.Empty;
+}
+
+public sealed class PaymentPlanRequest
+{
+    public string Mode { get; set; } = string.Empty;
+    public int? InstallmentCount { get; set; }
+    public int? IntervalDays { get; set; }
+    public decimal? DownPaymentPercent { get; set; }
+    public SplitPaymentLegRequest? Leg1 { get; set; }
+    public SplitPaymentLegRequest? Leg2 { get; set; }
+}
+
+public sealed class SplitPaymentLegRequest
+{
+    public long AmountMinor { get; set; }
+    public int? DeclaredBankId { get; set; }
+    public int? DeclaredBankProductId { get; set; }
 }

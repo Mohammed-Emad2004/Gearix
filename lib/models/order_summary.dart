@@ -79,6 +79,9 @@ class OrderSummary {
               (v) => v.code == o['paymentStatus'],
               orElse: () => throw _invalid,
             ),
+      paymentMode = o['paymentMode'] is String
+          ? o['paymentMode'] as String
+          : null,
       currency = _field<String?>(o, 'currency'),
       subtotal = _optionalMoney(o, 'subtotal'),
       discount = _optionalMoney(o, 'discount'),
@@ -108,6 +111,7 @@ class OrderSummary {
   final DateTime createdAtUtc;
   final Fulfillment status;
   final OrderPayment? paymentStatus;
+  final String? paymentMode;
   final String? currency;
   final num? subtotal,
       discount,

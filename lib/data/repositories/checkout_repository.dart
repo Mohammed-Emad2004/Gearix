@@ -46,7 +46,31 @@ class CheckoutRepository {
     if (_digest(jsonEncode(draft['request'])) != state['fingerprint']) {
       throw invalid;
     }
-    return draft;
+    return {
+      ...draft,
+      'canDiscardSafely':
+          current['orderRequestState'] == 'prepared' &&
+          current['orderId'] == null &&
+          current['attempt'] == null &&
+          current['session'] == null,
+    };
+  }
+
+  /// Discards only a draft proven to have been prepared but never dispatched.
+  /// Legacy and ambiguous states remain locked to their original idempotency key.
+  Future<bool> discardPreparedDraft(String owner) async {
+    final state = _load(owner);
+    if (state == null ||
+        state['finished'] == true ||
+        state['orderRequestState'] != 'prepared' ||
+        state['orderId'] != null ||
+        state['attempt'] != null ||
+        state['session'] != null) {
+      return false;
+    }
+    _save(owner, {...state, 'finished': true});
+    await saveDraft(_slot(owner), null);
+    return true;
   }
 
   final ApiClient api;
@@ -90,6 +114,241 @@ class CheckoutRepository {
     return q;
   }
 
+  Future<List<Map<String, dynamic>>> egyptianBanks() async {
+    final value = await api.getJson(
+      '/api/payments/egyptian-banks',
+      authenticated: true,
+    );
+    if (value is! Map<String, dynamic> ||
+        value['isReferenceOnly'] != true ||
+        value['banks'] is! List) {
+      throw invalid;
+    }
+    return (value['banks'] as List).whereType<Map<String, dynamic>>().toList();
+  }
+
+  Future<Map<String, dynamic>?> paymentPlan(int orderId) async {
+    final value = await api.getJson(
+      '/api/orders/$orderId/payment-plan',
+      authenticated: true,
+    );
+    if (value == null) return null;
+    if (value is! Map<String, dynamic> ||
+        value['orderId'] != orderId ||
+        value['paymentPlanId'] is! String ||
+        value['installments'] is! List) {
+      throw invalid;
+    }
+    return value;
+  }
+
+  Future<Map<String, dynamic>> previewSnpl(
+    Map<String, Object?> request, {
+    required int installmentCount,
+    required int downPaymentPercent,
+    required int intervalDays,
+  }) async {
+    final value = await api.postJson('/api/orders/snpl-preview', {
+      'items': request['items'],
+      'shippingOptionId': request['shippingOptionId'],
+      if (request['promotionCode'] != null)
+        'promotionCode': request['promotionCode'],
+      'installmentCount': installmentCount,
+      'downPaymentPercent': downPaymentPercent,
+      'intervalDays': intervalDays,
+    }, authenticated: true);
+    if (value is! Map<String, dynamic> ||
+        value['currency'] != 'EGP' ||
+        value['orderTotalMinor'] is! int ||
+        value['installments'] is! List) {
+      throw invalid;
+    }
+    return value;
+  }
+
+  Future<InstallmentCheckout> payInstallment(
+    int orderId,
+    String installmentId,
+    String key,
+  ) async {
+    final value = await api.postJson(
+      '/api/orders/$orderId/installments/$installmentId/payment-attempts',
+      const {},
+      authenticated: true,
+      idempotencyKey: key,
+    );
+    if (value is! Map ||
+        value['orderId'] != orderId ||
+        value['paymentAttemptId'] is! String ||
+        value['checkoutSessionId'] is! String ||
+        !RegExp(r'^cs_test_[a-zA-Z0-9]+$')
+            .hasMatch(value['checkoutSessionId'] as String)) {
+      throw invalid;
+    }
+    final uri = Uri.tryParse(value['hostedCheckoutUrl'] as String? ?? '');
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host != 'checkout.stripe.com' ||
+        uri.userInfo.isNotEmpty ||
+        uri.port != 443 ||
+        uri.pathSegments.length != 3 ||
+        !const {'c', 'g'}.contains(uri.pathSegments[0]) ||
+        uri.pathSegments[1] != 'pay' ||
+        uri.pathSegments.last != value['checkoutSessionId']) {
+      throw invalid;
+    }
+    return InstallmentCheckout(
+      uri,
+      value['paymentAttemptId'] as String,
+      value['checkoutSessionId'] as String,
+    );
+  }
+
+  Future<Uri> payPlanInstallment(
+    String owner,
+    bool Function() sameOwner,
+    int orderId,
+    String installmentId,
+  ) async {
+    if (!sameOwner()) throw invalid;
+    final rawPlan = await paymentPlan(orderId);
+    if (!sameOwner()) throw invalid;
+    final plan = _requireActivePlan(rawPlan, orderId);
+    final current = _load(owner);
+    if (current != null &&
+        current['finished'] != true &&
+        current['orderId'] != null &&
+        current['orderId'] != orderId) {
+      throw invalid;
+    }
+    if (current?['planId'] is String &&
+        current!['planId'] != plan['paymentPlanId']) {
+      throw invalid;
+    }
+    final installments = _validatedInstallments(plan);
+    final matches = installments
+        .where((x) => x.installmentId == installmentId)
+        .toList();
+    if (matches.length != 1 || !matches.single.canPay) throw invalid;
+    final selected = matches.single;
+    if (plan['mode'] == 'Split' &&
+        selected.sequenceNumber == 2 &&
+        !installments.any((x) => x.sequenceNumber == 1 && x.status == 'Paid')) {
+      throw invalid;
+    }
+
+    // Keep idempotency per owner/order/installment so Order Details works in a
+    // fresh tab. A response-lost retry reuses its key. A known closed attempt
+    // can rotate to a new key only after the server again reports canPay=true.
+    final keySlot =
+        'gearix.installment.v1.${_digest(owner.toLowerCase())}.$orderId.$installmentId';
+    var key = _key();
+    String? knownAttempt;
+    final stored = read(keySlot);
+    if (stored != null) {
+      try {
+        final record = jsonDecode(stored);
+        if (record is Map<String, dynamic> && record['key'] is String) {
+          key = record['key'] as String;
+          knownAttempt = record['attemptId'] as String?;
+        } else {
+          key = stored;
+        }
+      } on FormatException {
+        key = stored;
+      }
+    }
+    if (knownAttempt != null) key = _key();
+    write(keySlot, jsonEncode({'key': key}));
+    if (!sameOwner()) throw invalid;
+    final result = await payInstallment(orderId, installmentId, key);
+    write(
+      keySlot,
+      jsonEncode({'key': key, 'attemptId': result.paymentAttemptId}),
+    );
+    if (!sameOwner()) throw invalid;
+    final latest = _load(owner);
+    if (latest != null &&
+        latest['finished'] != true &&
+        latest['orderId'] != null &&
+        latest['orderId'] != orderId) {
+      throw invalid;
+    }
+    _save(owner, {
+      ...?latest,
+      'orderId': orderId,
+      'planId': plan['paymentPlanId'],
+      'planMode': plan['mode'],
+      'attempt': result.paymentAttemptId,
+      'session': result.checkoutSessionId,
+      'installmentId': installmentId,
+      'received': false,
+      'paid': false,
+      'finished': false,
+    });
+    return result.uri;
+  }
+
+  Map<String, dynamic> _requireActivePlan(
+    Map<String, dynamic>? plan,
+    int orderId,
+  ) {
+    if (plan == null ||
+        plan['orderId'] != orderId ||
+        plan['paymentPlanId'] is! String ||
+        !const {'Split', 'Snpl'}.contains(plan['mode']) ||
+        plan['status'] != 'Active' ||
+        plan['currency'] != 'EGP' ||
+        plan['totalAmountMinor'] is! int) {
+      throw invalid;
+    }
+    _validatedInstallments(plan);
+    return plan;
+  }
+
+  List<CheckoutPlanInstallment> _validatedInstallments(
+    Map<String, dynamic> plan,
+  ) {
+    final raw = plan['installments'];
+    if (raw is! List || raw.isEmpty) throw invalid;
+    final installments = <CheckoutPlanInstallment>[];
+    for (final value in raw) {
+      if (value is! Map<String, dynamic> ||
+          value['installmentId'] is! String ||
+          value['sequenceNumber'] is! int ||
+          value['amountMinor'] is! int ||
+          value['currency'] != plan['currency'] ||
+          value['status'] is! String ||
+          value['canPay'] is! bool) {
+        throw invalid;
+      }
+      installments.add(
+        CheckoutPlanInstallment(
+          installmentId: value['installmentId'] as String,
+          sequenceNumber: value['sequenceNumber'] as int,
+          amountMinor: value['amountMinor'] as int,
+          currency: value['currency'] as String,
+          status: value['status'] as String,
+          displayStatus:
+              value['displayStatus'] as String? ?? value['status'] as String,
+          canPay: value['canPay'] as bool,
+        ),
+      );
+    }
+    final sequences = installments.map((x) => x.sequenceNumber).toSet();
+    if (sequences.length != installments.length ||
+        installments.any((x) => x.amountMinor <= 0) ||
+        installments.fold<int>(0, (sum, x) => sum + x.amountMinor) !=
+            plan['totalAmountMinor']) {
+      throw invalid;
+    }
+    if (plan['mode'] == 'Split' &&
+        (installments.length != 2 || !sequences.containsAll({1, 2}))) {
+      throw invalid;
+    }
+    return installments;
+  }
+
   Future<Uri> submit(
     String owner,
     bool Function() sameOwner,
@@ -115,6 +374,7 @@ class CheckoutRepository {
           'cart': _digest(jsonEncode(request['items'])),
           'orderKey': _key(),
           'attemptKey': _key(),
+          'orderRequestState': 'prepared',
         };
         _save(owner, state);
       }
@@ -129,6 +389,8 @@ class CheckoutRepository {
         jsonEncode({'request': request, 'quote': quote}),
       );
       if (!sameOwner()) throw invalid;
+      state = {...state, 'orderRequestState': 'sent'};
+      _save(owner, state);
       late final Object? order;
       try {
         order = await api.postJson(
@@ -139,16 +401,23 @@ class CheckoutRepository {
         );
       } on ApiHttpException catch (e) {
         if (!sameOwner()) throw invalid;
-        // These rejections occur after the existing-key lookup and before reservation.
-        if (state['orderId'] == null &&
+        // HTTP validation/availability rejections are definitive. Keep the same
+        // idempotency state for transport failures and other ambiguous outcomes.
+        final knownDefinitiveConflict =
             e.statusCode == 409 &&
             const {
               'checkout_quote_expired',
               'checkout_quote_changed',
               'inventory_unavailable',
-            }.contains(e.code)) {
-          await saveDraft(_slot(owner), null);
+            }.contains(e.code);
+        final definitiveRejection =
+            (e.statusCode >= 400 &&
+                e.statusCode < 500 &&
+                (e.statusCode != 409 || knownDefinitiveConflict)) ||
+            e.statusCode == 503;
+        if (state['orderId'] == null && definitiveRejection) {
           _save(owner, {...state, 'finished': true});
+          await saveDraft(_slot(owner), null);
         }
         rethrow;
       }
@@ -169,12 +438,72 @@ class CheckoutRepository {
           order['paymentStatus'] == 'RequiresReview') {
         throw invalid;
       }
-      final a = await api.postJson(
-        '/api/orders/$id/payment-attempts',
-        {},
-        authenticated: true,
-        idempotencyKey: state['attemptKey'] as String,
-      );
+      late final Object? a;
+      final serverMode = order['paymentMode'];
+      if (serverMode == 'Split' || serverMode == 'Snpl') {
+        final plan = await paymentPlan(id);
+        if (!sameOwner() ||
+            plan == null ||
+            plan['orderId'] != id ||
+            plan['paymentPlanId'] is! String ||
+            plan['totalAmountMinor'] !=
+                ((order['total'] as num) * 100).round() ||
+            plan['currency'] != order['currency'] ||
+            plan['mode'] != serverMode) {
+          throw invalid;
+        }
+        final installments = (plan['installments'] as List)
+            .whereType<Map<String, dynamic>>();
+        final first = installments
+            .where(
+              (x) =>
+                  x['sequenceNumber'] == 1 &&
+                  x['status'] == 'Unpaid' &&
+                  x['canPay'] == true,
+            )
+            .toList();
+        if (first.length != 1 ||
+            first.single['installmentId'] is! String ||
+            installments.fold<int>(
+                  0,
+                  (sum, item) =>
+                      sum +
+                      (item['amountMinor'] is int
+                          ? item['amountMinor'] as int
+                          : -1),
+                ) !=
+                plan['totalAmountMinor']) {
+          throw invalid;
+        }
+        final checkout = await payInstallment(
+          id,
+          first.single['installmentId'] as String,
+          state['attemptKey'] as String,
+        );
+        if (!sameOwner()) throw invalid;
+        state.addAll({
+          'planId': plan['paymentPlanId'],
+          'planMode': plan['mode'],
+          'installmentId': first.single['installmentId'],
+          'attempt': checkout.paymentAttemptId,
+          'session': checkout.checkoutSessionId,
+        });
+        _save(owner, state);
+        return checkout.uri;
+      } else {
+        // A client-requested plan must never be silently downgraded by an
+        // inconsistent server response into a full-order charge.
+        if (request['paymentPlan'] != null ||
+            (serverMode != null && serverMode != 'Single')) {
+          throw invalid;
+        }
+        a = await api.postJson(
+          '/api/orders/$id/payment-attempts',
+          {},
+          authenticated: true,
+          idempotencyKey: state['attemptKey'] as String,
+        );
+      }
       if (!sameOwner()) throw invalid;
       if (a is! Map ||
           a['orderId'] != id ||
@@ -216,11 +545,12 @@ class CheckoutRepository {
   }) async {
     final s = _load(owner);
     if (s == null ||
+        s['orderId'] is! int ||
         s['attempt'] == null ||
         (!cancel && session != s['session'])) {
       return null;
     }
-    final id = s['orderId'];
+    final id = s['orderId'] as int;
     final h = await api.getJson(
       '/api/orders/$id/payments',
       authenticated: true,
@@ -228,38 +558,124 @@ class CheckoutRepository {
     if (h is! Map<String, dynamic> ||
         h['orderId'] != id ||
         h['currency'] != 'EGP' ||
+        h['orderTotalMinor'] is! int ||
+        h['confirmedPaidMinor'] is! int ||
+        h['remainingMinor'] is! int ||
+        h['paymentStatus'] is! String ||
         _load(owner)?['attempt'] != s['attempt']) {
       throw invalid;
     }
+    final orderTotalMinor = h['orderTotalMinor'] as int;
+    final confirmedPaidMinor = h['confirmedPaidMinor'] as int;
+    final remainingMinor = h['remainingMinor'] as int;
+    final paymentStatus = h['paymentStatus'] as String;
     late final SettlementDecision decision;
     try {
-      decision = SettlementDecision.parse(h['settlement']);
+      decision = SettlementDecision.parse(
+        h['settlement'],
+        orderTotalMinor: orderTotalMinor,
+        confirmedPaidMinor: confirmedPaidMinor,
+        remainingMinor: remainingMinor,
+        paymentStatus: paymentStatus,
+      );
     } on FormatException {
       throw invalid;
     }
-    if (!_sameAttempt(decision.paymentAttemptId, s['attempt']) ||
-        decision.checkoutSessionId != s['session']) {
+    final planAttempt = s['planId'] is String;
+    final matchingTransaction =
+        planAttempt &&
+        (h['transactions'] as List?)?.whereType<Map<String, dynamic>>().any(
+              (tx) =>
+                  tx['paymentAttemptId'] == s['attempt'] &&
+                  tx['checkoutSessionId'] == s['session'] &&
+                  tx['status'] == 'Succeeded' &&
+                  tx['type'] == 'Charge',
+            ) ==
+            true;
+    if ((!_sameAttempt(decision.paymentAttemptId, s['attempt']) ||
+            decision.checkoutSessionId != s['session']) &&
+        !(planAttempt && matchingTransaction)) {
       throw invalid;
     }
     final status = decision.settlementStatus;
+    CheckoutStatus result(
+      CheckoutState state, {
+      List<CheckoutPlanInstallment> installments = const [],
+    }) => CheckoutStatus(
+      state,
+      settlement: decision,
+      orderId: id,
+      orderTotalMinor: orderTotalMinor,
+      confirmedPaidMinor: confirmedPaidMinor,
+      remainingMinor: remainingMinor,
+      currency: h['currency'] as String,
+      installments: installments,
+    );
+    if (status == 'PartiallyPaid') {
+      if (!planAttempt ||
+          !matchingTransaction ||
+          !decision.providerPaymentVerified ||
+          paymentStatus != 'PartiallyPaid' ||
+          orderTotalMinor != confirmedPaidMinor + remainingMinor ||
+          remainingMinor <= 0 ||
+          decision.canFulfill) {
+        throw invalid;
+      }
+      final plan = _requireActivePlan(await paymentPlan(id), id);
+      if (!samePlanId(plan['paymentPlanId'], s['planId']) ||
+          plan['mode'] != 'Split' ||
+          plan['totalAmountMinor'] != orderTotalMinor ||
+          plan['currency'] != h['currency']) {
+        throw invalid;
+      }
+      final installments = _validatedInstallments(plan);
+      final first = installments.where((x) => x.sequenceNumber == 1).toList();
+      final second = installments.where((x) => x.sequenceNumber == 2).toList();
+      final matchedCharge = (h['transactions'] as List?)
+          ?.whereType<Map<String, dynamic>>()
+          .where(
+            (tx) =>
+                tx['paymentAttemptId'] == s['attempt'] &&
+                tx['checkoutSessionId'] == s['session'] &&
+                tx['status'] == 'Succeeded' &&
+                tx['type'] == 'Charge',
+          )
+          .toList();
+      if (first.length != 1 ||
+          second.length != 1 ||
+          first.single.status != 'Paid' ||
+          second.single.status != 'Unpaid' ||
+          first.single.amountMinor != confirmedPaidMinor ||
+          second.single.amountMinor != remainingMinor ||
+          matchedCharge == null ||
+          matchedCharge.length != 1 ||
+          matchedCharge.single['currency'] != 'EGP' ||
+          matchedCharge.single['amountMinor'] != first.single.amountMinor) {
+        throw invalid;
+      }
+      _save(owner, {...s, 'partial': true});
+      return result(CheckoutState.partial, installments: installments);
+    }
     if (status == 'Paid') {
       if (!decision.providerPaymentVerified ||
-          h['paymentStatus'] != 'Paid' ||
+          paymentStatus != 'Paid' ||
+          orderTotalMinor != confirmedPaidMinor ||
+          remainingMinor != 0 ||
           decision.canInitiatePayment) {
         throw invalid;
       }
       if (!decision.successWebhookProcessed) {
         if (decision.canFulfill) throw invalid;
         _save(owner, {...s, 'received': true});
-        return CheckoutStatus(CheckoutState.received, settlement: decision);
+        return result(CheckoutState.received);
       }
-    } else if (decision.providerPaymentVerified ||
-        h['paymentStatus'] == 'Paid' ||
+    } else if ((decision.providerPaymentVerified && !decision.requiresReview) ||
+        paymentStatus == 'Paid' ||
         s['received'] == true) {
       throw invalid;
     }
     if (decision.requiresReview) {
-      return CheckoutStatus(CheckoutState.review, settlement: decision);
+      return result(CheckoutState.review);
     }
     final paid = status == 'Paid';
     final closed = status == 'Expired' || status == 'Cancelled';
@@ -269,12 +685,10 @@ class CheckoutRepository {
         if (_load(owner)?['attempt'] != s['attempt']) throw invalid;
         _save(owner, {...s, 'finished': true, 'paid': paid});
       }
-      return CheckoutStatus(
-        paid ? CheckoutState.paid : CheckoutState.closed,
-        settlement: decision,
-      );
+      return result(paid ? CheckoutState.paid : CheckoutState.closed);
     }
     final state = switch (status) {
+      'PartiallyRefunded' || 'Refunded' => CheckoutState.review,
       'Failed' || 'Canceled' => CheckoutState.unsuccessful,
       'Processing' ||
       'Created' ||
@@ -283,7 +697,7 @@ class CheckoutRepository {
       'Unpaid' => CheckoutState.pending,
       _ => throw invalid,
     };
-    return CheckoutStatus(state, settlement: decision);
+    return result(state);
   }
 
   bool consumePaidCart(String owner, List<Map<String, int?>> items) {
@@ -299,19 +713,81 @@ class CheckoutRepository {
   void open(Uri url) => tab.open(url.toString());
 }
 
-enum CheckoutState { pending, received, paid, closed, unsuccessful, review }
+enum CheckoutState {
+  pending,
+  received,
+  partial,
+  paid,
+  closed,
+  unsuccessful,
+  review,
+}
 
 final class CheckoutStatus {
-  const CheckoutStatus(this.state, {required this.settlement});
+  const CheckoutStatus(
+    this.state, {
+    required this.settlement,
+    required this.orderId,
+    required this.orderTotalMinor,
+    required this.confirmedPaidMinor,
+    required this.remainingMinor,
+    required this.currency,
+    this.installments = const [],
+  });
 
   final CheckoutState state;
   final SettlementDecision settlement;
+  final int orderId;
+  final int orderTotalMinor;
+  final int confirmedPaidMinor;
+  final int remainingMinor;
+  final String currency;
+  final List<CheckoutPlanInstallment> installments;
+
+  CheckoutPlanInstallment? get nextPayableInstallment =>
+      installments.where((x) => x.sequenceNumber > 1 && x.canPay).firstOrNull;
 
   /// Payment can be confirmed while the backend still blocks fulfillment.
   bool get canFulfill => settlement.canFulfill;
 }
 
+final class CheckoutPlanInstallment {
+  const CheckoutPlanInstallment({
+    required this.installmentId,
+    required this.sequenceNumber,
+    required this.amountMinor,
+    required this.currency,
+    required this.status,
+    required this.displayStatus,
+    required this.canPay,
+  });
+
+  final String installmentId;
+  final int sequenceNumber;
+  final int amountMinor;
+  final String currency;
+  final String status;
+  final String displayStatus;
+  final bool canPay;
+}
+
+final class InstallmentCheckout {
+  const InstallmentCheckout(
+    this.uri,
+    this.paymentAttemptId,
+    this.checkoutSessionId,
+  );
+  final Uri uri;
+  final String paymentAttemptId;
+  final String checkoutSessionId;
+}
+
 bool _sameAttempt(String? response, Object? expected) =>
     response != null &&
+    expected is String &&
+    response.toLowerCase() == expected.toLowerCase();
+
+bool samePlanId(Object? response, Object? expected) =>
+    response is String &&
     expected is String &&
     response.toLowerCase() == expected.toLowerCase();

@@ -10,8 +10,10 @@ public static class PaymentSettlementService
 {
     public static SettlementDecision Decide(Order order, IReadOnlyList<PaymentAttempt> attempts,
         IReadOnlyList<PaymentTransaction> ledger, IReadOnlyList<PaymentTransactionResponse> history,
-        DateTime nowUtc)
+        DateTime nowUtc, PaymentPlan? plan = null, IReadOnlyList<PaymentPlanInstallment>? installments = null)
     {
+        if (plan is not null)
+            return DecidePlan(order, attempts, ledger, history, nowUtc, plan, installments ?? []);
         // This decision is restricted to a single full payment. Never promote the shadow calculator.
         var last = attempts.OrderByDescending(x => x.CreatedAtUtc).ThenBy(x => x.Id).FirstOrDefault();
         SettlementDecision Other(string state, bool review = false, bool collect = false) =>
@@ -48,5 +50,72 @@ public static class PaymentSettlementService
         if (attempts.Any(a => !PaymentStateMachine.Closed(a.Status))) return Other("Processing");
         var collect = order.InventoryReservationExpiresAt > nowUtc;
         return Other(last?.Status ?? "Unpaid", collect: collect);
+    }
+
+    private static SettlementDecision DecidePlan(Order order, IReadOnlyList<PaymentAttempt> attempts,
+        IReadOnlyList<PaymentTransaction> ledger, IReadOnlyList<PaymentTransactionResponse> history,
+        DateTime nowUtc, PaymentPlan plan, IReadOnlyList<PaymentPlanInstallment> installments)
+    {
+        var last = attempts.OrderByDescending(x => x.CreatedAtUtc).ThenBy(x => x.Id).FirstOrDefault();
+        SettlementDecision Other(string state, bool review = false, bool collect = false) =>
+            new(state, "None", ledger.Any(x => x.Status == "Succeeded" && x.Type == "Charge"),
+                history.Any(x => x.SuccessWebhookProcessed), review, collect, false,
+                last?.Id, last?.ProviderCheckoutSessionReference);
+        if (plan.OrderId != order.Id || plan.UserId != order.UserId || order.ActivePaymentPlanId != plan.Id ||
+            plan.TotalAmountMinor != Money.ToMinorUnits(order.TotalAmount) || plan.CurrencyCode != "EGP" ||
+            plan.Status == PaymentPlanStatuses.NeedsReview || installments.Count != plan.InstallmentCount ||
+            installments.Any(i => i.PaymentPlanId != plan.Id || i.OrderId != order.Id || i.CurrencyCode != plan.CurrencyCode || i.PlannedAmountMinor <= 0) ||
+            installments.Sum(i => i.PlannedAmountMinor) != plan.TotalAmountMinor || order.PaymentStatus == PaymentStatuses.RequiresReview)
+            return Other(PaymentStatuses.RequiresReview, true);
+        var byId = installments.ToDictionary(x => x.Id);
+        if (attempts.Any(a => a.OrderId != order.Id || a.UserId != order.UserId || a.CurrencyCode != plan.CurrencyCode ||
+                a.PaymentPlanInstallmentId is not Guid iid || !byId.TryGetValue(iid, out var i) || i.PlannedAmountMinor != a.AmountMinor ||
+                a.Status == PaymentAttemptStatuses.NeedsReview))
+            return Other(PaymentStatuses.RequiresReview, true);
+        var charges = ledger.Where(t => t.Status == "Succeeded" && t.Type == PaymentTransactionTypes.Charge).ToArray();
+        if (charges.Any(t => t.OrderId != order.Id || t.CurrencyCode != plan.CurrencyCode || t.AmountMinor <= 0 ||
+                attempts.SingleOrDefault(a => a.Id == t.PaymentAttemptId) is not { } a ||
+                a.Provider != t.Provider || a.Status != PaymentAttemptStatuses.Succeeded ||
+                t.AmountMinor != a.AmountMinor || a.ProviderPaymentIntentReference != t.ProviderTransactionReference) ||
+            charges.Select(t => t.PaymentAttemptId).Distinct().Count() != charges.Length)
+            return Other(PaymentStatuses.RequiresReview, true);
+        var captured = charges.Sum(x => x.AmountMinor);
+        var refunds = ledger.Where(t => t.Status == "Succeeded" && t.Type == PaymentTransactionTypes.Refund).Sum(x => x.AmountMinor);
+        var net = checked(captured - refunds);
+        if (captured > plan.TotalAmountMinor || refunds > captured || net < 0)
+            return Other(PaymentStatuses.RequiresReview, true);
+        if (order.PaymentStatus == PaymentStatuses.Paid)
+        {
+            var allSettled = installments.All(i => i.Status == PaymentPlanInstallmentStatuses.Paid) &&
+                plan.Status == PaymentPlanStatuses.Completed && net == plan.TotalAmountMinor &&
+                order.Status is OrderStatuses.Confirmed or OrderStatuses.Processing or OrderStatuses.Shipped or OrderStatuses.Delivered;
+            var allWebhookEvidence = charges.All(charge => history.Any(h => h.TransactionId == charge.Id && h.SuccessWebhookProcessed));
+            if (!allSettled) return Other(PaymentStatuses.RequiresReview, true);
+            var newest = attempts.OrderByDescending(x => x.CreatedAtUtc).FirstOrDefault();
+            return new(PaymentStatuses.Paid, allWebhookEvidence ? "ProviderAndWebhook" : "ProviderReconciliation",
+                true, allWebhookEvidence, false, false, allWebhookEvidence && order.Status == OrderStatuses.Confirmed,
+                newest?.Id, newest?.ProviderCheckoutSessionReference);
+        }
+        if (order.Status != OrderStatuses.PendingPayment || plan.Status != PaymentPlanStatuses.Active)
+            return Other(order.PaymentStatus ?? PaymentStatuses.Unpaid, order.PaymentStatus == PaymentStatuses.RequiresReview);
+        var activeAttempts = attempts.Where(a => !PaymentStateMachine.Closed(a.Status)).ToArray();
+        var activeInstallments = activeAttempts.Select(a => a.PaymentPlanInstallmentId).ToHashSet();
+        var payable = plan.PlanType == PaymentPlanTypes.SplitTwoCard
+            ? installments.Where(i => i.Status == PaymentPlanInstallmentStatuses.Unpaid)
+                .OrderBy(i => i.SequenceNumber).Take(1)
+            : installments.Where(i => i.Status == PaymentPlanInstallmentStatuses.Unpaid);
+        var canCollect = nowUtc < plan.ExpiresAtUtc &&
+            payable.Any(i => !activeInstallments.Contains(i.Id) &&
+                (plan.PlanType != PaymentPlanTypes.SplitTwoCard || i.SequenceNumber == 1 ||
+                 installments.Any(first => first.SequenceNumber == 1 && first.Status == PaymentPlanInstallmentStatuses.Paid)));
+        var display = refunds > 0 && net > 0 ? PaymentStatuses.PartiallyRefunded :
+            net > 0 ? PaymentStatuses.PartiallyPaid :
+            activeAttempts.Any(a => a.Status is PaymentAttemptStatuses.Processing or PaymentAttemptStatuses.Unknown or PaymentAttemptStatuses.RequiresCustomerAction)
+                ? "Processing" : PaymentStatuses.Unpaid;
+        var verified = charges.Length > 0;
+        return new(display, verified ? "Provider" : "None", verified,
+            history.Any(x => x.SuccessWebhookProcessed), false, canCollect, false,
+            activeAttempts.FirstOrDefault()?.Id ?? last?.Id,
+            activeAttempts.FirstOrDefault()?.ProviderCheckoutSessionReference ?? last?.ProviderCheckoutSessionReference);
     }
 }

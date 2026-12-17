@@ -23,6 +23,10 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
             var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.UserId == userId, cancellationToken)
                 ?? throw new PaymentServiceException(System.Net.HttpStatusCode.NotFound, "Order was not found.");
             await db.Entry(order).ReloadAsync(cancellationToken);
+            if (order.ActivePaymentPlanId is not null ||
+                order.PaymentMode is not (null or "Single"))
+                throw new PaymentServiceException(System.Net.HttpStatusCode.Conflict,
+                    "This order requires a payment-plan installment.", "payment_plan_installment_required");
             var prior = await db.PaymentAttempts.AsNoTracking().SingleOrDefaultAsync(x => x.OrderId == orderId && x.ClientIdempotencyKeyHash == keyHash, cancellationToken);
             if (prior is not null)
             {
@@ -78,19 +82,121 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
         }
     }
 
+    public async Task<PaymentAttemptRegistration> RegisterInstallmentPaymentAttemptAsync(string userId, int orderId,
+        Guid installmentId, string provider, string keyHash, string requestFingerprint, DateTime nowUtc,
+        CancellationToken cancellationToken)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT [Id] FROM [dbo].[Orders] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {orderId}", cancellationToken);
+            var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == orderId && x.UserId == userId, cancellationToken)
+                ?? throw new PaymentServiceException(System.Net.HttpStatusCode.NotFound, "Order was not found.");
+            await db.Entry(order).ReloadAsync(cancellationToken);
+            if (order.ActivePaymentPlanId is not Guid activePlanId || order.PaymentMode is not ("Split" or "Snpl") ||
+                order.Status != OrderStatuses.PendingPayment || order.PaymentStatus is not (PaymentStatuses.Unpaid or PaymentStatuses.PartiallyPaid) ||
+                order.InventoryReservationExpiresAt is null)
+                throw new PaymentServiceException(System.Net.HttpStatusCode.Conflict, "Order is not eligible for an installment payment.");
+
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT [Id] FROM [dbo].[PaymentPlans] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {activePlanId}", cancellationToken);
+            var plan = await db.PaymentPlans.SingleOrDefaultAsync(x => x.Id == activePlanId && x.OrderId == orderId && x.UserId == userId, cancellationToken)
+                ?? throw new PaymentServiceException(System.Net.HttpStatusCode.Conflict, "Payment plan ownership could not be verified.");
+            await db.Entry(plan).ReloadAsync(cancellationToken);
+            if (plan.Status != PaymentPlanStatuses.Active || plan.ExpiresAtUtc <= nowUtc || plan.TotalAmountMinor != Money.ToPaymentMinorUnits(order.TotalAmount, order.CurrencyCode ?? ""))
+                throw new PaymentServiceException(System.Net.HttpStatusCode.Conflict, "Payment plan is not active.");
+
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT [Id] FROM [dbo].[PaymentPlanInstallments] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {installmentId}", cancellationToken);
+            var installment = await db.PaymentPlanInstallments.SingleOrDefaultAsync(x => x.Id == installmentId &&
+                x.PaymentPlanId == plan.Id && x.OrderId == orderId, cancellationToken)
+                ?? throw new PaymentServiceException(System.Net.HttpStatusCode.NotFound, "Installment was not found.");
+            await db.Entry(installment).ReloadAsync(cancellationToken);
+            if (installment.Status != PaymentPlanInstallmentStatuses.Unpaid || installment.PlannedAmountMinor is <= 0 or > 99_999_999 ||
+                installment.CurrencyCode != order.CurrencyCode)
+                throw new PaymentServiceException(System.Net.HttpStatusCode.Conflict, "Installment is not payable.");
+            if (plan.PlanType == PaymentPlanTypes.SplitTwoCard && installment.SequenceNumber == 2 &&
+                !await db.PaymentPlanInstallments.AnyAsync(x => x.PaymentPlanId == plan.Id && x.SequenceNumber == 1 &&
+                    x.Status == PaymentPlanInstallmentStatuses.Paid, cancellationToken))
+                throw new PaymentServiceException(System.Net.HttpStatusCode.Conflict, "The first Split payment must be verified before the second leg.", "split_first_leg_unpaid");
+            if (plan.PlanType == PaymentPlanTypes.ScheduledSnpl && installment.DueAtUtc > plan.ExpiresAtUtc)
+                throw new PaymentServiceException(System.Net.HttpStatusCode.Conflict, "Installment is outside the plan window.");
+
+            var prior = await db.PaymentAttempts.SingleOrDefaultAsync(x => x.OrderId == orderId &&
+                x.ClientIdempotencyKeyHash == keyHash, cancellationToken);
+            if (prior is not null)
+            {
+                if (prior.PaymentPlanInstallmentId != installmentId || prior.Provider != provider || prior.RequestFingerprint != requestFingerprint)
+                    throw new PaymentServiceException(System.Net.HttpStatusCode.Conflict, "Idempotency-Key was already used for another payment.");
+                await tx.CommitAsync(cancellationToken);
+                return new(ToRecord(prior) with { PaymentPlanInstallmentId = installmentId, PaymentPlanId = plan.Id }, true);
+            }
+            if (order.PaymentStatus == PaymentStatuses.PartiallyPaid || order.InventoryReservationExpiresAt <= nowUtc)
+            {
+                var funds = await PaymentPlanFinancialEvidence.ReadAsync(db, order, plan, cancellationToken);
+                if (order.PaymentStatus != PaymentStatuses.PartiallyPaid || funds is not { Captured: > 0, Refunded: 0 } ||
+                    funds.Captured >= plan.TotalAmountMinor ||
+                    await PaymentPlanFinancialEvidence.HasRefundExposureAsync(db, orderId, cancellationToken))
+                    throw new PaymentServiceException(System.Net.HttpStatusCode.Conflict, "Funded reservation evidence is unavailable or inconsistent.");
+            }
+
+            if (await db.PaymentAttempts.AnyAsync(x => x.PaymentPlanInstallmentId == installmentId &&
+                (x.Status == PaymentAttemptStatuses.Created || x.Status == PaymentAttemptStatuses.RequiresCustomerAction ||
+                 x.Status == PaymentAttemptStatuses.Processing || x.Status == PaymentAttemptStatuses.Unknown ||
+                 x.Status == PaymentAttemptStatuses.Succeeded || x.Status == PaymentAttemptStatuses.NeedsReview), cancellationToken))
+                throw new PaymentServiceException(System.Net.HttpStatusCode.Conflict, "An active payment attempt already exists for this installment.");
+
+            var attempt = new PaymentAttempt
+            {
+                Id = Guid.NewGuid(), OrderId = orderId, UserId = userId, Provider = provider,
+                PaymentPlanInstallmentId = installment.Id, AmountMinor = installment.PlannedAmountMinor,
+                CurrencyCode = installment.CurrencyCode, Status = PaymentAttemptStatuses.Created,
+                ClientIdempotencyKeyHash = keyHash, RequestFingerprint = requestFingerprint,
+                ProviderIdempotencyKey = "gearix-installment-" + Guid.NewGuid().ToString("N"),
+                CreatedAtUtc = nowUtc, UpdatedAtUtc = nowUtc, NextReconciliationAtUtc = nowUtc.AddSeconds(30)
+            };
+            db.PaymentAttempts.Add(attempt);
+            await db.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+            return new(ToRecord(attempt) with { PaymentPlanInstallmentId = installment.Id, PaymentPlanId = plan.Id }, false);
+        }
+        catch (DbUpdateException ex) when (ex.GetBaseException() is SqlException { Number: 2601 or 2627 })
+        {
+            await tx.RollbackAsync(cancellationToken);
+            db.ChangeTracker.Clear();
+            var winner = await db.PaymentAttempts.SingleOrDefaultAsync(x => x.OrderId == orderId &&
+                x.PaymentPlanInstallmentId == installmentId && x.ClientIdempotencyKeyHash == keyHash, cancellationToken);
+            if (winner is null) throw;
+            if (winner.UserId != userId || winner.Provider != provider || winner.RequestFingerprint != requestFingerprint)
+                throw new PaymentServiceException(System.Net.HttpStatusCode.Conflict, "Idempotency-Key conflict.");
+            return new(ToRecord(winner) with { PaymentPlanInstallmentId = installmentId }, true);
+        }
+    }
+
+    public Task<string?> GetInstallmentPlanTypeAsync(string userId, int orderId, Guid installmentId,
+        CancellationToken cancellationToken) => db.PaymentPlans.AsNoTracking()
+        .Where(plan => plan.OrderId == orderId && plan.UserId == userId &&
+            db.Orders.Any(order => order.Id == orderId && order.UserId == userId && order.ActivePaymentPlanId == plan.Id) &&
+            db.PaymentPlanInstallments.Any(installment => installment.Id == installmentId &&
+                installment.PaymentPlanId == plan.Id && installment.OrderId == orderId))
+        .Select(plan => plan.PlanType).SingleOrDefaultAsync(cancellationToken);
+
     public async Task<PaymentAttemptRecord?> GetAttemptAsync(string userId, int orderId, Guid attemptId, CancellationToken cancellationToken) =>
         await db.PaymentAttempts.AsNoTracking().Where(x => x.Id == attemptId && x.OrderId == orderId && x.UserId == userId && x.Order.UserId == userId)
             .Select(x => new PaymentAttemptRecord(x.Id, x.OrderId, x.UserId, x.Provider, x.AmountMinor, x.CurrencyCode, x.Status,
                 x.ClientIdempotencyKeyHash, x.RequestFingerprint, x.ProviderIdempotencyKey, x.ProviderCheckoutSessionReference,
                 x.ProviderPaymentIntentReference, x.CreatedAtUtc, x.LastReconciliationAtUtc, x.NextReconciliationAtUtc,
-                x.ReconciliationAttempts, x.SafeFailureCategory, x.RowVersion)).SingleOrDefaultAsync(cancellationToken);
+                x.ReconciliationAttempts, x.SafeFailureCategory, x.RowVersion, x.PaymentPlanInstallmentId,
+                x.PaymentPlanInstallmentId == null ? (Guid?)null : db.PaymentPlanInstallments.Where(i => i.Id == x.PaymentPlanInstallmentId).Select(i => (Guid?)i.PaymentPlanId).FirstOrDefault())).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<PaymentAttemptRecord?> GetAttemptForReconciliationAsync(Guid attemptId, CancellationToken cancellationToken) =>
         await db.PaymentAttempts.AsNoTracking().Where(x => x.Id == attemptId)
             .Select(x => new PaymentAttemptRecord(x.Id, x.OrderId, x.UserId, x.Provider, x.AmountMinor, x.CurrencyCode, x.Status,
                 x.ClientIdempotencyKeyHash, x.RequestFingerprint, x.ProviderIdempotencyKey, x.ProviderCheckoutSessionReference,
                 x.ProviderPaymentIntentReference, x.CreatedAtUtc, x.LastReconciliationAtUtc, x.NextReconciliationAtUtc,
-                x.ReconciliationAttempts, x.SafeFailureCategory, x.RowVersion)).SingleOrDefaultAsync(cancellationToken);
+                x.ReconciliationAttempts, x.SafeFailureCategory, x.RowVersion, x.PaymentPlanInstallmentId,
+                x.PaymentPlanInstallmentId == null ? (Guid?)null : db.PaymentPlanInstallments.Where(i => i.Id == x.PaymentPlanInstallmentId).Select(i => (Guid?)i.PaymentPlanId).FirstOrDefault())).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<PaymentAttemptRecord?> FindAttemptForWebhookAsync(Guid? attemptId, string? session, string? intent, CancellationToken cancellationToken)
     {
@@ -100,7 +206,8 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
             .Select(x => new PaymentAttemptRecord(x.Id, x.OrderId, x.UserId, x.Provider, x.AmountMinor, x.CurrencyCode, x.Status,
                 x.ClientIdempotencyKeyHash, x.RequestFingerprint, x.ProviderIdempotencyKey, x.ProviderCheckoutSessionReference,
                 x.ProviderPaymentIntentReference, x.CreatedAtUtc, x.LastReconciliationAtUtc, x.NextReconciliationAtUtc,
-                x.ReconciliationAttempts, x.SafeFailureCategory, x.RowVersion)).Take(2).ToListAsync(cancellationToken);
+                x.ReconciliationAttempts, x.SafeFailureCategory, x.RowVersion, x.PaymentPlanInstallmentId,
+                x.PaymentPlanInstallmentId == null ? (Guid?)null : db.PaymentPlanInstallments.Where(i => i.Id == x.PaymentPlanInstallmentId).Select(i => (Guid?)i.PaymentPlanId).FirstOrDefault())).Take(2).ToListAsync(cancellationToken);
         if (candidates.Count != 1) return null;
         var a = candidates[0];
         return a.Id == attemptId && (session == null || a.CheckoutSessionReference == null ||
@@ -115,7 +222,8 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
         var order = await db.Orders.AsNoTracking().Where(x => x.Id == orderId && x.UserId == userId)
             .Select(x => new Order { Id = x.Id, UserId = x.UserId, Status = x.Status, RowVersion = x.RowVersion,
                 InventoryReservationExpiresAt = x.InventoryReservationExpiresAt,
-                TotalAmount = x.TotalAmount, CurrencyCode = x.CurrencyCode, PaymentStatus = x.PaymentStatus })
+                TotalAmount = x.TotalAmount, CurrencyCode = x.CurrencyCode, PaymentStatus = x.PaymentStatus,
+                ActivePaymentPlanId = x.ActivePaymentPlanId, PaymentMode = x.PaymentMode })
             .SingleOrDefaultAsync(cancellationToken);
         if (order is null || order.CurrencyCode is null) return null;
         var attempts = await db.PaymentAttempts.AsNoTracking().Where(x => x.OrderId == orderId).ToListAsync(cancellationToken);
@@ -139,7 +247,19 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
                 x.ProviderTransactionAtUtc, x.VerifiedAtUtc, x.PaymentAttemptId, session, delivered,
                 x.ProviderCreatedAtUtc, x.ProviderCollectedAtUtc);
         }).ToList();
-        var decision = PaymentSettlementService.Decide(order, attempts, ledger, txs, DateTime.UtcNow);
+        PaymentPlan? activePlan = null;
+        IReadOnlyList<PaymentPlanInstallment>? planInstallments = null;
+        if (order.ActivePaymentPlanId is Guid planId)
+        {
+            activePlan = await db.PaymentPlans.AsNoTracking().SingleOrDefaultAsync(x => x.Id == planId &&
+                x.OrderId == orderId && x.UserId == userId, cancellationToken);
+            if (activePlan != null)
+                planInstallments = await db.PaymentPlanInstallments.AsNoTracking()
+                    .Where(x => x.PaymentPlanId == planId && x.OrderId == orderId)
+                    .OrderBy(x => x.SequenceNumber).ToListAsync(cancellationToken);
+        }
+        var decision = PaymentSettlementService.Decide(order, attempts, ledger, txs, DateTime.UtcNow,
+            activePlan, planInstallments);
         var paid = txs.Sum(x => x.Type == PaymentTransactionTypes.Refund ? -x.AmountMinor : x.AmountMinor);
         var total = Money.ToMinorUnits(order.TotalAmount);
         var response = new PaymentHistoryResponse(orderId, total, paid, Math.Max(0, total - paid),
@@ -166,6 +286,19 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
     {
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT [Id] FROM [dbo].[Orders] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {orderId}", token);
+        // The installment and plan references are immutable after attempt creation. Read them
+        // without taking locks, then acquire update locks in the approved order hierarchy.
+        var installmentId = await db.Database.SqlQuery<Guid?>($"SELECT [PaymentPlanInstallmentId] AS [Value] FROM [dbo].[PaymentAttempts] WITH (READUNCOMMITTED) WHERE [Id] = {id}")
+            .SingleOrDefaultAsync(token);
+        if (installmentId is Guid childId)
+        {
+            var planId = await db.Database.SqlQuery<Guid>($"SELECT [PaymentPlanId] AS [Value] FROM [dbo].[PaymentPlanInstallments] WITH (READUNCOMMITTED) WHERE [Id] = {childId}")
+                .SingleAsync(token);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT [Id] FROM [dbo].[PaymentPlans] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {planId}", token);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT [Id] FROM [dbo].[PaymentPlanInstallments] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {childId}", token);
+        }
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT [Id] FROM [dbo].[PaymentAttempts] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {id}", token);
         var order = await db.Orders.SingleAsync(x => x.Id == orderId, token);
@@ -178,7 +311,15 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
     }
 
     private static bool Bound(Order o, PaymentAttempt a) => a.OrderId == o.Id && a.UserId == o.UserId &&
-        a.CurrencyCode == o.CurrencyCode && a.AmountMinor == Money.ToMinorUnits(o.TotalAmount);
+        a.CurrencyCode == o.CurrencyCode && (a.PaymentPlanInstallmentId is null
+            ? a.AmountMinor == Money.ToMinorUnits(o.TotalAmount)
+            : a.AmountMinor is > 0 and <= 99_999_999 && o.ActivePaymentPlanId is not null &&
+              o.PaymentMode is "Split" or "Snpl");
+
+    private static bool CanObservePayment(Order order, PaymentAttempt attempt) =>
+        attempt.PaymentPlanInstallmentId is null
+            ? order.PaymentStatus == PaymentStatuses.Unpaid
+            : order.PaymentStatus is PaymentStatuses.Unpaid or PaymentStatuses.PartiallyPaid;
 
     private async Task<bool> CollisionAsync(PaymentAttempt a, GatewayCheckoutSession s, CancellationToken token) =>
         await db.PaymentAttempts.AsNoTracking().AnyAsync(x => x.Id != a.Id &&
@@ -210,13 +351,13 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
             throw new PaymentServiceException(System.Net.HttpStatusCode.Conflict,
                 "Payment attempt already has a different Checkout Session reference.");
         var next = session.SessionStatus == "open" ? "RequiresCustomerAction" : "Processing";
-        if (!PaymentStateMachine.Allows(a.Status, next) || order.PaymentStatus != PaymentStatuses.Unpaid ||
+        if (!PaymentStateMachine.Allows(a.Status, next) || !CanObservePayment(order, a) ||
             session.ExpectedVersion != null && !session.ExpectedVersion.SequenceEqual(a.RowVersion))
         {
             Diagnostic(a.Id, "StaleSession");
             return;
         }
-        if (!Bound(order, a) || !StripePaymentReferenceValidator.Session(ToRecord(a), session) ||
+        if (!Bound(order, a) || !StripePaymentReferenceValidator.Session(await ToRecordAsync(a, cancellationToken), session) ||
             await CollisionAsync(a, session, cancellationToken))
         {
             Review(a, order);
@@ -244,7 +385,7 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
             (await db.Orders.SingleAsync(o => o.Id == parentId, cancellationToken),
              await db.PaymentAttempts.SingleAsync(x => x.Id == attemptId, cancellationToken));
         if (PaymentStateMachine.Closed(a.Status) || a.Status == "NeedsReview" ||
-            order.PaymentStatus != PaymentStatuses.Unpaid ||
+            !CanObservePayment(order, a) ||
             expectedVersion != null && !expectedVersion.SequenceEqual(a.RowVersion))
         {
             Diagnostic(a.Id, "StaleFailure");
@@ -272,7 +413,7 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
         var parentId = await OrderIdAsync(attemptId, cancellationToken);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var (order, a) = await LockedAsync(attemptId, parentId, cancellationToken);
-        var record = ToRecord(a);
+        var record = await ToRecordAsync(a, cancellationToken);
         var e = session?.Event;
         PaymentWebhookEvent? webhook = null;
         if (webhookProviderEventId != null)
@@ -330,15 +471,41 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
             {
                 var previous = await db.PaymentTransactions.AsNoTracking().Where(x => x.OrderId == order.Id &&
                     x.Status == "Succeeded").ToListAsync(cancellationToken);
-                var late = PaymentStateMachine.Closed(a.Status) || order.Status is "Cancelled" or "Expired";
+                var installment = a.PaymentPlanInstallmentId is Guid installmentKey
+                    ? await db.PaymentPlanInstallments.SingleOrDefaultAsync(x => x.Id == installmentKey && x.OrderId == order.Id, cancellationToken)
+                    : null;
+                var plan = installment is null ? null : await db.PaymentPlans.SingleOrDefaultAsync(
+                    x => x.Id == installment.PaymentPlanId && x.OrderId == order.Id && x.UserId == order.UserId, cancellationToken);
+                var planEvidenceValid = a.PaymentPlanInstallmentId is null ||
+                    installment is not null && plan is not null && order.ActivePaymentPlanId == plan.Id &&
+                    plan.Status == PaymentPlanStatuses.Active && installment.Status == PaymentPlanInstallmentStatuses.Unpaid &&
+                    installment.PlannedAmountMinor == a.AmountMinor && installment.CurrencyCode == a.CurrencyCode &&
+                    plan.TotalAmountMinor == Money.ToMinorUnits(order.TotalAmount) &&
+                    (plan.PlanType != PaymentPlanTypes.SplitTwoCard || installment.SequenceNumber == 1 ||
+                     installment.SequenceNumber == 2 && await db.PaymentPlanInstallments.AnyAsync(x =>
+                         x.PaymentPlanId == plan.Id && x.SequenceNumber == 1 && x.Status == PaymentPlanInstallmentStatuses.Paid,
+                         cancellationToken));
+                if (!planEvidenceValid)
+                {
+                    Review(a, order);
+                    if (installment is not null) installment.Status = PaymentPlanInstallmentStatuses.NeedsReview;
+                    if (plan is not null) plan.Status = PaymentPlanStatuses.NeedsReview;
+                    reason = "InstallmentAssociationMismatch";
+                }
+                var late = PaymentStateMachine.Closed(a.Status) || order.Status is "Cancelled" or "Expired" ||
+                    plan is not null && (plan.Status != PaymentPlanStatuses.Active || plan.ExpiresAtUtc <= nowUtc);
+                if (reason is null)
+                {
                 a.Status = "Succeeded";
                 a.ProviderCheckoutSessionReference = session!.SessionReference;
                 a.ProviderPaymentIntentReference = pi.PaymentIntentReference;
                 a.SafeFailureCategory = late ? "LateProviderSuccess" : null;
                 a.LastReconciliationAtUtc = a.UpdatedAtUtc = nowUtc;
                 a.NextReconciliationAtUtc = null;
+                PaymentTransaction? newTransaction = null;
                 if (prior == null)
-                    db.PaymentTransactions.Add(new PaymentTransaction
+                {
+                    newTransaction = new PaymentTransaction
                     {
                         Id = Guid.NewGuid(), OrderId = order.Id, PaymentAttemptId = a.Id, Provider = a.Provider,
                         ProviderTransactionReference = pi.PaymentIntentReference, Type = "Charge", Status = "Succeeded",
@@ -349,16 +516,75 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
                         ProviderCreatedAtUtc = pi.ProviderCreatedAtUtc,
                         ProviderCollectedAtUtc = pi.ProviderCollectedAtUtc,
                         VerifiedAtUtc = nowUtc
-                    });
+                    };
+                    db.PaymentTransactions.Add(newTransaction);
+                }
                 legacySettlement = checked(previous.Sum(x => x.Type == "Refund" ? -x.AmountMinor : x.AmountMinor)
                     + (prior == null ? a.AmountMinor : 0));
-                order.PaymentStatus = PaymentStateMachine.AfterCollection(order.Status, order.PaymentStatus, late,
-                    previous.All(x => x.Id == prior?.Id) && legacySettlement == a.AmountMinor);
-                if (order.PaymentStatus == PaymentStatuses.Paid && order.Status == OrderStatuses.PendingPayment)
-                    order.Status = OrderStatuses.Confirmed;
+                if (installment is null)
+                {
+                    order.PaymentStatus = PaymentStateMachine.AfterCollection(order.Status, order.PaymentStatus, late,
+                        previous.All(x => x.Id == prior?.Id) && legacySettlement == a.AmountMinor);
+                    if (order.PaymentStatus == PaymentStatuses.Paid && order.Status == OrderStatuses.PendingPayment)
+                        order.Status = OrderStatuses.Confirmed;
+                }
+                else if (late)
+                {
+                    installment.Status = PaymentPlanInstallmentStatuses.NeedsReview;
+                    installment.UpdatedAtUtc = nowUtc;
+                    if (plan is not null) { plan.Status = PaymentPlanStatuses.NeedsReview; plan.UpdatedAtUtc = nowUtc; }
+                    order.PaymentStatus = PaymentStatuses.RequiresReview;
+                    reason = "LateInstallmentCollection";
+                }
+                else
+                {
+                    installment.Status = PaymentPlanInstallmentStatuses.Paid;
+                    installment.SettledTransactionId = newTransaction?.Id ?? prior!.Id;
+                    installment.PaidAtUtc = installment.UpdatedAtUtc = nowUtc;
+                    var allInstallmentsPaid = await db.PaymentPlanInstallments.Where(x => x.PaymentPlanId == plan!.Id)
+                        .AllAsync(x => x.Id == installment.Id || x.Status == PaymentPlanInstallmentStatuses.Paid, cancellationToken);
+                    var captured = checked(previous.Where(x => x.Type == "Charge").Sum(x => x.AmountMinor) +
+                        (prior is null ? a.AmountMinor : 0));
+                    var refunded = previous.Where(x => x.Type == "Refund").Sum(x => x.AmountMinor);
+                    var net = checked(captured - refunded);
+                    if (captured > plan!.TotalAmountMinor || refunded > captured || net < 0)
+                    {
+                        Review(a, order);
+                        installment.Status = PaymentPlanInstallmentStatuses.NeedsReview;
+                        plan.Status = PaymentPlanStatuses.NeedsReview;
+                        order.PaymentStatus = PaymentStatuses.RequiresReview;
+                        reason = "InstallmentFinancialMismatch";
+                    }
+                    else
+                    {
+                        if (installment.SequenceNumber == 1 && net > 0 &&
+                            order.InventoryReservationExpiresAt < plan!.ExpiresAtUtc)
+                            order.InventoryReservationExpiresAt = plan.ExpiresAtUtc;
+
+                        if (refunded > 0)
+                            order.PaymentStatus = net == 0 ? PaymentStatuses.RequiresReview : PaymentStatuses.PartiallyRefunded;
+                        else if (net == plan.TotalAmountMinor && allInstallmentsPaid)
+                        {
+                            order.PaymentStatus = PaymentStatuses.Paid;
+                            order.Status = OrderStatuses.Confirmed;
+                            plan.Status = PaymentPlanStatuses.Completed;
+                            plan.CompletedAtUtc = nowUtc;
+                        }
+                        else if (net > 0) order.PaymentStatus = PaymentStatuses.PartiallyPaid;
+                        else order.PaymentStatus = PaymentStatuses.Unpaid;
+
+                        if (plan.PlanType == PaymentPlanTypes.ScheduledSnpl && newTransaction is not null)
+                            await PaymentNotificationOutbox.EnqueueAsync(db, order, plan,
+                                PaymentNotificationTypes.InstallmentPaidReceipt,
+                                $"inst:{installment.Id:N}:paid:{newTransaction.Id:N}", nowUtc,
+                                installment.Id, cancellationToken: cancellationToken);
+                    }
+                    plan.UpdatedAtUtc = nowUtc;
+                }
+                }
             }
         }
-        else if (PaymentStateMachine.Closed(a.Status) || order.PaymentStatus != "Unpaid")
+        else if (PaymentStateMachine.Closed(a.Status) || !CanObservePayment(order, a))
             reason = "StaleProviderObservation";
         else
         {
@@ -546,8 +772,17 @@ public sealed class PaymentRepository(AppDbContext db, PaymentGatewayOptions? pa
     private static bool MetadataConflicts(Guid? persisted, Guid? incoming) =>
         persisted is not null && incoming is not null && persisted != incoming;
 
+    private async Task<PaymentAttemptRecord> ToRecordAsync(PaymentAttempt x, CancellationToken cancellationToken)
+    {
+        var result = ToRecord(x);
+        if (x.PaymentPlanInstallmentId is not Guid installmentId) return result;
+        var planId = await db.PaymentPlanInstallments.AsNoTracking().Where(i => i.Id == installmentId)
+            .Select(i => (Guid?)i.PaymentPlanId).SingleOrDefaultAsync(cancellationToken);
+        return result with { PaymentPlanInstallmentId = installmentId, PaymentPlanId = planId };
+    }
+
     private static PaymentAttemptRecord ToRecord(PaymentAttempt x) => new(x.Id, x.OrderId, x.UserId, x.Provider,
         x.AmountMinor, x.CurrencyCode, x.Status, x.ClientIdempotencyKeyHash, x.RequestFingerprint, x.ProviderIdempotencyKey,
         x.ProviderCheckoutSessionReference, x.ProviderPaymentIntentReference, x.CreatedAtUtc, x.LastReconciliationAtUtc,
-        x.NextReconciliationAtUtc, x.ReconciliationAttempts, x.SafeFailureCategory, x.RowVersion);
+        x.NextReconciliationAtUtc, x.ReconciliationAttempts, x.SafeFailureCategory, x.RowVersion, x.PaymentPlanInstallmentId);
 }

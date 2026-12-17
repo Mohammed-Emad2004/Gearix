@@ -27,9 +27,8 @@ class _InMemorySessionStorage implements SessionStorage {
 }
 
 String _jwtWithExp(DateTime expiryUtc, String email) {
-  String b64(Map<String, Object?> data) => base64Url
-      .encode(utf8.encode(jsonEncode(data)))
-      .replaceAll('=', '');
+  String b64(Map<String, Object?> data) =>
+      base64Url.encode(utf8.encode(jsonEncode(data))).replaceAll('=', '');
   return '${b64({'alg': 'HS256', 'typ': 'JWT'})}.${b64({'exp': expiryUtc.millisecondsSinceEpoch ~/ 1000, 'email': email})}.sig';
 }
 
@@ -216,7 +215,10 @@ ApiClient _dashboardMockApi({
               'emailConfirmed': true,
               'isLockedOut': false,
               'roles': ['FinancialAudit'],
-              'effectivePermissions': ['FinancialRefundRead', 'AdminDashboardRead'],
+              'effectivePermissions': [
+                'FinancialRefundRead',
+                'AdminDashboardRead',
+              ],
               'canReadDashboard': true,
               'canWriteRefunds': false,
             },
@@ -230,7 +232,10 @@ ApiClient _dashboardMockApi({
                 'emailConfirmed': true,
                 'isLockedOut': false,
                 'roles': ['FinancialAudit'],
-                'effectivePermissions': ['FinancialRefundRead', 'AdminDashboardRead'],
+                'effectivePermissions': [
+                  'FinancialRefundRead',
+                  'AdminDashboardRead',
+                ],
                 'canReadDashboard': true,
                 'canWriteRefunds': false,
               },
@@ -279,6 +284,62 @@ ApiClient _dashboardMockApi({
           }),
           200,
         );
+      }
+      if (path == '/api/admin/payment-plans') {
+        return http.Response(
+          jsonEncode([
+            {
+              'paymentPlanId': 'ac74e14e-323e-4000-8d2d-697f6639cd19',
+              'orderId': 91,
+              'mode': 'Snpl',
+              'status': 'Active',
+              'totalAmountMinor': 100000,
+              'currency': 'EGP',
+              'expiresAtUtc': '2026-12-31T00:00:00Z',
+              'installments': [
+                {
+                  'installmentId': 'a',
+                  'sequenceNumber': 1,
+                  'kind': 'DownPayment',
+                  'amountMinor': 50000,
+                  'currency': 'EGP',
+                  'dueAtUtc': '2026-12-16T00:00:00Z',
+                  'graceEndsAtUtc': null,
+                  'status': 'Paid',
+                  'displayStatus': 'Paid',
+                  'canPay': false,
+                },
+              ],
+            },
+          ]),
+          200,
+        );
+      }
+      if (path.endsWith('/notifications')) {
+        return http.Response(
+          jsonEncode([
+            {
+              'id': 'c84e14e-323e-4000-8d2d-697f6639cd19',
+              'orderId': 91,
+              'paymentPlanId': 'ac74e14e-323e-4000-8d2d-697f6639cd19',
+              'installmentId': null,
+              'notificationType': 'InstallmentDue',
+              'status': 'Pending',
+              'attemptCount': 0,
+              'scheduledForUtc': '2026-12-16T00:00:00Z',
+              'createdAtUtc': '2026-12-16T00:00:00Z',
+              'sentAtUtc': null,
+              'safeErrorCode': null,
+              'providerMessageId': 'sg-message-reference',
+              'recipientEmailMasked': 'c***@example.test',
+            },
+          ]),
+          200,
+        );
+      }
+      if (path.contains('/payment-notifications/') &&
+          path.endsWith('/resend')) {
+        return http.Response('{"code":"payment_notification_queued"}', 202);
       }
       return http.Response('{}', 404);
     }),
@@ -362,7 +423,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         uris.any(
-          (u) => u.path == '/api/admin/orders' && u.queryParameters['orderId'] == '1342',
+          (u) =>
+              u.path == '/api/admin/orders' &&
+              u.queryParameters['orderId'] == '1342',
         ),
         isTrue,
       );
@@ -425,7 +488,70 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('do not have financial refund access'), findsOneWidget);
+      expect(
+        find.textContaining('do not have financial refund access'),
+        findsOneWidget,
+      );
+      api.close();
+    },
+  );
+
+  testWidgets(
+    'authorized financial admin monitors plans and queues notification resend',
+    (tester) async {
+      final api = _dashboardMockApi(canAccessDashboard: true, canWrite: true);
+      final store = AppStore(
+        enablePersistence: false,
+        authRepository: ApiAuthRepository(api, _InMemorySessionStorage()),
+        refunds: RefundsRepository(api),
+        adminDashboard: AdminDashboardRepository(api),
+      );
+      await store.login('gearix.audit.admin@example.test', 'pw');
+      await tester.pumpWidget(
+        MaterialApp(
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: AdminDashboardScreen(store: store, initialTab: 4),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Order #91'), findsOneWidget);
+      await tester.tap(find.textContaining('Order #91'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('DownPayment'), findsOneWidget);
+      expect(find.text('InstallmentDue · Pending'), findsOneWidget);
+      expect(find.textContaining('sg-message-reference'), findsOneWidget);
+      await tester.tap(find.byTooltip('Queue resend'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notification queued for delivery.'), findsOneWidget);
+      api.close();
+    },
+  );
+
+  testWidgets(
+    'read-only financial audit can monitor plans but cannot cancel or resend',
+    (tester) async {
+      final api = _dashboardMockApi(canAccessDashboard: true, canWrite: false);
+      final store = AppStore(
+        enablePersistence: false,
+        authRepository: ApiAuthRepository(api, _InMemorySessionStorage()),
+        refunds: RefundsRepository(api),
+        adminDashboard: AdminDashboardRepository(api),
+      );
+      await store.login('gearix.audit.admin@example.test', 'pw');
+      await tester.pumpWidget(
+        MaterialApp(
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: AdminDashboardScreen(store: store, initialTab: 4),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Order #91'));
+      await tester.pumpAndSettle();
+      expect(find.text('InstallmentDue · Pending'), findsOneWidget);
+      expect(find.text('Queue resend'), findsNothing);
+      expect(find.text('Cancel payment plan'), findsNothing);
       api.close();
     },
   );
