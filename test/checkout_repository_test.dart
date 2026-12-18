@@ -33,6 +33,8 @@ void main() {
   bool installmentCanPay = true;
   int installmentPosts = 0;
   bool partialSettlement = false;
+  bool snplSettlement = false;
+  bool secondSnplInstallment = false;
   setUp(() {
     statusError = null;
     delayedDraftRead = null;
@@ -42,6 +44,8 @@ void main() {
     installmentCanPay = true;
     installmentPosts = 0;
     partialSettlement = false;
+    snplSettlement = false;
+    secondSnplInstallment = false;
     wrongSession = false;
     wrongOrder = false;
     fulfillment = true;
@@ -105,7 +109,7 @@ void main() {
             json = {
               'orderId': 21,
               'paymentPlanId': 'split-plan-21',
-              'mode': 'Split',
+              'mode': snplSettlement ? 'Snpl' : 'Split',
               'status': 'Active',
               'currency': 'EGP',
               'totalAmountMinor': 1350000,
@@ -113,7 +117,7 @@ void main() {
                 {
                   'installmentId': 'split-leg-1',
                   'sequenceNumber': 1,
-                  'amountMinor': 500000,
+                  'amountMinor': snplSettlement ? 405000 : 500000,
                   'currency': 'EGP',
                   'status': 'Paid',
                   'displayStatus': 'Paid',
@@ -122,12 +126,21 @@ void main() {
                 {
                   'installmentId': 'split-leg-2',
                   'sequenceNumber': 2,
-                  'amountMinor': 850000,
+                  'amountMinor': snplSettlement ? 472500 : 850000,
                   'currency': 'EGP',
-                  'status': 'Unpaid',
-                  'displayStatus': 'Unpaid',
-                  'canPay': true,
+                  'status': secondSnplInstallment ? 'Paid' : 'Unpaid',
+                  'displayStatus': secondSnplInstallment ? 'Paid' : 'Unpaid',
+                  'canPay': !secondSnplInstallment,
                 },
+                if (snplSettlement)
+                  {
+                    'installmentId': 'split-leg-3',
+                    'sequenceNumber': 3,
+                    'amountMinor': 472500,
+                    'currency': 'EGP',
+                    'status': 'Unpaid',
+                    'canPay': true,
+                  },
               ],
             };
           case ('POST', '/api/orders/quote'):
@@ -185,8 +198,16 @@ void main() {
             json = {
               'orderId': wrongOrder ? 22 : 21,
               'orderTotalMinor': partialSettlement ? 1350000 : 1900,
-              'confirmedPaidMinor': partialSettlement ? 500000 : 1900,
-              'remainingMinor': partialSettlement ? 850000 : 0,
+              'confirmedPaidMinor': partialSettlement
+                  ? (snplSettlement
+                        ? (secondSnplInstallment ? 877500 : 405000)
+                        : 500000)
+                  : 1900,
+              'remainingMinor': partialSettlement
+                  ? (snplSettlement
+                        ? (secondSnplInstallment ? 472500 : 945000)
+                        : 850000)
+                  : 0,
               'currency': 'EGP',
               'paymentStatus': paymentStatus,
               'settlement': {
@@ -224,7 +245,11 @@ void main() {
                 {
                   'type': 'Charge',
                   'status': 'Succeeded',
-                  'amountMinor': partialSettlement ? 500000 : 1900,
+                  'amountMinor': partialSettlement
+                      ? (snplSettlement
+                            ? (secondSnplInstallment ? 472500 : 405000)
+                            : 500000)
+                      : 1900,
                   'currency': 'EGP',
                   'paymentAttemptId': attempt,
                   'checkoutSessionId': session,
@@ -293,6 +318,7 @@ void main() {
       });
       partialSettlement = true;
       fulfillment = false;
+      webhook = true;
       paymentStatus = 'PartiallyPaid';
       final result = await repo.status(owner, session: session, cancel: false);
 
@@ -308,6 +334,90 @@ void main() {
       expect(result?.nextPayableInstallment?.installmentId, 'split-leg-2');
     },
   );
+
+  for (final later in [false, true]) {
+    test(
+      'verifies SNPL partial settlement for installment ${later ? 2 : 1}',
+      () async {
+        await submit();
+        final key = storage.keys.singleWhere((k) => !k.startsWith('draft:'));
+        final saved = jsonDecode(storage[key]!) as Map<String, dynamic>;
+        storage[key] = jsonEncode({
+          ...saved,
+          'planId': 'split-plan-21',
+          'planMode': 'Snpl',
+          'installmentId': later ? 'split-leg-2' : 'split-leg-1',
+        });
+        partialSettlement = true;
+        snplSettlement = true;
+        webhook = true;
+        secondSnplInstallment = later;
+        paymentStatus = 'PartiallyPaid';
+        fulfillment = false;
+        final result = await repo.status(
+          owner,
+          session: session,
+          cancel: false,
+        );
+        expect(result?.state, CheckoutState.partial);
+        expect(result?.installments, hasLength(3));
+        expect(result?.confirmedPaidMinor, later ? 877500 : 405000);
+        expect(result?.remainingMinor, later ? 472500 : 945000);
+        expect(installmentPosts, 0);
+      },
+    );
+  }
+
+  test(
+    'SNPL waits for the matching charge webhook without creating an attempt',
+    () async {
+      await submit();
+      final key = storage.keys.singleWhere((k) => !k.startsWith('draft:'));
+      final saved = jsonDecode(storage[key]!) as Map<String, dynamic>;
+      storage[key] = jsonEncode({
+        ...saved,
+        'planId': 'split-plan-21',
+        'planMode': 'Snpl',
+        'installmentId': 'split-leg-1',
+      });
+      partialSettlement = true;
+      snplSettlement = true;
+      paymentStatus = 'PartiallyPaid';
+      fulfillment = false;
+      expect(
+        (await repo.status(owner, session: session, cancel: false))?.state,
+        CheckoutState.received,
+      );
+      webhook = true;
+      expect(
+        (await repo.status(owner, session: session, cancel: false))?.state,
+        CheckoutState.partial,
+      );
+      expect(installmentPosts, 0);
+      expect(paymentKeys, hasLength(1));
+      expect(orderKeys, hasLength(1));
+    },
+  );
+
+  test('rejects a partial settlement for a different plan mode', () async {
+    await submit();
+    final key = storage.keys.singleWhere((k) => !k.startsWith('draft:'));
+    final saved = jsonDecode(storage[key]!) as Map<String, dynamic>;
+    storage[key] = jsonEncode({
+      ...saved,
+      'planId': 'split-plan-21',
+      'planMode': 'Split',
+      'installmentId': 'split-leg-1',
+    });
+    partialSettlement = true;
+    snplSettlement = true;
+    paymentStatus = 'PartiallyPaid';
+    fulfillment = false;
+    await expectLater(
+      repo.status(owner, session: session, cancel: false),
+      throwsA(same(CheckoutRepository.invalid)),
+    );
+  });
 
   test('already settled or non-payable installment is not posted', () async {
     installmentCanPay = false;

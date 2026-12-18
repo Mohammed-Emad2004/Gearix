@@ -623,14 +623,21 @@ class CheckoutRepository {
       }
       final plan = _requireActivePlan(await paymentPlan(id), id);
       if (!samePlanId(plan['paymentPlanId'], s['planId']) ||
-          plan['mode'] != 'Split' ||
+          plan['mode'] != s['planMode'] ||
           plan['totalAmountMinor'] != orderTotalMinor ||
           plan['currency'] != h['currency']) {
         throw invalid;
       }
       final installments = _validatedInstallments(plan);
-      final first = installments.where((x) => x.sequenceNumber == 1).toList();
-      final second = installments.where((x) => x.sequenceNumber == 2).toList();
+      // Older initial checkout drafts may lack the first installment ID.
+      final selected = installments
+          .where(
+            (x) => s['installmentId'] is String
+                ? x.installmentId == s['installmentId']
+                : x.sequenceNumber == 1,
+          )
+          .toList();
+      final paid = installments.where((x) => x.status == 'Paid');
       final matchedCharge = (h['transactions'] as List?)
           ?.whereType<Map<String, dynamic>>()
           .where(
@@ -641,17 +648,19 @@ class CheckoutRepository {
                 tx['type'] == 'Charge',
           )
           .toList();
-      if (first.length != 1 ||
-          second.length != 1 ||
-          first.single.status != 'Paid' ||
-          second.single.status != 'Unpaid' ||
-          first.single.amountMinor != confirmedPaidMinor ||
-          second.single.amountMinor != remainingMinor ||
+      if (selected.length != 1 ||
+          selected.single.status != 'Paid' ||
+          installments.any((x) => x.status != 'Paid' && x.status != 'Unpaid') ||
+          paid.fold<int>(0, (sum, x) => sum + x.amountMinor) !=
+              confirmedPaidMinor ||
           matchedCharge == null ||
           matchedCharge.length != 1 ||
           matchedCharge.single['currency'] != 'EGP' ||
-          matchedCharge.single['amountMinor'] != first.single.amountMinor) {
+          matchedCharge.single['amountMinor'] != selected.single.amountMinor) {
         throw invalid;
+      }
+      if (matchedCharge.single['successWebhookProcessed'] != true) {
+        return result(CheckoutState.received);
       }
       _save(owner, {...s, 'partial': true});
       return result(CheckoutState.partial, installments: installments);

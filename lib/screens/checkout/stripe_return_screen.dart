@@ -349,12 +349,6 @@ class _PartialSettlementDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ar = Localizations.localeOf(context).languageCode == 'ar';
-    final first = status.installments
-        .where((x) => x.sequenceNumber == 1)
-        .firstOrNull;
-    final second = status.installments
-        .where((x) => x.sequenceNumber == 2)
-        .firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -370,16 +364,12 @@ class _PartialSettlementDetails extends StatelessWidget {
         ),
         Text(
           ar
-              ? 'تم التحقق من الدفعة الأولى بواسطة Gearix.'
-              : 'The first installment was verified by Gearix.',
+              ? 'تم التحقق من الدفعة بواسطة Gearix.'
+              : 'The installment was verified by Gearix.',
         ),
-        if (first != null)
+        for (final installment in status.installments)
           Text(
-            '${ar ? 'القسط الأول' : 'Installment 1'}: ${first.displayStatus}',
-          ),
-        if (second != null)
-          Text(
-            '${ar ? 'القسط الثاني' : 'Installment 2'}: ${second.displayStatus}',
+            '${ar ? 'القسط' : 'Installment'} ${installment.sequenceNumber}: ${installment.displayStatus}',
           ),
         Text(
           ar

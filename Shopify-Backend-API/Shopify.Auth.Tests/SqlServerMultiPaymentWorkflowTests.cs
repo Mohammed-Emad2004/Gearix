@@ -616,7 +616,7 @@ public sealed class SqlServerMultiPaymentWorkflowTests
                     await repository.CancelPaymentPlanAsync(orderId, "Duplicate finalize", resolutionTime, default);
                     Assert.Equal(OrderStatuses.Cancelled, order.Status);
                 }
-                Assert.Equal(legacy ? initialStock : initialStock - 1,
+                Assert.Equal(initialStock,
                     await db.Products.Where(x => x.Id == productId).Select(x => x.StockQuantity).SingleAsync());
             }
         }

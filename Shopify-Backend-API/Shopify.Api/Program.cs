@@ -30,6 +30,24 @@ namespace Shopify.Api
 {
     public class Program
     {
+        internal static IServiceCollection AddReservationExpirationWorker(
+            IServiceCollection services, IConfiguration configuration)
+        {
+            return AddControlledWorker<OrderReservationExpirationService>(services, configuration,
+                "ReservationExpiration:WorkerEnabled");
+        }
+
+        internal static bool IsWorkerEnabled(IConfiguration configuration, string key) =>
+            configuration.GetValue<bool?>(key) ?? true;
+
+        internal static IServiceCollection AddControlledWorker<T>(
+            IServiceCollection services, IConfiguration configuration, string key) where T : class, IHostedService
+        {
+            if (IsWorkerEnabled(configuration, key))
+                services.AddHostedService<T>();
+            return services;
+        }
+
         public static async Task<int> Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
@@ -218,7 +236,7 @@ namespace Shopify.Api
             builder.Services.AddScoped<IOrderCheckoutRepository, OrderCheckoutRepository>();
             builder.Services.AddScoped<ICheckoutQuoteTokenService, DataProtectionCheckoutQuoteTokenService>();
             builder.Services.AddScoped<IOrderCheckoutService, OrderCheckoutService>();
-            builder.Services.AddHostedService<OrderReservationExpirationService>();
+            AddReservationExpirationWorker(builder.Services, builder.Configuration);
 
             builder.Services.Configure<MultiPaymentOptions>(builder.Configuration.GetSection("MultiPayment"));
             var multiPaymentOptions = builder.Configuration.GetSection("MultiPayment").Get<MultiPaymentOptions>() ?? new MultiPaymentOptions();
@@ -281,10 +299,10 @@ namespace Shopify.Api
                     paymentOptions.WebhookLeaseSeconds is < 30 or > 300)
                     throw new InvalidOperationException("Payment configuration is incomplete or incompatible; payments remain disabled until corrected.");
             }
-            var notificationWorkerEnabled = multiPaymentOptions.Enabled && multiPaymentOptions.SnplEnabled &&
+            var notificationsEnabled = multiPaymentOptions.Enabled && multiPaymentOptions.SnplEnabled &&
                 multiPaymentOptions.NotificationsEnabled && paymentOptions.Enabled && paymentOptions.SchemaReady;
-            notificationOptions.Enabled = notificationWorkerEnabled;
-            if (notificationWorkerEnabled)
+            notificationOptions.Enabled = notificationsEnabled;
+            if (notificationsEnabled)
             {
                 var developmentFileSelected = string.Equals(notificationOptions.EmailProvider, "DevelopmentFile", StringComparison.OrdinalIgnoreCase);
                 var sendGridSelected = string.Equals(notificationOptions.EmailProvider, "SendGrid", StringComparison.OrdinalIgnoreCase);
@@ -312,7 +330,8 @@ namespace Shopify.Api
                 builder.Services.AddHttpClient<IEmailSender, SendGridEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(20));
             else if (builder.Environment.IsDevelopment()) builder.Services.AddSingleton<IEmailSender, DevelopmentFileEmailSender>();
             else builder.Services.AddSingleton<IEmailSender, DisabledEmailSender>();
-            if (notificationWorkerEnabled) builder.Services.AddHostedService<PaymentNotificationWorker>();
+            if (notificationsEnabled)
+                AddControlledWorker<PaymentNotificationWorker>(builder.Services, builder.Configuration, "PaymentNotifications:WorkerEnabled");
             builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddSingleton<PaymentLifecycleMetrics>();
             builder.Services.AddSingleton(stripeSecrets);
@@ -333,11 +352,11 @@ namespace Shopify.Api
             builder.Services.AddScoped<IGatewayRefundReader>(sp => sp.GetRequiredService<IRefundGateway>());
             builder.Services.AddScoped<IRefundService, Shopify.Application.Services.RefundService>();
             builder.Services.AddScoped<IRefundWebhookHandler, RefundWebhookHandler>();
-            builder.Services.AddHostedService<RefundReconciliationService>();
+            AddControlledWorker<RefundReconciliationService>(builder.Services, builder.Configuration, "RefundReconciliation:WorkerEnabled");
             builder.Services.AddScoped<IPaymentWebhookInboxRepository>(sp => (IPaymentWebhookInboxRepository)sp.GetRequiredService<IPaymentRepository>());
             builder.Services.AddScoped<IPaymentService, PaymentService>();
-            builder.Services.AddHostedService<PaymentWebhookRetryService>();
-            builder.Services.AddHostedService<PaymentReconciliationService>();
+            AddControlledWorker<PaymentWebhookRetryService>(builder.Services, builder.Configuration, "PaymentWebhookRetry:WorkerEnabled");
+            AddControlledWorker<PaymentReconciliationService>(builder.Services, builder.Configuration, "PaymentReconciliation:WorkerEnabled");
             builder.Services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -370,6 +389,16 @@ namespace Shopify.Api
             });
 
             var app = builder.Build();
+            foreach (var key in new[]
+            {
+                "ReservationExpiration:WorkerEnabled", "PaymentReconciliation:WorkerEnabled",
+                "PaymentWebhookRetry:WorkerEnabled", "RefundReconciliation:WorkerEnabled",
+                "PaymentNotifications:WorkerEnabled"
+            })
+            {
+                if (!IsWorkerEnabled(builder.Configuration, key))
+                    app.Logger.LogWarning("Worker disabled by {ConfigurationKey}. Review pending work before re-enabling.", key);
+            }
             if (args.Contains("--provision-audit-admin", StringComparer.Ordinal))
             {
                 await using var scope = app.Services.CreateAsyncScope();
