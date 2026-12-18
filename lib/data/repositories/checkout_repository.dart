@@ -93,9 +93,79 @@ class CheckoutRepository {
   void _save(String owner, Map<String, dynamic> state) =>
       write(_slot(owner), jsonEncode(state));
 
+  static const _retryableClosedAttemptStatuses = {
+    'Expired',
+    'Failed',
+    'Canceled',
+  };
+
   static String _key() {
     final rng = Random.secure();
     return base64UrlEncode(List.generate(24, (_) => rng.nextInt(256)));
+  }
+
+  static String _resolveInstallmentKey({
+    String? existingKey,
+    required bool rotate,
+  }) => (!rotate && existingKey != null && existingKey.isNotEmpty)
+      ? existingKey
+      : _key();
+
+  Future<String> _readAttemptStatus(int orderId, String attemptId) async {
+    final value = await api.getJson(
+      '/api/orders/$orderId/payment-attempts/$attemptId',
+      authenticated: true,
+    );
+    if (value is! Map ||
+        value['orderId'] != orderId ||
+        value['paymentAttemptId'] is! String ||
+        !_sameAttempt(value['paymentAttemptId'] as String, attemptId) ||
+        value['status'] is! String) {
+      throw invalid;
+    }
+    return value['status'] as String;
+  }
+
+  Future<String> _prepareSubmitInstallmentKey(
+    String owner,
+    bool Function() sameOwner,
+    Map<String, dynamic> state,
+    int orderId,
+    Map<String, dynamic> plan,
+    String installmentId,
+  ) async {
+    final priorAttempt = state['attempt'];
+    final existingKey = state['attemptKey'] is String
+        ? state['attemptKey'] as String
+        : null;
+    final sameInstallment =
+        state['installmentId'] == null ||
+        state['installmentId'] == installmentId;
+    var rotate = false;
+    if (priorAttempt is String && priorAttempt.isNotEmpty && sameInstallment) {
+      final status = await _readAttemptStatus(orderId, priorAttempt);
+      if (!sameOwner()) throw invalid;
+      if (status == 'Succeeded' || status == 'NeedsReview') {
+        throw invalid;
+      }
+      rotate = _retryableClosedAttemptStatuses.contains(status);
+    }
+    final key = _resolveInstallmentKey(
+      existingKey: existingKey,
+      rotate: rotate,
+    );
+    if (rotate || key != existingKey) {
+      state
+        ..remove('attempt')
+        ..remove('session')
+        ..['attemptKey'] = key
+        ..['planId'] = plan['paymentPlanId']
+        ..['planMode'] = plan['mode']
+        ..['installmentId'] = installmentId;
+      _save(owner, state);
+      if (!sameOwner()) throw invalid;
+    }
+    return key;
   }
 
   Future<Map<String, dynamic>> quote(Map<String, Object?> request) async {
@@ -242,23 +312,26 @@ class CheckoutRepository {
     // can rotate to a new key only after the server again reports canPay=true.
     final keySlot =
         'gearix.installment.v1.${_digest(owner.toLowerCase())}.$orderId.$installmentId';
-    var key = _key();
+    String? existingKey;
     String? knownAttempt;
     final stored = read(keySlot);
     if (stored != null) {
       try {
         final record = jsonDecode(stored);
         if (record is Map<String, dynamic> && record['key'] is String) {
-          key = record['key'] as String;
+          existingKey = record['key'] as String;
           knownAttempt = record['attemptId'] as String?;
         } else {
-          key = stored;
+          existingKey = stored;
         }
       } on FormatException {
-        key = stored;
+        existingKey = stored;
       }
     }
-    if (knownAttempt != null) key = _key();
+    final key = _resolveInstallmentKey(
+      existingKey: existingKey,
+      rotate: knownAttempt != null,
+    );
     write(keySlot, jsonEncode({'key': key}));
     if (!sameOwner()) throw invalid;
     final result = await payInstallment(orderId, installmentId, key);
@@ -475,10 +548,19 @@ class CheckoutRepository {
                 plan['totalAmountMinor']) {
           throw invalid;
         }
+        final installmentId = first.single['installmentId'] as String;
+        final attemptKey = await _prepareSubmitInstallmentKey(
+          owner,
+          sameOwner,
+          state,
+          id,
+          plan,
+          installmentId,
+        );
         final checkout = await payInstallment(
           id,
-          first.single['installmentId'] as String,
-          state['attemptKey'] as String,
+          installmentId,
+          attemptKey,
         );
         if (!sameOwner()) throw invalid;
         state.addAll({
