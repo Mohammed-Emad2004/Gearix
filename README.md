@@ -353,9 +353,6 @@ GitHub Actions (`.github/workflows/verify.yml`) runs backend Release build/tests
 - **Authentication lifecycle:** JWTs expire after 3 hours. There are no refresh-token, server-side logout/revocation, password-reset/recovery, or account-linking endpoints. Google and Facebook login buttons are enabled for native Android/iOS only, not Flutter Web.
 - **Planned / not yet implemented:** Server-side cart synchronization API, backend proxy for Gemini chat, external warehouse/carrier fulfillment execution, live Egyptian bank credit-line APIs, collaborative filtering / user-behavior recommendations, and production hosting infrastructure.
 - **Recommendation engine:** Runs an in-memory TF-IDF index synced periodically from `GET /api/Product` without user-behavior signals or collaborative filtering. Hardware compatibility checks rely solely on attributes stated in product names/descriptions; missing specifications produce `UNKNOWN_COMPATIBILITY` and warnings rather than assumed compatibility. Outside `development`/`test`, `POST /recommendations/refresh` requires `REFRESH_API_KEY` via the `X-Admin-Key` header.
-- **Known test baselines:** Two tests currently fail in the repository baseline without backend test credentials/prior flow updates:
-  - `Shopify.Auth.Tests.ApiSecurityTests.ProtectedRoutesRejectAnonymousRequestsAndUnsignedWebhookIsRejected` (returns `500` instead of `400` on unsigned webhook when `Payments:Enabled=false`).
-  - `test/hosted_checkout_widget_test.dart`: `Split return preserves first settlement and continues leg two` (expects updated installment continuation prompt text).
 
 ## License
 

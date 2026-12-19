@@ -24,6 +24,19 @@ public sealed class StripeRefundGatewayBoundaryTests
     }
 
     [Fact]
+    public async Task EmptySecretDoesNotThrowOnConstructionAndFailsClosedBeforeAnyHttpRequest()
+    {
+        var handler = new CountingHandler("{}");
+        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var gateway = new StripeRefundGateway(db, new StripeSecrets { SecretKey = string.Empty },
+            new RefundOptions { ExpectedAccountId = ExpectedAccountId }, new TestClientFactory(handler));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => gateway.ListAsync("ch_fixture", CancellationToken.None));
+        Assert.Equal(0, handler.Calls);
+        await db.DisposeAsync();
+    }
+
+    [Fact]
     public async Task MatchingAccountIdSucceedsWithoutLivemodeProperty()
     {
         var handler = new CountingHandler("{\"id\":\"acct_1UijIFKF3Vpirb9i\"}");

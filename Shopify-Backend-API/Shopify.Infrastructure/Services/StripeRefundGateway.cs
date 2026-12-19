@@ -13,8 +13,9 @@ namespace Shopify.Infrastructure.Services;
 public sealed class StripeRefundGateway(AppDbContext db, StripeSecrets secrets, RefundOptions options,
     IHttpClientFactory clients) : IRefundGateway
 {
-    private readonly StripeClient _client = new(secrets.SecretKey ?? string.Empty,
-        httpClient: new SystemNetHttpClient(clients.CreateClient("StripeRefundGateway"), maxNetworkRetries: 0));
+    private readonly Lazy<StripeClient> _client = new(() => new(
+        secrets.SecretKey ?? string.Empty,
+        httpClient: new SystemNetHttpClient(clients.CreateClient("StripeRefundGateway"), maxNetworkRetries: 0)));
 
     public async Task VerifyConfiguredAccountAsync(CancellationToken cancellationToken)
     {
@@ -50,7 +51,7 @@ public sealed class StripeRefundGateway(AppDbContext db, StripeSecrets secrets, 
             !tx.ProviderTransactionReference.StartsWith("pi_", StringComparison.Ordinal))
             throw new InvalidOperationException("Original charge evidence is not eligible.");
 
-        var intent = await new PaymentIntentService(_client).GetAsync(tx.ProviderTransactionReference,
+        var intent = await new PaymentIntentService(_client.Value).GetAsync(tx.ProviderTransactionReference,
             new PaymentIntentGetOptions { Expand = ["latest_charge"] }, cancellationToken: cancellationToken);
         if (intent.Livemode || intent.AmountReceived != tx.AmountMinor || intent.Currency?.ToUpperInvariant() != tx.CurrencyCode ||
             !string.Equals(intent.Id, tx.ProviderTransactionReference, StringComparison.Ordinal) ||
@@ -61,7 +62,7 @@ public sealed class StripeRefundGateway(AppDbContext db, StripeSecrets secrets, 
             intent.OnBehalfOfId is not null || intent.TransferData?.DestinationId is not null)
             throw new InvalidOperationException("Provider charge evidence does not match the local captured payment.");
 
-        var chargeService = new ChargeService(_client);
+        var chargeService = new ChargeService(_client.Value);
         var matches = new List<Charge>();
         await foreach (var candidate in chargeService.ListAutoPagingAsync(new ChargeListOptions
         { PaymentIntent = intent.Id, Limit = 100 }, cancellationToken: cancellationToken))
@@ -87,7 +88,7 @@ public sealed class StripeRefundGateway(AppDbContext db, StripeSecrets secrets, 
     public async Task<IReadOnlyList<ProviderRefundEvidence>> ListAsync(string chargeReference, CancellationToken cancellationToken)
     {
         EnsureTestMode();
-        var service = new Stripe.RefundService(_client);
+        var service = new Stripe.RefundService(_client.Value);
         var list = new List<ProviderRefundEvidence>();
         await foreach (var refund in service.ListAutoPagingAsync(new RefundListOptions { Charge = chargeReference, Limit = 100 }, cancellationToken: cancellationToken))
             list.Add(Map(refund));
@@ -97,13 +98,13 @@ public sealed class StripeRefundGateway(AppDbContext db, StripeSecrets secrets, 
     public async Task<ProviderRefundEvidence> GetAsync(string refundReference, CancellationToken cancellationToken)
     {
         EnsureTestMode();
-        return Map(await new Stripe.RefundService(_client).GetAsync(refundReference, cancellationToken: cancellationToken));
+        return Map(await new Stripe.RefundService(_client.Value).GetAsync(refundReference, cancellationToken: cancellationToken));
     }
 
     public async Task<long> GetChargeAmountRefundedAsync(string chargeReference, CancellationToken cancellationToken)
     {
         EnsureTestMode();
-        return (await new ChargeService(_client).GetAsync(chargeReference, cancellationToken: cancellationToken)).AmountRefunded;
+        return (await new ChargeService(_client.Value).GetAsync(chargeReference, cancellationToken: cancellationToken)).AmountRefunded;
     }
 
     public async Task<ProviderRefundEvidence> CreateAsync(RefundRequestView request, OriginalChargeEvidence charge,
@@ -124,7 +125,7 @@ public sealed class StripeRefundGateway(AppDbContext db, StripeSecrets secrets, 
             },
             Reason = request.ReasonCategory == "OverchargeOrDuplicate" ? "duplicate" : "requested_by_customer"
         };
-        var result = await new Stripe.RefundService(_client).CreateAsync(createOptions,
+        var result = await new Stripe.RefundService(_client.Value).CreateAsync(createOptions,
             new RequestOptions { IdempotencyKey = providerIdempotencyKey }, cancellationToken);
         return Map(result);
     }

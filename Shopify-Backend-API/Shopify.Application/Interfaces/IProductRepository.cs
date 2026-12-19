@@ -1,4 +1,4 @@
-﻿using Shopify.Application.DTO;
+using Shopify.Application.DTO;
 using Shopify.Domain.Entities;
 
 namespace Shopify.Application.Interfaces

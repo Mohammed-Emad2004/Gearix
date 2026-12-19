@@ -81,7 +81,7 @@ void main() {
                     ? 'ProviderAndWebhook'
                     : 'ProviderReconciliation',
                 'providerPaymentVerified': true,
-                'successWebhookProcessed': webhook,
+                'successWebhookProcessed': partial || webhook,
                 'requiresReview': false,
                 'canInitiatePayment': partial,
                 'canFulfill': !partial && webhook,
@@ -96,6 +96,7 @@ void main() {
                   'status': 'Succeeded',
                   'currency': 'EGP',
                   'amountMinor': 500000,
+                  'successWebhookProcessed': true,
                 },
                 if (!partial)
                   {
@@ -105,6 +106,7 @@ void main() {
                     'status': 'Succeeded',
                     'currency': 'EGP',
                     'amountMinor': 850000,
+                    'successWebhookProcessed': webhook,
                   },
               ],
             }),
