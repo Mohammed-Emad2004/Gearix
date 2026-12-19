@@ -110,6 +110,17 @@ All payment capabilities default to **disabled** in `appsettings.json` (`Payment
 - `PaymentSettlementService` computes a fail-closed `SettlementDecision` (including `canFulfill`, `providerPaymentVerified`, and webhook proof) returned on `GET /api/orders/{orderId}/payments`.
 - Refund requests (`AdminRefundsController`) enforce per-charge capacity limits, optional dual-control approval (`RequireDistinctApproverForEveryRefund=true` by default), transition auditing, and reconciliation against Stripe.
 
+### Database Structure
+
+`AppDbContext` (`Shopify-Backend-API/Shopify.Infrastructure/Persistence/AppDbContext.cs`) extends `IdentityDbContext<ApplicationUser>` and defines 17 application `DbSet` tables managed across 10 EF Core migrations (`Shopify-Backend-API/Shopify.Infrastructure/Migrations/`):
+
+- **Catalog & Shopping:** `Products`, `Categories`, `Carts`, `CartItems` *(cart state in Flutter currently persists locally via `SharedPreferences`; no cart API controller is exposed)*
+- **Orders & Checkout:** `Orders`, `OrderItems`
+- **Payments & Webhooks:** `PaymentAttempts`, `PaymentTransactions`, `PaymentWebhookEvents`
+- **Flexible Payment Plans:** `PaymentPlans`, `PaymentPlanInstallments`, `EgyptianBankDirectory`, `EgyptianBankCardProducts`
+- **Refunds & Audit:** `PaymentRefundRequests`, `PaymentRefundTransitions`, `ExternalProviderRefunds`
+- **Notifications:** `PaymentNotifications`
+
 ### Main Backend API Route Groups
 
 | Controller | Base Route | Purpose |
@@ -213,11 +224,15 @@ Optional Stripe Test Mode / Sandbox settings (required only if enabling payments
 - `Payments:SuccessUrl` (must include `{CHECKOUT_SESSION_ID}`, e.g., `http://localhost:5300/#/checkout/success?session_id={CHECKOUT_SESSION_ID}`)
 - `Payments:CancelUrl` (e.g., `http://localhost:5300/#/checkout/cancel`)
 - `Stripe:SecretKey` (`sk_test_...` or `rk_test_...`; live keys are rejected in this configuration)
+- `Stripe:RestrictedKeyPermissionsConfirmed` (required `true` when using an `rk_test_` restricted key)
 - `Stripe:WebhookSecret` (`whsec_...`)
+- `Stripe:WebhookSecretRotationConfirmed` (required `true` when `Payments:Enabled=true`)
 - `Stripe:WebhookApiVersion` (`2026-11-18.endive` for `Stripe.net 53.2.0`)
+- `Stripe:ExpectedAccountId` (`acct_...`, 21 characters; required when `Refunds:Enabled=true`)
 - Multi-payment flags under `MultiPayment:*` (`Enabled`, `BankDirectoryEnabled`, `SplitEnabled`, `SnplEnabled`, `NotificationsEnabled`)
-- Refund flags under `Refunds:*` (`Enabled`, `SchemaReady`, `ExpectedAccountId`)
-- Optional SendGrid settings under `PaymentNotifications:*` (`Enabled`, `ClientBaseUrl`, `EmailProvider`, `SendGrid:ApiKey`, `SendGrid:FromAddress`, `SendGrid:FromName`, `SendGrid:AllowedRecipientEmail`)
+- Refund flags under `Refunds:*` (`Enabled`, `SchemaReady`)
+- Optional notification settings under `PaymentNotifications:*` (`ClientBaseUrl`, `EmailProvider` — defaults to `DevelopmentFile` in Development or accepts `SendGrid`, `SendGrid:ApiKey`, `SendGrid:FromAddress`, `SendGrid:FromName`, `SendGrid:AllowedRecipientEmail`)
+- Background worker toggles (all default `true` when absent): `ReservationExpiration:WorkerEnabled`, `PaymentReconciliation:WorkerEnabled`, `PaymentWebhookRetry:WorkerEnabled`, `RefundReconciliation:WorkerEnabled`, `PaymentNotifications:WorkerEnabled`
 - Optional OAuth settings (`Authentication:Google:ClientId`, `Authentication:Facebook:AppId`, `Authentication:Facebook:AppSecret`, `Authentication:Facebook:GraphApiVersion`) — see [docs/AUTHENTICATION_CONFIGURATION.md](docs/AUTHENTICATION_CONFIGURATION.md).
 
 ### 3. Apply EF Core Migrations
@@ -330,7 +345,8 @@ GitHub Actions (`.github/workflows/verify.yml`) runs backend Release build/tests
 - **Fulfillment boundary:** `PaymentSettlementService` computes a fail-closed `CanFulfill` decision on payment-history read endpoints, but there is no external shipment, warehouse, or carrier fulfillment execution controller inside this repository.
 - **Client-side Gemini credentials:** When `GEARIX_ALLOW_DIRECT_AI` is enabled, the Gemini API key is compiled into the Flutter client bundle and is extractable. A production deployment must replace direct calls with an authenticated backend proxy.
 - **Chatbot scope:** The Gemini assistant has no access to Gearix's live SQL catalog, pricing, inventory, user orders, or DR/PA recommendation engine.
-- **Authentication lifecycle:** JWTs expire after 3 hours. There are no refresh-token, server-side logout/revocation, or account-linking endpoints. Google and Facebook login buttons are enabled for native Android/iOS only, not Flutter Web.
+- **Authentication lifecycle:** JWTs expire after 3 hours. There are no refresh-token, server-side logout/revocation, password-reset/recovery, or account-linking endpoints. Google and Facebook login buttons are enabled for native Android/iOS only, not Flutter Web.
+- **Planned / not yet implemented:** Server-side cart synchronization API, backend proxy for Gemini chat, external warehouse/carrier fulfillment execution, live Egyptian bank credit-line APIs, collaborative filtering / user-behavior recommendations, and production hosting infrastructure.
 - **Recommendation engine:** Runs an in-memory TF-IDF index synced periodically from `GET /api/Product` without user-behavior signals or collaborative filtering. Hardware compatibility checks rely solely on attributes stated in product names/descriptions; missing specifications produce `UNKNOWN_COMPATIBILITY` and warnings rather than assumed compatibility. Outside `development`/`test`, `POST /recommendations/refresh` requires `REFRESH_API_KEY` via the `X-Admin-Key` header.
 - **Known test baselines:** Two tests currently fail in the repository baseline without backend test credentials/prior flow updates:
   - `Shopify.Auth.Tests.ApiSecurityTests.ProtectedRoutesRejectAnonymousRequestsAndUnsignedWebhookIsRejected` (returns `500` instead of `400` on unsigned webhook when `Payments:Enabled=false`).

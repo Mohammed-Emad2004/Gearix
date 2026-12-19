@@ -34,7 +34,7 @@ graph TD
 - **Application Layer (`Shopify.Application`):**
   - Defines `IRecommendationService` and DTOs (`RecommendationRequestDTO`, `RecommendationResponseDTO`, `RecommendationItemDTO`).
 - **Infrastructure Layer (`Shopify.Infrastructure`):**
-  - Implements `RecommendationService` using `HttpClient` with retry/timeout policies and graceful degradation if the Python engine is offline.
+  - Implements `RecommendationService` using typed `HttpClient` with configured timeout, snake_case response-contract validation, and explicit typed error mapping (`404`/`502`/`503`/`504` ProblemDetails) when the Python engine is unreachable or returns invalid data.
 
 ### 2.2 Python Recommendation Microservice (`recommendation-service`)
 - **FastAPI Core (`app.main` / `app.api.routes`):**

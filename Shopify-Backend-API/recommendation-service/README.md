@@ -31,7 +31,7 @@ applied explicitly, never silently mixed into the score.
 recommendation-service/
 ├── app/
 │   ├── main.py                 # FastAPI app factory, lifespan, entrypoint
-│   ├── api/routes.py           # /health, /recommendations/similar, /recommendations/refresh
+│   ├── api/routes.py           # /health*, /recommendations/similar, /recommendations/refresh
 │   ├── core/config.py          # Pydantic Settings (env-driven configuration)
 │   ├── models/schemas.py       # Pydantic request/response models + ProductRecord
 │   ├── services/
@@ -234,11 +234,11 @@ Tests do not require SQL Server or a running ASP.NET backend.
 
 - **Lexical, not semantic.** "NVIDIA RTX 4060" and "GeForce RTX 4060" may rank
   low because tokens differ, even though they are the same product.
-- **No hardware compatibility understanding.** The current database has no
-  structured hardware specs; text similarity does **not** guarantee compatibility
-  (e.g. an AM4 CPU and an LGA1700 motherboard are unlikely to score highly —
-  but an unrelated product that reuses similar words can outrank a truly
-  compatible one).
+- **Text-parsed compatibility rules.** The SQL Server product schema has no
+  structured hardware spec columns; Policy V2.1 Direct Replacement rules parse
+  attributes from product names and descriptions and fall back to
+  `UNKNOWN_COMPATIBILITY` with explicit warnings when critical host-level or
+  component specifications are missing.
 - **Cold products.** A product with a short/empty description has weak signal;
   category tokens carry its main weight.
 - **No user signal.** Popularity, purchase history and behavior are ignored —
@@ -274,7 +274,10 @@ Tests do not require SQL Server or a running ASP.NET backend.
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Liveness + readiness (`model_loaded`, `products_count`) |
-| POST | `/recommendations/similar` | Similar products (`product_id` required, `top_k` optional) |
+| GET | `/health/live` | Process liveness probe |
+| GET | `/health/ready` | Readiness probe (`200` ready, `503` unloaded) |
+| GET | `/health/sync` | Background catalog sync status and timestamps |
+| POST | `/recommendations/similar` | Similar products (`product_id` required; `track`, `top_k`, `exclude_out_of_stock` optional) |
 | POST | `/recommendations/refresh` | Admin: reload catalog + rebuild model |
 
 

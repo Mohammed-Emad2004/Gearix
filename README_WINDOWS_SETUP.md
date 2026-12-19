@@ -72,7 +72,7 @@ dotnet restore .\Shopify-Backend-API\Shopify.sln
 dotnet restore .\Shopify-Backend-API\Shopify.Auth.Tests\Shopify.Auth.Tests.csproj
 ```
 
-`Shopify.Auth.Tests` exists separately from the solution; the scripts restore and run it explicitly. `pubspec.lock` stays tracked, and locked restoration fails rather than silently upgrading it. Use a compatible Flutter SDK when the lockfile's SDK constraints fail. Android's generated `local.properties` and wrapper launcher files are recreated by Flutter and remain ignored; never copy another machine's SDK paths. No `pub upgrade` or package-version upgrades are part of setup.
+`Shopify.Auth.Tests` is included in `Shopify.sln`, and the scripts also restore and run it explicitly. `pubspec.lock` stays tracked, and locked restoration fails rather than silently upgrading it. Use a compatible Flutter SDK when the lockfile's SDK constraints fail. Android's generated `local.properties` and wrapper launcher files are recreated by Flutter and remain ignored; never copy another machine's SDK paths. No `pub upgrade` or package-version upgrades are part of setup.
 
 ## Local User Secrets
 
@@ -153,6 +153,13 @@ Existing migrations:
 1. `20261015140239_InitialCreate`
 2. `20261204120000_AddOrderCheckoutFoundation`
 3. `20261204222301_AddSecurePaymentFoundation`
+4. `20261214184256_AddWebhookCorrelationMetadata`
+5. `20261214213414_AddPaymentTimestampEvidence`
+6. `20261215065536_AddRefundFoundationM3`
+7. `20261215224825_AddEgyptianBankDirectory`
+8. `20261215234208_AddMultiPaymentPlans`
+9. `20261217130718_AddPaymentNotificationsOutbox`
+10. `20261217150808_AddInstallmentReminderNotification`
 
 A fresh database is intentionally empty: there are no assumed users, product 338, order 380 or financial history. Register users through the normal API and provision any catalog test data deliberately through authorized flows. ASP.NET Identity Admin roles are not created or granted automatically. Order 380 from another machine is not portable state.
 
@@ -268,7 +275,7 @@ Root phase/audit reports and evaluation artifacts describe historical machines a
 
 ## Native workflow and current verification boundaries
 
-`gearix.cmd` discovers installed global tools from normal or persistent Windows PATH without modifying PATH. SDKs resolved from the repository or Temp are rejected. Recommendation dependencies use a Python 3.12 environment under `%USERPROFILE%\DevTools\Environments\GearixRecommendations`; SDKs remain global. Install global EF tooling once if offline migration commands are needed: `dotnet tool install --global dotnet-ef --version 9.0.23`.
+`gearix.cmd` discovers installed global tools from normal or persistent Windows PATH without modifying PATH. SDKs resolved from the repository or Temp are rejected. Recommendation dependencies use a Python 3.12 environment under `%USERPROFILE%\DevTools\Environments\GearixRecommendations`; SDKs remain global. Restore the pinned local EF tooling with `dotnet tool restore` (`.config/dotnet-tools.json` pins `dotnet-ef` `9.0.0`).
 
 `verify` runs native safety tests, backend restore/build/tests, locked Flutter restore, formatting, analysis, Flutter tests, Android debug build, and Python dependency/tests. Reports and individual command logs go to a fresh `.artifacts/windows-verification/` directory. It never silently enables SQL tests: use the exact confirmation and explicit connection shown above. SQL fixtures verify actual `DB_NAME()` and create unique synthetic data, constrain expiration scans to the current test run, and delete only their own rows. Migration verification reads schema/history and inspects rollback guards without executing a rollback against existing data.
 
