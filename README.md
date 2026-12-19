@@ -352,10 +352,6 @@ GitHub Actions (`.github/workflows/verify.yml`) runs backend Release build/tests
   - `Shopify.Auth.Tests.ApiSecurityTests.ProtectedRoutesRejectAnonymousRequestsAndUnsignedWebhookIsRejected` (returns `500` instead of `400` on unsigned webhook when `Payments:Enabled=false`).
   - `test/hosted_checkout_widget_test.dart`: `Split return preserves first settlement and continues leg two` (expects updated installment continuation prompt text).
 
-## Author
-
-**Mohammed Emad** — [@Mohammed-Emad2004](https://github.com/Mohammed-Emad2004)
-
 ## License
 
 This project is licensed under the MIT License — see [LICENSE](LICENSE).
