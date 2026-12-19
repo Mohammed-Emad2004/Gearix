@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Shopify.Api.Fillters;
+using Shopify.Api.Filters;
 using Shopify.Application.DTO;
 using Shopify.Application.Services;
 

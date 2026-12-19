@@ -22,7 +22,7 @@ try {
     $device = @($devices | Where-Object { $_.id -eq $DeviceId })
     if ($device.Count -ne 1 -and $DeviceId -ne 'web-server') { throw 'Select one available device id, or web-server.' }
     if ($DeviceId -eq 'windows' -and -not (Test-Path (Join-Path $RepoRoot 'windows'))) {
-        throw 'This repository has no Windows desktop runner. Use Android or Web; see README_WINDOWS_SETUP.md.'
+        throw 'This repository has no Windows desktop runner. Use Android or Web; see docs/development/windows-setup.md.'
     }
     $isAndroid = $device.Count -eq 1 -and $device[0].targetPlatform -like 'android*'
     if (-not $ApiBaseUrl) {

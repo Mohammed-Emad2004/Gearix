@@ -49,8 +49,7 @@ abstract interface class AuthIdentityRepository {
   Future<AuthIdentity> getIdentity();
 }
 
-class ApiAuthRepository
-    implements AuthRepository, AuthIdentityRepository {
+class ApiAuthRepository implements AuthRepository, AuthIdentityRepository {
   ApiAuthRepository(this._apiClient, this._storage);
   final ApiClient _apiClient;
   final SessionStorage _storage;

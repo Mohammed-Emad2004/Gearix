@@ -27,24 +27,29 @@ void main() {
       enablePersistence: false,
     );
     addTearDown(store.dispose);
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      builder: (_, child) => AnimatedBuilder(
-        animation: store,
-        builder: (_, _) => child!,
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (_, child) =>
+            AnimatedBuilder(animation: store, builder: (_, _) => child!),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    ProductDetailsScreen(product: product, store: store),
+              ),
+            ),
+            child: const Text('Open details'),
+          ),
+        ),
       ),
-      home: Builder(builder: (context) => TextButton(
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => ProductDetailsScreen(product: product, store: store),
-        )),
-        child: const Text('Open details'),
-      )),
-    ));
+    );
     await tester.tap(find.text('Open details'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

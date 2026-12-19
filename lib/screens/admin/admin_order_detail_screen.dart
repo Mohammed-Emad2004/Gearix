@@ -22,9 +22,8 @@ class AdminOrderDetailScreen extends StatefulWidget {
 }
 
 class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
-  late Future<AdminOrderDetail> _load = widget.dashboardRepository.getOrderDetail(
-    widget.orderId,
-  );
+  late Future<AdminOrderDetail> _load = widget.dashboardRepository
+      .getOrderDetail(widget.orderId);
 
   void _refresh() => setState(() {
     _load = widget.dashboardRepository.getOrderDetail(widget.orderId);
@@ -61,7 +60,9 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      status == 403 ? l10n.refundForbidden : l10n.refundLoadError,
+                      status == 403
+                          ? l10n.refundForbidden
+                          : l10n.refundLoadError,
                       textAlign: TextAlign.center,
                     ),
                     if (status != 403)
@@ -134,14 +135,15 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          _kv(l10n.refundCreated, '${d.createdAtUtc.toLocal()}'),
+                          _kv(
+                            l10n.refundCreated,
+                            '${d.createdAtUtc.toLocal()}',
+                          ),
                           _kv(
                             l10n.adminCustomerInfo,
-                            [
-                              d.customerName,
-                              d.customerEmail,
-                              d.customerPhone,
-                            ].where((e) => e != null && e.trim().isNotEmpty).join(' · '),
+                            [d.customerName, d.customerEmail, d.customerPhone]
+                                .where((e) => e != null && e.trim().isNotEmpty)
+                                .join(' · '),
                           ),
                           if ([
                             d.shippingStreet,
@@ -152,11 +154,15 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
                             _kv(
                               l10n.adminShippingInfo,
                               [
-                                d.shippingStreet,
-                                d.shippingBuilding,
-                                d.shippingCity,
-                                d.shippingGovernorate,
-                              ].where((e) => e != null && e.trim().isNotEmpty).join(', '),
+                                    d.shippingStreet,
+                                    d.shippingBuilding,
+                                    d.shippingCity,
+                                    d.shippingGovernorate,
+                                  ]
+                                  .where(
+                                    (e) => e != null && e.trim().isNotEmpty,
+                                  )
+                                  .join(', '),
                             ),
                           const Divider(height: 20),
                           Text(
@@ -321,7 +327,9 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.stretch,
                                       children: [
-                                        Text('${l10n.refundReason}: ${r.reasonDetail}'),
+                                        Text(
+                                          '${l10n.refundReason}: ${r.reasonDetail}',
+                                        ),
                                         if (r.approvedBy != null)
                                           Text('Approved by: ${r.approvedBy}'),
                                         if (r.providerRefundReference != null)

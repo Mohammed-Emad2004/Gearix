@@ -14,6 +14,6 @@ namespace Shopify.Domain.Entities
         public DateTime CreatedAt { get; set; }
 
         public ICollection<CartItem> Items { get; set; }
-        =new List<CartItem> (); 
+        =new List<CartItem> ();
     }
 }

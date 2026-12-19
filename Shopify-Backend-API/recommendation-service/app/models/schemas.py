@@ -42,7 +42,7 @@ class RecommendationRequest(BaseModel):
         description=(
             "Recommendation intent track: 'direct_replacement' (DR) for in-place component "
             "substitution with compatibility filtering, or 'purchase_alternative' (PA) for "
-            "role-based alternatives. When omitted, defaults to PA in legacy mode."
+            "role-based alternatives. When omitted, uses legacy TF-IDF cosine ranking."
         ),
     )
     top_k: int | None = Field(

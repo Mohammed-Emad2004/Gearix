@@ -273,11 +273,11 @@ class AppStore extends ChangeNotifier {
     try {
       _adminIdentity = await (repo as AuthIdentityRepository).getIdentity();
     } on ApiHttpException catch (e) {
-        if (e.statusCode == 401) {
-          await logout();
-          return;
-        }
-        _adminIdentity = null;
+      if (e.statusCode == 401) {
+        await logout();
+        return;
+      }
+      _adminIdentity = null;
     } catch (_) {
       _adminIdentity = null;
     }

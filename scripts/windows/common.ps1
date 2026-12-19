@@ -10,7 +10,7 @@ $script:IsolatedDatabaseName = 'GearixCheckoutIntegrationTest'
 
 function Require-Command([string]$Name) {
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
-        throw "Required command '$Name' is not on PATH. See README_WINDOWS_SETUP.md."
+        throw "Required command '$Name' is not on PATH. See docs/development/windows-setup.md."
     }
 }
 

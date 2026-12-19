@@ -81,7 +81,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     // Starting a track immediately notifies listeners on this and other routes.
     // Let the current route finish building before publishing loading state.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || widget.product.id != rawId || widget.store != store) return;
+      if (!mounted || widget.product.id != rawId || widget.store != store) {
+        return;
+      }
       store.loadRecommendations(id, RecommendationTrack.directReplacements);
       store.loadRecommendations(id, RecommendationTrack.purchaseAlternatives);
     });

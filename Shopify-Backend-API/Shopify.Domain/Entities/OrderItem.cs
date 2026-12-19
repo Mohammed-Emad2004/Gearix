@@ -11,7 +11,7 @@ namespace Shopify.Domain.Entities
         public int Id { get; set; }
 
         public int Quantity { get; set; }
-        
+
         public decimal Unitprice { get; set; }
 
         // Nullable for legacy rows; populated on all newly created orders.

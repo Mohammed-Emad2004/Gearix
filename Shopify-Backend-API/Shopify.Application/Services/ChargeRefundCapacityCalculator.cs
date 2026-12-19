@@ -1,6 +1,6 @@
 namespace Shopify.Application.Services;
 
-/// <summary>Pure, per-captured-charge refund capacity calculation. Does not activate PAY-14.</summary>
+/// <summary>Pure, per-captured-charge refund capacity calculation. Does not enable live refund execution.</summary>
 public static class ChargeRefundCapacityCalculator
 {
     public static ChargeRefundCapacity Calculate(ChargeRefundSnapshot snapshot)

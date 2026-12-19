@@ -29,6 +29,6 @@ public sealed class RefundOptions
     public int ExternalDiscoveryIntervalMinutes { get; set; } = 15;
     public int ExternalDiscoveryBatchSize { get; set; } = 5;
     public string? ExpectedAccountId { get; set; }
-    // OD-03 has no numeric threshold supplied; safest owner-approved default is dual control for all dispatches.
+    // Default to dual control (distinct approver) for all refund dispatches when no threshold is configured.
     public bool RequireDistinctApproverForEveryRefund { get; set; } = true;
 }

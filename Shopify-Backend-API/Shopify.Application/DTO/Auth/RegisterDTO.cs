@@ -20,15 +20,15 @@ namespace Shopify.Application.DTO.Auth
         ErrorMessage = "Email must use a Gmail or Yahoo address.")]
         public string Email { get; set; } = string.Empty;
         [Required]
-        
+
         public string Password { get; set; } = string.Empty;
-        [Required] 
+        [Required]
         [Compare(nameof(Password))]
         public string ConfirmPassword { get; set; } = string.Empty;
 
         [RegularExpression(@"^(010|011|012|015)\d{8}$",
         ErrorMessage = "Phone number must be a valid Egyptian mobile number.")]
-        
+
         public string PhoneNumber { get; set; } = string.Empty;
 
 

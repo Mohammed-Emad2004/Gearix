@@ -175,11 +175,18 @@ class AccountScreen extends StatelessWidget {
                                         }
                                         return Column(
                                           children: [
-                                            const Divider(height: 1, indent: 68),
+                                            const Divider(
+                                              height: 1,
+                                              indent: 68,
+                                            ),
                                             _MenuTile(
-                                              icon: Icons.admin_panel_settings_outlined,
-                                              title: context.l10n.adminDashboard,
-                                              subtitle: context.l10n.adminDashboardHint,
+                                              icon: Icons
+                                                  .admin_panel_settings_outlined,
+                                              title:
+                                                  context.l10n.adminDashboard,
+                                              subtitle: context
+                                                  .l10n
+                                                  .adminDashboardHint,
                                               onTap: () => Navigator.pushNamed(
                                                 context,
                                                 AppRoutes.adminDashboard,

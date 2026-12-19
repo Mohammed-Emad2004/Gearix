@@ -35,7 +35,7 @@ namespace Shopify.Api.Controllers
             _logger = logger;
         }
 
-        
+
 
         [HttpPost("Register")]
         public async Task<IActionResult> Register([FromBody]RegisterDTO model)

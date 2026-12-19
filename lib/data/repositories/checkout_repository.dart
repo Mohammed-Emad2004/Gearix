@@ -557,11 +557,7 @@ class CheckoutRepository {
           plan,
           installmentId,
         );
-        final checkout = await payInstallment(
-          id,
-          installmentId,
-          attemptKey,
-        );
+        final checkout = await payInstallment(id, installmentId, attemptKey);
         if (!sameOwner()) throw invalid;
         state.addAll({
           'planId': plan['paymentPlanId'],

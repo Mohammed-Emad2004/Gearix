@@ -305,7 +305,8 @@ class RefundsRepository {
       if (orderId != null) 'orderId': '$orderId',
       if (customer != null && customer.trim().isNotEmpty)
         'customer': customer.trim(),
-      if (dateFromUtc != null) 'dateFrom': dateFromUtc.toUtc().toIso8601String(),
+      if (dateFromUtc != null)
+        'dateFrom': dateFromUtc.toUtc().toIso8601String(),
       if (dateToUtc != null) 'dateTo': dateToUtc.toUtc().toIso8601String(),
       if (fulfillmentStatus != null && fulfillmentStatus != 'All')
         'fulfillmentStatus': fulfillmentStatus,

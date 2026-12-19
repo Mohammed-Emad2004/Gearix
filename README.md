@@ -2,7 +2,7 @@
 
 Gearix is a full-stack computer hardware e-commerce platform designed for PC builders, enthusiasts, and buyers in Egypt. It combines a cross-platform Flutter client (English and Arabic RTL), an ASP.NET Core 9 Web API backed by SQL Server, a FastAPI content-based recommendation microservice, Stripe Hosted Checkout with flexible multi-payment workflows (Split Payment and Scheduled Installments / SNPL), an admin operations and refund dashboard, and an optional Gemini-powered hardware chat assistant.
 
-> For Windows 11 local setup, isolated SQL Server initialization, and launcher scripts, see [README_WINDOWS_SETUP.md](README_WINDOWS_SETUP.md).
+> For Windows 11 local setup, isolated SQL Server initialization, and launcher scripts, see [docs/development/windows-setup.md](docs/development/windows-setup.md). For deeper architectural and module details, see [docs/architecture/system-overview.md](docs/architecture/system-overview.md).
 
 ## Project Overview
 
@@ -24,7 +24,7 @@ Gearix addresses these needs through:
 
 ### Authentication & Authorization
 - Email/password registration and login via ASP.NET Core Identity issuing 3-hour HS256 JWTs (`POST /api/Auth/Register`, `POST /api/Auth/Login`, `GET /api/Auth/Me`).
-- External sign-in endpoint (`POST /api/Auth/ExternalLogin`) for Google and Facebook provider tokens on Android/iOS (Web external sign-in is deliberately disabled in the current provider). See [docs/AUTHENTICATION_CONFIGURATION.md](docs/AUTHENTICATION_CONFIGURATION.md).
+- External sign-in endpoint (`POST /api/Auth/ExternalLogin`) for Google and Facebook provider tokens on Android/iOS (Web external sign-in is deliberately disabled in the current provider). See [docs/security/authentication.md](docs/security/authentication.md).
 - Role-based authorization policies separating `CatalogAdmin`, `FinancialRefund` (`FinancialRefundAdmin`), and `FinancialRefundRead` (`FinancialRefundAdmin` or `FinancialAudit`).
 
 ### Commerce, Payments & Admin Operations
@@ -148,8 +148,14 @@ Gearix/
 │   └── audit-provisioning-log.jsonl       # Audit provisioning log path used by Program.cs
 ├── assets/                                # Brand logo and bundled Roboto / NotoSansArabic fonts
 ├── docs/
-│   ├── AUTHENTICATION_CONFIGURATION.md    # Google/Facebook OAuth setup reference
-│   └── snpl-readiness.sql                 # Read-only SQL diagnostic query for payment plans
+│   ├── architecture/
+│   │   └── system-overview.md             # Module boundaries, DB, payment & recsys architecture
+│   ├── database/
+│   │   └── snpl-readiness.sql             # Read-only SQL diagnostic query for payment plans
+│   ├── development/
+│   │   └── windows-setup.md               # Detailed Windows 11 setup & troubleshooting guide
+│   └── security/
+│       └── authentication.md              # Google/Facebook OAuth setup reference
 ├── ios/                                   # iOS Flutter runner
 ├── lib/
 │   ├── core/                              # API environment & HTTP client
@@ -166,10 +172,10 @@ Gearix/
 ├── Shopify-Backend-API/
 │   ├── Shopify.sln
 │   ├── SQLQuery1.sql                      # Catalog/category SQL reference
-│   ├── Shopify.Api/                       # Controllers, auth policies, hosted workers, Program.cs
-│   ├── Shopify.Application/               # DTOs, contracts, business & settlement services
+│   ├── Shopify.Api/                       # Controllers, auth policies, Extensions/, Filters/, workers
+│   ├── Shopify.Application/               # DTOs, Interfaces/, contracts, business & settlement services
 │   ├── Shopify.Domain/                    # Entities & value objects
-│   ├── Shopify.Infrastructure/            # AppDbContext, 10 EF migrations, repositories, Stripe adapters
+│   ├── Shopify.Infrastructure/            # AppDbContext, Persistence/Configurations/, 10 migrations, Repositories/
 │   ├── Shopify.Auth.Tests/                # xUnit unit, HTTP, security & opt-in SQL integration tests
 │   ├── Shopify.Recommendation.Tests/      # xUnit recommendation DTO/mapping contract tests
 │   └── recommendation-service/            # FastAPI TF-IDF + DR/PA microservice, scripts, tests, evaluation/
@@ -180,8 +186,7 @@ Gearix/
 ├── l10n.yaml                              # Flutter localization config
 ├── pubspec.yaml                           # Flutter dependencies & assets
 ├── pubspec.lock                           # Locked Dart/Flutter dependencies
-├── README.md
-└── README_WINDOWS_SETUP.md                # Detailed Windows 11 setup & troubleshooting guide
+└── README.md
 ```
 
 ## Getting Started
@@ -233,7 +238,7 @@ Optional Stripe Test Mode / Sandbox settings (required only if enabling payments
 - Refund flags under `Refunds:*` (`Enabled`, `SchemaReady`)
 - Optional notification settings under `PaymentNotifications:*` (`ClientBaseUrl`, `EmailProvider` — defaults to `DevelopmentFile` in Development or accepts `SendGrid`, `SendGrid:ApiKey`, `SendGrid:FromAddress`, `SendGrid:FromName`, `SendGrid:AllowedRecipientEmail`)
 - Background worker toggles (all default `true` when absent): `ReservationExpiration:WorkerEnabled`, `PaymentReconciliation:WorkerEnabled`, `PaymentWebhookRetry:WorkerEnabled`, `RefundReconciliation:WorkerEnabled`, `PaymentNotifications:WorkerEnabled`
-- Optional OAuth settings (`Authentication:Google:ClientId`, `Authentication:Facebook:AppId`, `Authentication:Facebook:AppSecret`, `Authentication:Facebook:GraphApiVersion`) — see [docs/AUTHENTICATION_CONFIGURATION.md](docs/AUTHENTICATION_CONFIGURATION.md).
+- Optional OAuth settings (`Authentication:Google:ClientId`, `Authentication:Facebook:AppId`, `Authentication:Facebook:AppSecret`, `Authentication:Facebook:GraphApiVersion`) — see [docs/security/authentication.md](docs/security/authentication.md).
 
 ### 3. Apply EF Core Migrations
 

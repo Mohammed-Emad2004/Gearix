@@ -12,7 +12,7 @@ graph TD
     NetApi --> ProductRepo["Product Repository & SQL Server DB"]
     NetApi --> RecClient["IRecommendationService / Typed HttpClient"]
     RecClient --> FastApi["Python FastAPI Recommendation Microservice (:8000)"]
-    
+
     subgraph "Python Recommendation Engine"
         FastApi --> RouteHandler["POST /recommendations/similar"]
         RouteHandler --> ModelMgr["ModelManager & Lock Guard"]

@@ -15,7 +15,7 @@ using Shopify.Domain.Entities;
 using Shopify.Infrastructure.Identity;
 using Shopify.Infrastructure.Persistence;
 using Shopify.Infrastructure.Services;
-using Shopify.Infrastructure.Reposatory;
+using Shopify.Infrastructure.Repositories;
 using Xunit;
 
 namespace Shopify.Auth.Tests;
@@ -298,7 +298,7 @@ public sealed class SqlServerCheckoutBusinessLogicTests(Xunit.Abstractions.ITest
         var order = await PlaceOrderAsync(productId, 1, "release-restock-" + Guid.NewGuid().ToString("N"));
         var results = await RunTogetherAsync(
             db => CaptureAsync(() => CreateService(db).CancelOrderAsync(ExistingSyntheticUserId, order.OrderId, default)),
-            db => CaptureAsync(() => new ProductReposatory(db).AdjustStockAsync(productId, 4)));
+            db => CaptureAsync(() => new ProductRepository(db).AdjustStockAsync(productId, 4)));
 
         Assert.Contains(results, result => result.Value is OrderSummaryResponse { Status: OrderStatuses.Cancelled });
         Assert.Contains(results, result => result.Value is StockMutationResult.Updated);
@@ -322,7 +322,7 @@ public sealed class SqlServerCheckoutBusinessLogicTests(Xunit.Abstractions.ITest
                 var product = await db.Products.SingleAsync(x => x.Id == productId);
                 product.Name += " updated";
                 product.Price += 5m;
-                return await CaptureAsync(() => new ProductReposatory(db).UpdateAsync(product));
+                return await CaptureAsync(() => new ProductRepository(db).UpdateAsync(product));
             });
 
         Assert.Null(results[1].Error);
@@ -348,7 +348,7 @@ public sealed class SqlServerCheckoutBusinessLogicTests(Xunit.Abstractions.ITest
 
         var results = await RunTogetherAsync(
             db => CaptureAsync(() => CreateService(db).CreateOrderAsync(ExistingSyntheticUserId, "checkout-restock-" + Guid.NewGuid().ToString("N"), createRequest, default)),
-            db => CaptureAsync(() => new ProductReposatory(db).AdjustStockAsync(productId, 3)));
+            db => CaptureAsync(() => new ProductRepository(db).AdjustStockAsync(productId, 3)));
 
         Assert.Contains(results, result => result.Value is OrderSummaryResponse);
         Assert.Contains(results, result => result.Value is StockMutationResult.Updated);
@@ -367,7 +367,7 @@ public sealed class SqlServerCheckoutBusinessLogicTests(Xunit.Abstractions.ITest
         var createRequest = ToCreateRequest(request, quote);
         var results = await RunTogetherAsync(
             db => CaptureAsync(() => CreateService(db).CreateOrderAsync(ExistingSyntheticUserId, "adjust-" + Guid.NewGuid().ToString("N"), createRequest, default)),
-            async db => await CaptureAsync(() => new ProductReposatory(db).AdjustStockAsync(productId, -2)));
+            async db => await CaptureAsync(() => new ProductRepository(db).AdjustStockAsync(productId, -2)));
 
         Assert.Equal(1, results.Count(result => result.Value is OrderSummaryResponse || result.Value is StockMutationResult.Updated));
         Assert.Equal(1, results.Count(result => result.Error is OrderCheckoutException { StatusCode: HttpStatusCode.Conflict } ||
@@ -385,26 +385,26 @@ public sealed class SqlServerCheckoutBusinessLogicTests(Xunit.Abstractions.ITest
     {
         var productId = await SeedProductAsync(12m, 0);
         var restocks = await RunTogetherAsync(
-            db => CaptureAsync(() => new ProductReposatory(db).AdjustStockAsync(productId, 7)),
-            db => CaptureAsync(() => new ProductReposatory(db).AdjustStockAsync(productId, 9)));
+            db => CaptureAsync(() => new ProductRepository(db).AdjustStockAsync(productId, 7)),
+            db => CaptureAsync(() => new ProductRepository(db).AdjustStockAsync(productId, 9)));
         Assert.All(restocks, result => Assert.Equal(StockMutationResult.Updated, result.Value));
         await using (var verify = await NewDatabaseContextAsync())
             Assert.Equal(16, await verify.Products.Where(x => x.Id == productId).Select(x => x.StockQuantity).SingleAsync());
         await using (var insufficientAdjustment = await NewDatabaseContextAsync())
             Assert.Equal(StockMutationResult.InsufficientStock,
-                await new ProductReposatory(insufficientAdjustment).AdjustStockAsync(productId, -17));
+                await new ProductRepository(insufficientAdjustment).AdjustStockAsync(productId, -17));
         await using (var verifyNoChange = await NewDatabaseContextAsync())
             Assert.Equal(16, await verifyNoChange.Products.Where(x => x.Id == productId).Select(x => x.StockQuantity).SingleAsync());
 
         await using (var setMax = await NewDatabaseContextAsync())
             await setMax.Products.Where(x => x.Id == productId).ExecuteUpdateAsync(update => update.SetProperty(x => x.StockQuantity, int.MaxValue));
         await using (var overflow = await NewDatabaseContextAsync())
-            Assert.Equal(StockMutationResult.QuantityOverflow, await new ProductReposatory(overflow).AdjustStockAsync(productId, 1));
+            Assert.Equal(StockMutationResult.QuantityOverflow, await new ProductRepository(overflow).AdjustStockAsync(productId, 1));
         var ordered = await PlaceOrderAsync(productId, 1, "history-delete-" + Guid.NewGuid().ToString("N"));
         await using (var reservedHeadroom = await NewDatabaseContextAsync())
-            Assert.Equal(StockMutationResult.QuantityOverflow, await new ProductReposatory(reservedHeadroom).AdjustStockAsync(productId, 1));
+            Assert.Equal(StockMutationResult.QuantityOverflow, await new ProductRepository(reservedHeadroom).AdjustStockAsync(productId, 1));
         await using (var delete = await NewDatabaseContextAsync())
-            await Assert.ThrowsAsync<ProductHistoryConflictException>(() => new ProductReposatory(delete).DeleteAsync(productId));
+            await Assert.ThrowsAsync<ProductHistoryConflictException>(() => new ProductRepository(delete).DeleteAsync(productId));
         await using var ensureHistory = await NewDatabaseContextAsync();
         Assert.True(await ensureHistory.OrderItems.AnyAsync(x => x.OrderId == ordered.OrderId && x.ProductId == productId));
     }
@@ -462,7 +462,7 @@ public sealed class SqlServerCheckoutBusinessLogicTests(Xunit.Abstractions.ITest
         Assert.False((await authorization.AuthorizeAsync(customerPrincipal, null, "CatalogAdmin")).Succeeded);
         Assert.True((await authorization.AuthorizeAsync(adminPrincipal, null, "CatalogAdmin")).Succeeded);
 
-        var repository = new ProductReposatory(db);
+        var repository = new ProductRepository(db);
         Assert.Contains(await repository.GetAllAsync(), product => product.Id == productId);
         var stockBeforeUnauthorizedAttempt = await db.Products.Where(x => x.Id == productId).Select(x => x.StockQuantity).SingleAsync();
         Assert.Equal(2, stockBeforeUnauthorizedAttempt); // denied customer path performs no mutation

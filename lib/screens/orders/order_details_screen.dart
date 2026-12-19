@@ -111,7 +111,7 @@ class OrderDetailsScreen extends StatelessWidget {
                               ),
                               if (store.checkout != null &&
                                   (currentOrder.paymentMode == 'Split' ||
-                                   currentOrder.paymentMode == 'Snpl')) ...[
+                                      currentOrder.paymentMode == 'Snpl')) ...[
                                 const SizedBox(height: 18),
                                 GearixSectionLabel(
                                   title:

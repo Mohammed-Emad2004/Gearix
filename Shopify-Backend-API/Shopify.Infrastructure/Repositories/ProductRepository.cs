@@ -1,18 +1,18 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Shopify.Application.DTO;
-using Shopify.Application.IReposatory;
+using Shopify.Application.Interfaces;
 using Shopify.Domain.Entities;
 using Shopify.Infrastructure.Persistence;
 using System.Data;
 
-namespace Shopify.Infrastructure.Reposatory
+namespace Shopify.Infrastructure.Repositories
 {
-    public class ProductReposatory : IProductRepository
+    public class ProductRepository : IProductRepository
     {
         private readonly AppDbContext _context;
 
-        public ProductReposatory(AppDbContext context) => _context = context;
+        public ProductRepository(AppDbContext context) => _context = context;
 
         // POST /api/Product creates a new catalog product with its initial available stock.
         // Duplicate name/category combinations must use the explicit restock operation.

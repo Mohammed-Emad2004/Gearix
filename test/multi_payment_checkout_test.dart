@@ -582,7 +582,10 @@ void main() {
                   200,
                   headers: {'content-type': 'application/json'},
                 );
-              case ('GET', '/api/orders/$orderId/payment-attempts/$expiredAttempt'):
+              case (
+                'GET',
+                '/api/orders/$orderId/payment-attempts/$expiredAttempt',
+              ):
                 return http.Response(
                   jsonEncode({
                     'orderId': orderId,
@@ -610,7 +613,8 @@ void main() {
               ):
                 final key = request.headers['Idempotency-Key']!;
                 attemptKeys.add(key);
-                final savedState = jsonDecode(state.values.single) as Map<String, dynamic>;
+                final savedState =
+                    jsonDecode(state.values.single) as Map<String, dynamic>;
                 persistedKeyDuringPost = savedState['attemptKey'] as String?;
                 if (failNextPost) {
                   failNextPost = false;
@@ -708,386 +712,377 @@ void main() {
     );
   }
 
-  test(
-    'SNPL submit does not rotate attemptKey on pending attempt or attempt-status timeout',
-    () async {
-      const owner = 'snpl-pending@example.invalid';
-      const orderId = 5280;
-      const planId = 'plan-5280';
-      const installmentId = 'inst-5280-1';
-      const attemptId = 'attempt-5280-1';
-      const sessionId = 'cs_test_pending1';
-      final state = <String, String>{};
-      final draft = <String, String>{};
-      final orderKeys = <String>[];
-      final attemptKeys = <String>[];
-      var timeoutAttemptLookup = false;
-      var attemptStatus = 'Processing';
+  test('SNPL submit does not rotate attemptKey on pending attempt or attempt-status timeout', () async {
+    const owner = 'snpl-pending@example.invalid';
+    const orderId = 5280;
+    const planId = 'plan-5280';
+    const installmentId = 'inst-5280-1';
+    const attemptId = 'attempt-5280-1';
+    const sessionId = 'cs_test_pending1';
+    final state = <String, String>{};
+    final draft = <String, String>{};
+    final orderKeys = <String>[];
+    final attemptKeys = <String>[];
+    var timeoutAttemptLookup = false;
+    var attemptStatus = 'Processing';
 
-      final client = ApiClient(
-        baseUri: Uri.parse('https://api.example.invalid'),
-        client: MockClient((request) async {
-          switch ((request.method, request.url.path)) {
-            case ('POST', '/api/orders'):
-              orderKeys.add(request.headers['Idempotency-Key']!);
-              return http.Response(
-                jsonEncode({
-                  'orderId': orderId,
-                  'total': 1000,
-                  'currency': 'EGP',
-                  'paymentStatus': 'Unpaid',
-                  'paymentMode': 'Snpl',
-                }),
-                201,
-                headers: {'content-type': 'application/json'},
-              );
-            case ('GET', '/api/orders/$orderId/payment-plan'):
-              return http.Response(
-                jsonEncode({
-                  'paymentPlanId': planId,
-                  'orderId': orderId,
-                  'mode': 'Snpl',
-                  'status': 'Active',
-                  'totalAmountMinor': 100000,
-                  'currency': 'EGP',
-                  'installments': [
-                    {
-                      'installmentId': installmentId,
-                      'sequenceNumber': 1,
-                      'status': 'Unpaid',
-                      'canPay': true,
-                      'amountMinor': 100000,
-                    },
-                  ],
-                }),
-                200,
-                headers: {'content-type': 'application/json'},
-              );
-            case ('GET', '/api/orders/$orderId/payment-attempts/$attemptId'):
-              if (timeoutAttemptLookup) {
-                throw http.ClientException('simulated status timeout');
-              }
-              return http.Response(
-                jsonEncode({
-                  'orderId': orderId,
-                  'paymentAttemptId': attemptId,
-                  'checkoutSessionId': sessionId,
-                  'status': attemptStatus,
-                }),
-                200,
-                headers: {'content-type': 'application/json'},
-              );
-            case (
-              'POST',
-              '/api/orders/$orderId/installments/$installmentId/payment-attempts',
-            ):
-              attemptKeys.add(request.headers['Idempotency-Key']!);
-              return http.Response(
-                jsonEncode({
-                  'orderId': orderId,
-                  'paymentAttemptId': attemptId,
-                  'checkoutSessionId': sessionId,
-                  'status': attemptStatus,
-                  'hostedCheckoutUrl':
-                      'https://checkout.stripe.com/c/pay/$sessionId',
-                }),
-                200,
-                headers: {'content-type': 'application/json'},
-              );
-            default:
-              return http.Response('{}', 404);
-          }
-        }),
-      )..setBearerToken('synthetic');
+    final client = ApiClient(
+      baseUri: Uri.parse('https://api.example.invalid'),
+      client: MockClient((request) async {
+        switch ((request.method, request.url.path)) {
+          case ('POST', '/api/orders'):
+            orderKeys.add(request.headers['Idempotency-Key']!);
+            return http.Response(
+              jsonEncode({
+                'orderId': orderId,
+                'total': 1000,
+                'currency': 'EGP',
+                'paymentStatus': 'Unpaid',
+                'paymentMode': 'Snpl',
+              }),
+              201,
+              headers: {'content-type': 'application/json'},
+            );
+          case ('GET', '/api/orders/$orderId/payment-plan'):
+            return http.Response(
+              jsonEncode({
+                'paymentPlanId': planId,
+                'orderId': orderId,
+                'mode': 'Snpl',
+                'status': 'Active',
+                'totalAmountMinor': 100000,
+                'currency': 'EGP',
+                'installments': [
+                  {
+                    'installmentId': installmentId,
+                    'sequenceNumber': 1,
+                    'status': 'Unpaid',
+                    'canPay': true,
+                    'amountMinor': 100000,
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          case ('GET', '/api/orders/$orderId/payment-attempts/$attemptId'):
+            if (timeoutAttemptLookup) {
+              throw http.ClientException('simulated status timeout');
+            }
+            return http.Response(
+              jsonEncode({
+                'orderId': orderId,
+                'paymentAttemptId': attemptId,
+                'checkoutSessionId': sessionId,
+                'status': attemptStatus,
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          case (
+            'POST',
+            '/api/orders/$orderId/installments/$installmentId/payment-attempts',
+          ):
+            attemptKeys.add(request.headers['Idempotency-Key']!);
+            return http.Response(
+              jsonEncode({
+                'orderId': orderId,
+                'paymentAttemptId': attemptId,
+                'checkoutSessionId': sessionId,
+                'status': attemptStatus,
+                'hostedCheckoutUrl':
+                    'https://checkout.stripe.com/c/pay/$sessionId',
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          default:
+            return http.Response('{}', 404);
+        }
+      }),
+    )..setBearerToken('synthetic');
 
-      final repo = CheckoutRepository(
-        client,
-        read: (key) => state[key],
-        write: (key, value) => state[key] = value,
-        loadDraft: (key) async => draft[key],
-        saveDraft: (key, value) async {
-          if (value == null) {
-            draft.remove(key);
-          } else {
-            draft[key] = value;
-          }
-        },
-      );
-      final request = <String, Object?>{
-        'items': [
-          {'productId': 3, 'quantity': 1},
-        ],
-        'shippingOptionId': 'standard',
-        'paymentPlan': {'mode': 'Snpl', 'installmentCount': 2},
-      };
-      final quote = {'quoteToken': 'q', 'total': 1000, 'currency': 'EGP'};
+    final repo = CheckoutRepository(
+      client,
+      read: (key) => state[key],
+      write: (key, value) => state[key] = value,
+      loadDraft: (key) async => draft[key],
+      saveDraft: (key, value) async {
+        if (value == null) {
+          draft.remove(key);
+        } else {
+          draft[key] = value;
+        }
+      },
+    );
+    final request = <String, Object?>{
+      'items': [
+        {'productId': 3, 'quantity': 1},
+      ],
+      'shippingOptionId': 'standard',
+      'paymentPlan': {'mode': 'Snpl', 'installmentCount': 2},
+    };
+    final quote = {'quoteToken': 'q', 'total': 1000, 'currency': 'EGP'};
 
-      await repo.submit(owner, () => true, request, quote);
-      final originalAttemptKey = attemptKeys.single;
+    await repo.submit(owner, () => true, request, quote);
+    final originalAttemptKey = attemptKeys.single;
 
-      // Attempt-status lookup fails with network error -> key must remain unchanged.
-      timeoutAttemptLookup = true;
-      await expectLater(
-        repo.submit(owner, () => true, request, quote),
-        throwsA(isA<ApiNetworkException>()),
-      );
-      final savedAfterStatusTimeout =
-          jsonDecode(state.values.single) as Map<String, dynamic>;
-      expect(savedAfterStatusTimeout['attemptKey'], originalAttemptKey);
-      expect(attemptKeys, hasLength(1));
+    // Attempt-status lookup fails with network error -> key must remain unchanged.
+    timeoutAttemptLookup = true;
+    await expectLater(
+      repo.submit(owner, () => true, request, quote),
+      throwsA(isA<ApiNetworkException>()),
+    );
+    final savedAfterStatusTimeout =
+        jsonDecode(state.values.single) as Map<String, dynamic>;
+    expect(savedAfterStatusTimeout['attemptKey'], originalAttemptKey);
+    expect(attemptKeys, hasLength(1));
 
-      // Pending/Processing attempt -> key must remain unchanged.
-      timeoutAttemptLookup = false;
-      attemptStatus = 'Processing';
-      await repo.submit(owner, () => true, request, quote);
-      expect(attemptKeys, [originalAttemptKey, originalAttemptKey]);
-      expect(orderKeys.toSet(), hasLength(1));
-    },
-  );
+    // Pending/Processing attempt -> key must remain unchanged.
+    timeoutAttemptLookup = false;
+    attemptStatus = 'Processing';
+    await repo.submit(owner, () => true, request, quote);
+    expect(attemptKeys, [originalAttemptKey, originalAttemptKey]);
+    expect(orderKeys.toSet(), hasLength(1));
+  });
 
-  test(
-    'SNPL submit does not rotate or retry Failed attempt when backend disallows retry (canPay=false)',
-    () async {
-      const owner = 'snpl-blocked@example.invalid';
-      const orderId = 5281;
-      const planId = 'plan-5281';
-      const installmentId = 'inst-5281-1';
-      const attemptId = 'attempt-5281-1';
-      final state = <String, String>{};
-      final draft = <String, String>{};
-      var canPay = true;
-      var postCount = 0;
+  test('SNPL submit does not rotate or retry Failed attempt when backend disallows retry (canPay=false)', () async {
+    const owner = 'snpl-blocked@example.invalid';
+    const orderId = 5281;
+    const planId = 'plan-5281';
+    const installmentId = 'inst-5281-1';
+    const attemptId = 'attempt-5281-1';
+    final state = <String, String>{};
+    final draft = <String, String>{};
+    var canPay = true;
+    var postCount = 0;
 
-      final client = ApiClient(
-        baseUri: Uri.parse('https://api.example.invalid'),
-        client: MockClient((request) async {
-          switch ((request.method, request.url.path)) {
-            case ('POST', '/api/orders'):
-              return http.Response(
-                jsonEncode({
-                  'orderId': orderId,
-                  'total': 1000,
-                  'currency': 'EGP',
-                  'paymentStatus': 'Unpaid',
-                  'paymentMode': 'Snpl',
-                }),
-                201,
-                headers: {'content-type': 'application/json'},
-              );
-            case ('GET', '/api/orders/$orderId/payment-plan'):
-              return http.Response(
-                jsonEncode({
-                  'paymentPlanId': planId,
-                  'orderId': orderId,
-                  'mode': 'Snpl',
-                  'status': 'Active',
-                  'totalAmountMinor': 100000,
-                  'currency': 'EGP',
-                  'installments': [
-                    {
-                      'installmentId': installmentId,
-                      'sequenceNumber': 1,
-                      'status': 'Unpaid',
-                      'canPay': canPay,
-                      'amountMinor': 100000,
-                    },
-                  ],
-                }),
-                200,
-                headers: {'content-type': 'application/json'},
-              );
-            case (
-              'POST',
-              '/api/orders/$orderId/installments/$installmentId/payment-attempts',
-            ):
-              postCount++;
-              return http.Response(
-                jsonEncode({
-                  'orderId': orderId,
-                  'paymentAttemptId': attemptId,
-                  'checkoutSessionId': 'cs_test_initial',
-                  'status': 'RequiresCustomerAction',
-                  'hostedCheckoutUrl':
-                      'https://checkout.stripe.com/c/pay/cs_test_initial',
-                }),
-                200,
-                headers: {'content-type': 'application/json'},
-              );
-            default:
-              return http.Response('{}', 404);
-          }
-        }),
-      )..setBearerToken('synthetic');
+    final client = ApiClient(
+      baseUri: Uri.parse('https://api.example.invalid'),
+      client: MockClient((request) async {
+        switch ((request.method, request.url.path)) {
+          case ('POST', '/api/orders'):
+            return http.Response(
+              jsonEncode({
+                'orderId': orderId,
+                'total': 1000,
+                'currency': 'EGP',
+                'paymentStatus': 'Unpaid',
+                'paymentMode': 'Snpl',
+              }),
+              201,
+              headers: {'content-type': 'application/json'},
+            );
+          case ('GET', '/api/orders/$orderId/payment-plan'):
+            return http.Response(
+              jsonEncode({
+                'paymentPlanId': planId,
+                'orderId': orderId,
+                'mode': 'Snpl',
+                'status': 'Active',
+                'totalAmountMinor': 100000,
+                'currency': 'EGP',
+                'installments': [
+                  {
+                    'installmentId': installmentId,
+                    'sequenceNumber': 1,
+                    'status': 'Unpaid',
+                    'canPay': canPay,
+                    'amountMinor': 100000,
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          case (
+            'POST',
+            '/api/orders/$orderId/installments/$installmentId/payment-attempts',
+          ):
+            postCount++;
+            return http.Response(
+              jsonEncode({
+                'orderId': orderId,
+                'paymentAttemptId': attemptId,
+                'checkoutSessionId': 'cs_test_initial',
+                'status': 'RequiresCustomerAction',
+                'hostedCheckoutUrl':
+                    'https://checkout.stripe.com/c/pay/cs_test_initial',
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          default:
+            return http.Response('{}', 404);
+        }
+      }),
+    )..setBearerToken('synthetic');
 
-      final repo = CheckoutRepository(
-        client,
-        read: (key) => state[key],
-        write: (key, value) => state[key] = value,
-        loadDraft: (key) async => draft[key],
-        saveDraft: (key, value) async {
-          if (value == null) {
-            draft.remove(key);
-          } else {
-            draft[key] = value;
-          }
-        },
-      );
-      final request = <String, Object?>{
-        'items': [
-          {'productId': 3, 'quantity': 1},
-        ],
-        'shippingOptionId': 'standard',
-        'paymentPlan': {'mode': 'Snpl', 'installmentCount': 2},
-      };
-      final quote = {'quoteToken': 'q', 'total': 1000, 'currency': 'EGP'};
+    final repo = CheckoutRepository(
+      client,
+      read: (key) => state[key],
+      write: (key, value) => state[key] = value,
+      loadDraft: (key) async => draft[key],
+      saveDraft: (key, value) async {
+        if (value == null) {
+          draft.remove(key);
+        } else {
+          draft[key] = value;
+        }
+      },
+    );
+    final request = <String, Object?>{
+      'items': [
+        {'productId': 3, 'quantity': 1},
+      ],
+      'shippingOptionId': 'standard',
+      'paymentPlan': {'mode': 'Snpl', 'installmentCount': 2},
+    };
+    final quote = {'quoteToken': 'q', 'total': 1000, 'currency': 'EGP'};
 
-      await repo.submit(owner, () => true, request, quote);
-      final initialKey =
-          (jsonDecode(state.values.single) as Map<String, dynamic>)['attemptKey'];
+    await repo.submit(owner, () => true, request, quote);
+    final initialKey =
+        (jsonDecode(state.values.single) as Map<String, dynamic>)['attemptKey'];
 
-      canPay = false;
-      await expectLater(
-        repo.submit(owner, () => true, request, quote),
-        throwsA(same(CheckoutRepository.invalid)),
-      );
-      expect(
-        (jsonDecode(state.values.single) as Map<String, dynamic>)['attemptKey'],
-        initialKey,
-      );
-      expect(postCount, 1);
-    },
-  );
+    canPay = false;
+    await expectLater(
+      repo.submit(owner, () => true, request, quote),
+      throwsA(same(CheckoutRepository.invalid)),
+    );
+    expect(
+      (jsonDecode(state.values.single) as Map<String, dynamic>)['attemptKey'],
+      initialKey,
+    );
+    expect(postCount, 1);
+  });
 
-  test(
-    'Split submit rotates attemptKey when leg 1 attempt is Expired and preserves orderKey',
-    () async {
-      const owner = 'split-expired@example.invalid';
-      const orderId = 5282;
-      const planId = 'plan-5282';
-      const leg1 = 'leg-1';
-      const oldAttempt = 'attempt-split-old';
-      const newAttempt = 'attempt-split-new';
-      final state = <String, String>{};
-      final draft = <String, String>{};
-      final orderKeys = <String>[];
-      final attemptKeys = <String>[];
-      var leg1Status = 'RequiresCustomerAction';
-      var postCount = 0;
+  test('Split submit rotates attemptKey when leg 1 attempt is Expired and preserves orderKey', () async {
+    const owner = 'split-expired@example.invalid';
+    const orderId = 5282;
+    const planId = 'plan-5282';
+    const leg1 = 'leg-1';
+    const oldAttempt = 'attempt-split-old';
+    const newAttempt = 'attempt-split-new';
+    final state = <String, String>{};
+    final draft = <String, String>{};
+    final orderKeys = <String>[];
+    final attemptKeys = <String>[];
+    var leg1Status = 'RequiresCustomerAction';
+    var postCount = 0;
 
-      final client = ApiClient(
-        baseUri: Uri.parse('https://api.example.invalid'),
-        client: MockClient((request) async {
-          switch ((request.method, request.url.path)) {
-            case ('POST', '/api/orders'):
-              orderKeys.add(request.headers['Idempotency-Key']!);
-              return http.Response(
-                jsonEncode({
-                  'orderId': orderId,
-                  'total': 13500,
-                  'currency': 'EGP',
-                  'paymentStatus': 'Unpaid',
-                  'paymentMode': 'Split',
-                }),
-                201,
-                headers: {'content-type': 'application/json'},
-              );
-            case ('GET', '/api/orders/$orderId/payment-plan'):
-              return http.Response(
-                jsonEncode({
-                  'paymentPlanId': planId,
-                  'orderId': orderId,
-                  'mode': 'Split',
-                  'status': 'Active',
-                  'totalAmountMinor': 1350000,
-                  'currency': 'EGP',
-                  'installments': [
-                    {
-                      'installmentId': leg1,
-                      'sequenceNumber': 1,
-                      'status': 'Unpaid',
-                      'canPay': true,
-                      'amountMinor': 500000,
-                    },
-                    {
-                      'installmentId': 'leg-2',
-                      'sequenceNumber': 2,
-                      'status': 'Unpaid',
-                      'canPay': false,
-                      'amountMinor': 850000,
-                    },
-                  ],
-                }),
-                200,
-                headers: {'content-type': 'application/json'},
-              );
-            case ('GET', '/api/orders/$orderId/payment-attempts/$oldAttempt'):
-              return http.Response(
-                jsonEncode({
-                  'orderId': orderId,
-                  'paymentAttemptId': oldAttempt,
-                  'checkoutSessionId': 'cs_test_splitold',
-                  'status': leg1Status,
-                }),
-                200,
-                headers: {'content-type': 'application/json'},
-              );
-            case (
-              'POST',
-              '/api/orders/$orderId/installments/$leg1/payment-attempts',
-            ):
-              postCount++;
-              attemptKeys.add(request.headers['Idempotency-Key']!);
-              final session = postCount == 1
-                  ? 'cs_test_splitold'
-                  : 'cs_test_splitnew';
-              return http.Response(
-                jsonEncode({
-                  'orderId': orderId,
-                  'paymentAttemptId': postCount == 1 ? oldAttempt : newAttempt,
-                  'checkoutSessionId': session,
-                  'status': 'RequiresCustomerAction',
-                  'hostedCheckoutUrl':
-                      'https://checkout.stripe.com/c/pay/$session',
-                }),
-                200,
-                headers: {'content-type': 'application/json'},
-              );
-            default:
-              return http.Response('{}', 404);
-          }
-        }),
-      )..setBearerToken('synthetic');
+    final client = ApiClient(
+      baseUri: Uri.parse('https://api.example.invalid'),
+      client: MockClient((request) async {
+        switch ((request.method, request.url.path)) {
+          case ('POST', '/api/orders'):
+            orderKeys.add(request.headers['Idempotency-Key']!);
+            return http.Response(
+              jsonEncode({
+                'orderId': orderId,
+                'total': 13500,
+                'currency': 'EGP',
+                'paymentStatus': 'Unpaid',
+                'paymentMode': 'Split',
+              }),
+              201,
+              headers: {'content-type': 'application/json'},
+            );
+          case ('GET', '/api/orders/$orderId/payment-plan'):
+            return http.Response(
+              jsonEncode({
+                'paymentPlanId': planId,
+                'orderId': orderId,
+                'mode': 'Split',
+                'status': 'Active',
+                'totalAmountMinor': 1350000,
+                'currency': 'EGP',
+                'installments': [
+                  {
+                    'installmentId': leg1,
+                    'sequenceNumber': 1,
+                    'status': 'Unpaid',
+                    'canPay': true,
+                    'amountMinor': 500000,
+                  },
+                  {
+                    'installmentId': 'leg-2',
+                    'sequenceNumber': 2,
+                    'status': 'Unpaid',
+                    'canPay': false,
+                    'amountMinor': 850000,
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          case ('GET', '/api/orders/$orderId/payment-attempts/$oldAttempt'):
+            return http.Response(
+              jsonEncode({
+                'orderId': orderId,
+                'paymentAttemptId': oldAttempt,
+                'checkoutSessionId': 'cs_test_splitold',
+                'status': leg1Status,
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          case (
+            'POST',
+            '/api/orders/$orderId/installments/$leg1/payment-attempts',
+          ):
+            postCount++;
+            attemptKeys.add(request.headers['Idempotency-Key']!);
+            final session = postCount == 1
+                ? 'cs_test_splitold'
+                : 'cs_test_splitnew';
+            return http.Response(
+              jsonEncode({
+                'orderId': orderId,
+                'paymentAttemptId': postCount == 1 ? oldAttempt : newAttempt,
+                'checkoutSessionId': session,
+                'status': 'RequiresCustomerAction',
+                'hostedCheckoutUrl':
+                    'https://checkout.stripe.com/c/pay/$session',
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          default:
+            return http.Response('{}', 404);
+        }
+      }),
+    )..setBearerToken('synthetic');
 
-      final repo = CheckoutRepository(
-        client,
-        read: (key) => state[key],
-        write: (key, value) => state[key] = value,
-        loadDraft: (key) async => draft[key],
-        saveDraft: (key, value) async {
-          if (value == null) {
-            draft.remove(key);
-          } else {
-            draft[key] = value;
-          }
-        },
-      );
-      final request = <String, Object?>{
-        'items': [
-          {'productId': 7, 'quantity': 1},
-        ],
-        'shippingOptionId': 'standard',
-        'paymentPlan': {'mode': 'Split'},
-      };
-      final quote = {'quoteToken': 'q', 'total': 13500, 'currency': 'EGP'};
+    final repo = CheckoutRepository(
+      client,
+      read: (key) => state[key],
+      write: (key, value) => state[key] = value,
+      loadDraft: (key) async => draft[key],
+      saveDraft: (key, value) async {
+        if (value == null) {
+          draft.remove(key);
+        } else {
+          draft[key] = value;
+        }
+      },
+    );
+    final request = <String, Object?>{
+      'items': [
+        {'productId': 7, 'quantity': 1},
+      ],
+      'shippingOptionId': 'standard',
+      'paymentPlan': {'mode': 'Split'},
+    };
+    final quote = {'quoteToken': 'q', 'total': 13500, 'currency': 'EGP'};
 
-      final first = await repo.submit(owner, () => true, request, quote);
-      expect(first.pathSegments.last, 'cs_test_splitold');
-      leg1Status = 'Expired';
-      final retry = await repo.submit(owner, () => true, request, quote);
-      expect(retry.pathSegments.last, 'cs_test_splitnew');
-      expect(orderKeys.toSet(), hasLength(1));
-      expect(attemptKeys, hasLength(2));
-      expect(attemptKeys[0], isNot(attemptKeys[1]));
-    },
-  );
+    final first = await repo.submit(owner, () => true, request, quote);
+    expect(first.pathSegments.last, 'cs_test_splitold');
+    leg1Status = 'Expired';
+    final retry = await repo.submit(owner, () => true, request, quote);
+    expect(retry.pathSegments.last, 'cs_test_splitnew');
+    expect(orderKeys.toSet(), hasLength(1));
+    expect(attemptKeys, hasLength(2));
+    expect(attemptKeys[0], isNot(attemptKeys[1]));
+  });
 }
