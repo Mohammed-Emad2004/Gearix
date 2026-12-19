@@ -1,9 +1,0 @@
-category_id,category,pairs,judgments_per_form,agreements,disagreements,potential_policy_issues,quarantined_minus1_A,quarantined_minus1_B,highest_priority_concern
-CAT1,CPUs,28,112,98,14,0,3,14,Same-socket DR 2-vs-(-1) boundary disputes; only P001<->P002 carries the sanctioned 3 anchor
-CAT2,GPUs,28,112,88,24,0,56,56,GPU DR power/clearance unknowns: 2 (buyer-role) vs -1 (sanctioned quarantine) split
-CAT3,RAM,15,60,45,15,0,0,12,Same-generation RAM DR 2 vs -1 (module config) split; cross-gen PA 0s need platform-direction rationales
-CAT4,Motherboards,21,84,75,9,0,5,10,P024 form-factor DR quarantines mandated; same-form-factor 3-grades need human review
-CAT5,Storage,21,84,25,59,0,1,42,NVMe<->SATA/HDD PA role-argument disputes (capacity-regression directionality)
-CAT6,Power Supplies,10,40,38,2,0,20,20,Directional buyer-role vs blanket DR quarantines; the CAT6_P038_P041 directional-adequacy conflict
-CAT7,CPU Coolers,10,40,36,4,0,20,20,Track A cooler concreteness: CAT7_P045_P046 precedent mandates -1; risk-recording rule for other pairs
-CAT8,Laptops,6,24,12,12,12,12,24,All 24 reviewer-A Track-B laptop slots carry concrete grades despite the both-tracks-pending rule

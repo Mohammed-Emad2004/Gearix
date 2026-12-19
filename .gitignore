@@ -4,6 +4,9 @@
 *.pyc
 *.swp
 .DS_Store
+Thumbs.db
+*.tmp
+*.dmp
 .atom/
 .build/
 .buildlog/
@@ -40,6 +43,7 @@ app.*.symbols
 app.*.map.json
 
 # Android Studio will place build artifacts here
+/android/build/
 /android/app/debug
 /android/app/profile
 /android/app/release
@@ -50,15 +54,6 @@ app.*.map.json
 # Optional local-development AI configuration; never commit credentials.
 chat.local.json
 
-GEARIX_API_CONTRACT_REFERENCE.md/
-GEARIX_BACKEND_STABILIZATION_REPORT.md/
-GEARIX_COMPLETE_BACKEND_AND_RECOMMENDATION_AUDIT.md/
-GEARIX_FLUTTER_BACKEND_INTEGRATION_ANALYSIS.md/
-GEARIX_FLUTTER_BACKEND_INTEGRATION_PLAN.md/
-GEARIX_LOCAL_ANDROID_HTTP_CONFIGURATION_REPORT.md/
-GEARIX_PHASE_1_2_IMPLEMENTATION_REPORT.md/
-GEARIX_PHASE_3_IMPLEMENTATION_REPORT.md/
-GEARIX_PRODUCT_DETAILS_UI_ENHANCEMENT_REPORT.md/
 GoogleOauth
 
 # Machine-local configuration, credentials, databases, and generated output.
